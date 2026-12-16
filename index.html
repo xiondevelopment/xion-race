@@ -104,9 +104,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes panelin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 .by2{font:600 12px 'Saira',sans-serif;letter-spacing:.3em;color:var(--amber);text-transform:uppercase;margin:12px 0 0;opacity:.9}
 @media(prefers-reduced-motion:reduce){.streaks i{animation:none}.press{animation:none;opacity:1}.menuin .panel{animation:none}}
+
+/* Cinematic presentation: restrained film framing, warm lens response and subtle grain. */
+#cinema{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .7s ease}
+.cinema-active #cinema{opacity:1}
+#cinema:before,#cinema:after{content:"";position:absolute;left:0;right:0;height:2.8vh;min-height:14px;max-height:34px;background:linear-gradient(180deg,rgba(0,0,0,.94),rgba(0,0,0,.72));}
+#cinema:before{top:0}
+#cinema:after{bottom:0;transform:rotate(180deg)}
+#cinema i{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,transparent 38%,rgba(7,10,22,.12) 76%,rgba(5,7,16,.36) 100%),linear-gradient(112deg,rgba(255,151,91,.055),transparent 42%,rgba(90,135,205,.045));mix-blend-mode:soft-light}
+#cinema i:after{content:"";position:absolute;left:8%;right:8%;top:22%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,208,160,.16),rgba(255,245,220,.36),rgba(255,208,160,.12),transparent);filter:blur(1px);opacity:.55}
+#cinema i:before{content:"";position:absolute;inset:0;opacity:.12;background-image:repeating-radial-gradient(circle at 17% 29%,rgba(255,255,255,.18) 0 .45px,transparent .8px 3px);mix-blend-mode:overlay}
+.cinema-active #vig{opacity:.32!important}
+#hud,#menu,#intro,#mp,#pause,#end{z-index:5}
+@media(prefers-reduced-motion:reduce){#cinema{transition:none}}
 </style></head><body>
 <canvas id="g"></canvas><div id="vig" class="ov"></div>
-<canvas id="lines" class="ov"></canvas>
+<canvas id="lines" class="ov"></canvas><div id="cinema" aria-hidden="true"><i></i></div>
 <div id="intro" class="ov" role="button" aria-label="Start game"><div class="lb t"></div><div class="lb b"></div><div class="streaks"></div>
 <div class="ic"><div class="eyebrow">Arcade sunset racing</div>
 <div class="lw"><div class="l1"><span style="--i:0">X</span><span style="--i:1">I</span><span style="--i:2">O</span><span style="--i:3">N</span></div><div class="shine"></div></div>
@@ -381,15 +394,37 @@ for(let i=30;i<N;i+=75){let v;for(const s of[1,-1]){const c=P[i].clone().addScal
 const VIEWS=['Chase','Close','Cockpit','Bonnet','TV camera','Helicopter','Side'];let view=0;
 const vb=document.createElement('button');vb.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:auto';
 const label=()=>vb.textContent='Camera: '+VIEWS[view]+' (C)';const nextView=()=>{view=(view+1)%VIEWS.length;label()};label();document.body.appendChild(vb);vb.onclick=()=>{nextView();vb.blur()};
-function setCam(p,sp,dt,f){const g=p.m.g;g.updateMatrixWorld(true);const loc=(x,y,z)=>g.localToWorld(new THREE.Vector3(x,y,z));let fov=58+sp*.42,pos,look=loc(0,.8,0);
- if(view<2){pos=p.pos.clone().addScaledVector(f,view?-6:-10.5).setY(view?2.4:3.6);C.position.lerp(pos,Math.min(1,dt*9));look=new THREE.Vector3(p.pos.x+Math.sin(p.h)*10,1.25,p.pos.z+Math.cos(p.h)*10)}
- else{if(view==2){pos=loc(.3,.98,-.42);look=loc(.22,.76,3);fov=78}
+let cinemaLook=new THREE.Vector3(),cinemaLookReady=false;
+function setCam(p,sp,dt,f){
+ const g=p.m.g;g.updateMatrixWorld(true);
+ const loc=(x,y,z)=>g.localToWorld(new THREE.Vector3(x,y,z));
+ const speed=clamp(sp/125,0,1),steer=p.st||0;
+ let fov=58+speed*13+(p.nit?4:0),pos,look=loc(0,.8,0);
+ if(view<2){
+  pos=p.pos.clone().addScaledVector(f,view?-6:-10.5).setY(view?2.4:3.6);
+  C.position.lerp(pos,1-Math.exp(-dt*7.5));
+  look=new THREE.Vector3(p.pos.x+Math.sin(p.h)*10,1.25,p.pos.z+Math.cos(p.h)*10);
+ }else{
+  if(view==2){pos=loc(.3,.98,-.42);look=loc(.22,.76,3);fov=78}
   else if(view==3){pos=loc(0,1.0,.9);look=loc(0,.7,8)}
   else if(view==4){const t=towers.reduce((a,b)=>a.g.position.distanceTo(p.pos)<b.g.position.distanceTo(p.pos)?a:b);pos=t.g.position.clone().setY(6.4);fov=clamp(600/pos.distanceTo(p.pos),12,55)}
   else if(view==5){pos=p.pos.clone().addScaledVector(f,-14).setY(30);fov=55}
   else{pos=loc(7.5,1.6,1);fov=48}
-  C.position.copy(pos)}
- C.near=view==2?.08:.5;C.fov+=(fov-C.fov)*(view<2?Math.min(1,dt*2.6):1);C.lookAt(look);C.updateProjectionMatrix()}
+  if(view==4)C.position.copy(pos);
+  else C.position.lerp(pos,1-Math.exp(-dt*13));
+ }
+ if(!cinemaLookReady){cinemaLook.copy(look);cinemaLookReady=true}
+ else cinemaLook.lerp(look,1-Math.exp(-dt*(view<2?8:16)));
+ C.near=view==2?.08:.5;
+ C.fov+=(fov-C.fov)*(1-Math.exp(-dt*4.5));
+ C.lookAt(cinemaLook);
+ const shake=(Math.max(0,sp-82)/110)*.018+(p.nit?.012:0);
+ const t=clock.elapsedTime;
+ C.position.x+=Math.sin(t*31)*shake;
+ C.position.y+=Math.cos(t*27)*shake*.55;
+ C.rotation.z+=-steer*(.006+speed*.012);
+ C.updateProjectionMatrix();
+}
 function world(p,t){crowdT.value=t;vb.style.display=mode=='menu'?'none':'';fans.forEach((m,i)=>m.position.y=Math.max(0,Math.sin(t*5+i*1.7))*.12);
  towers.forEach(w=>w.rig.rotation.y=Math.atan2(p.pos.x-w.g.position.x,p.pos.z-w.g.position.z));
  cars.forEach(c=>{c.m.sw.rotation.z=-c.st*1.6;c.m.head.visible=!(c===p&&view==2&&mode!='menu')})}
@@ -655,7 +690,7 @@ mm.clearRect(0,0,300,300);mm.drawImage(mb,0,0);cars.forEach(c=>{const[a,b]=mp(c.
 snd(p,pu,sp,fr,gi);if(net)netTick(dt)}
 tickFx(dt);if(mode=='menu')speedLines(0);
 sun.position.copy(p.pos).addScaledVector(SD,150);sun.target.position.copy(p.pos);sky.position.copy(C.position);
-world(p,clock.elapsedTime);R.render(S,C)}
+world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 /* ===== Multiplayer: WebRTC data channels, same Wi-Fi only (no servers, no STUN/TURN) ===== */
 const MP=$('mp'),hex=c=>'#'+c.toString(16).padStart(6,'0'),fmt=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,'0')}`;
