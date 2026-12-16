@@ -244,6 +244,16 @@ for(let i=0;i<BN;i++)for(const s of[-1,1]){const k=i*2,o=s*(W/2+3.4);D.position.
 S.add(bar);
 const lampPosts=new THREE.Group();const postMat=new THREE.MeshStandardMaterial({color:0x25232b,metalness:.75,roughness:.32});const glowMat=new THREE.MeshStandardMaterial({color:0xffbd83,emissive:0xff8a4c,emissiveIntensity:2.2});
 for(let i=0;i<N;i+=12){for(const side of [-1,1]){const k=i,o=side*(W/2+7.5),base=new THREE.Vector3(P[k].x+Nm[k].x*o,0,P[k].z+Nm[k].z*o);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5.2,8),postMat);pole.position.copy(base).add(new THREE.Vector3(0,2.6,0));pole.castShadow=true;lampPosts.add(pole);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),glowMat);head.position.copy(base).add(new THREE.Vector3(0,5.25,0));lampPosts.add(head)}}S.add(lampPosts);
+// Trackside 3D fan-made Doctor Doom / Avengers: Doomsday advertising boards.
+function makeDoomAdTexture(){const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d'),bg=x.createLinearGradient(0,0,1024,512);bg.addColorStop(0,'#07131b');bg.addColorStop(.48,'#18323a');bg.addColorStop(1,'#08090e');x.fillStyle=bg;x.fillRect(0,0,1024,512);
+ const glow=x.createRadialGradient(790,235,12,790,235,250);glow.addColorStop(0,'rgba(104,255,190,.3)');glow.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=glow;x.fillRect(500,0,524,512);
+ x.save();x.translate(790,250);x.fillStyle='#9ca9a5';x.strokeStyle='#d9e6dc';x.lineWidth=8;x.beginPath();x.moveTo(-115,-155);x.lineTo(110,-155);x.lineTo(145,-30);x.lineTo(95,150);x.lineTo(0,205);x.lineTo(-95,150);x.lineTo(-145,-30);x.closePath();x.fill();x.stroke();x.fillStyle='#142127';x.beginPath();x.moveTo(-88,-28);x.lineTo(-20,-5);x.lineTo(-48,25);x.closePath();x.fill();x.beginPath();x.moveTo(88,-28);x.lineTo(20,-5);x.lineTo(48,25);x.closePath();x.fill();x.fillStyle='#26363a';x.fillRect(-52,72,104,18);x.fillRect(-35,115,70,12);x.restore();
+ x.fillStyle='#b9f3d6';x.font='700 34px Arial';x.fillText('A FAN-MADE IN-GAME PROMO',48,62);x.fillStyle='#eaf5ef';x.font='900 76px Arial';x.fillText('AVENGERS',48,190);x.fillStyle='#79e5b2';x.font='900 102px Arial';x.fillText('DOOMSDAY',48,302);x.fillStyle='#fff';x.font='600 31px Arial';x.fillText('THE DOCTOR IS IN.',52,370);x.fillStyle='rgba(255,255,255,.72)';x.font='600 22px Arial';x.fillText('A CINEMATIC FAN-MADE TRACKSIDE AD',52,445);
+ const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=R.capabilities.getMaxAnisotropy();return tex}
+const doomAd=makeDoomAdTexture(),adMat=new THREE.MeshStandardMaterial({map:doomAd,roughness:.72,metalness:.18,emissive:0x1b392d,emissiveMap:doomAd,emissiveIntensity:.22,side:THREE.DoubleSide});
+for(let j=0;j<8;j++){const k=Math.floor(j*N/8),side=j%2?1:-1,center=P[k].clone().addScaledVector(Nm[k],side*(W/2+10)),board=new THREE.Group();board.position.copy(center);board.position.y=4.6;board.rotation.y=Math.atan2(-Nm[k].x*side,-Nm[k].z*side);S.add(board);
+ const fm=new THREE.MeshStandardMaterial({color:0x151b1c,metalness:.82,roughness:.32}),panel=new THREE.Mesh(new THREE.BoxGeometry(9.2,4.6,.28),fm);board.add(panel);const face=new THREE.Mesh(new THREE.PlaneGeometry(8.85,4.25),adMat);face.position.z=.16;board.add(face);
+ for(const x of[-3.7,3.7]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.18,3.5,.2),fm);leg.position.set(x,-3.9,0);board.add(leg)}const foot=new THREE.Mesh(new THREE.BoxGeometry(8,.18,.6),fm);foot.position.y=-5.65;board.add(foot)}
 const minD=(x,z)=>{let m=1e9;for(let i=0;i<N;i+=3)m=Math.min(m,Math.hypot(P[i].x-x,P[i].z-z));return m};
 // Realistic woodland: bark-textured trunks, leaf-card broadleaf crowns, whorled pines, shrubs.
 function leafShape(x,cx,cy,len,wid,rot){x.save();x.translate(cx,cy);x.rotate(rot);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(wid,-len*.2,wid*.9,-len*.7,0,-len);x.bezierCurveTo(-wid*.9,-len*.7,-wid,-len*.2,0,0);x.restore()}
@@ -390,6 +400,30 @@ for(let i=30;i<N;i+=75){let v;for(const s of[1,-1]){const c=P[i].clone().addScal
  put(B(.3,.3,.6),dark,0,1.38,.05,rig);put(new THREE.CylinderGeometry(.11,.14,.35,16).rotateX(Math.PI/2),M(0x0a0a0c,{metalness:.8,roughness:.2}),0,1.38,.5,rig);
  put(B(.06,1.2,.06),dark,0,.6,.05,rig);put(new THREE.SphereGeometry(.035),M(0xff2020,{emissive:0xff0000,emissiveIntensity:2}),0,1.58,.2,rig);
  towers.push({g,rig})}
+// Cinematic helicopter escort with animated rotors, a visible door gunner and short tracer bursts.
+const heli=new THREE.Group(),heliRotor=new THREE.Group(),heliTailRotor=new THREE.Group(),heliGunner=new THREE.Group();
+const hmat=(c,r=.55,m=.35)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const hb=hmat(0x29343a,.48,.62),ht=hmat(0x11191e,.36,.72),hg=new THREE.MeshPhysicalMaterial({color:0x152c39,metalness:.42,roughness:.12,clearcoat:1,transparent:true,opacity:.82}),hm=hmat(0x89939a,.32,.82),hs=hmat(0x9b684c,.7,.05),hu=hmat(0x303c32,.8,.05);
+function hmesh(g,m,x,y,z,p=heli){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+hmesh(new THREE.SphereGeometry(1,24,16),hb,0,0,0).scale.set(1.12,.62,2);
+hmesh(new THREE.SphereGeometry(1,20,14),hg,0,.12,1.08).scale.set(.86,.43,.92);
+hmesh(new THREE.BoxGeometry(.1,.08,2.5),ht,0,.53,-1.5);
+hmesh(new THREE.CylinderGeometry(.12,.2,3.8,12),hb,0,.05,-3).rotation.x=Math.PI/2;
+hmesh(new THREE.ConeGeometry(.28,.75,12),hb,0,.05,-4.85).rotation.x=-Math.PI/2;
+for(const x of[-.8,.8]){hmesh(new THREE.BoxGeometry(.12,.13,2.3),ht,x,-.54,-.2);hmesh(new THREE.CylinderGeometry(.055,.055,1.5,10),hm,x,-.82,.55).rotation.z=Math.PI/2}
+hmesh(new THREE.CylinderGeometry(.09,.12,.55,12),ht,0,.72,-.25);
+heliRotor.position.set(0,1.05,-.25);heli.add(heliRotor);
+for(let i=0;i<4;i++){const b=hmesh(new THREE.BoxGeometry(.19,.045,7.2),hm,0,0,0,heliRotor);b.rotation.y=i*Math.PI/2}
+heliTailRotor.position.set(0,.12,-4.45);heli.add(heliTailRotor);
+for(let i=0;i<4;i++){const b=hmesh(new THREE.BoxGeometry(.09,.12,1.1),hm,0,0,0,heliTailRotor);b.rotation.x=i*Math.PI/2}
+heliGunner.position.set(1.02,-.02,-.15);heli.add(heliGunner);
+hmesh(new THREE.BoxGeometry(.34,.55,.27),hu,0,-.05,0,heliGunner);hmesh(new THREE.SphereGeometry(.19,14,12),hs,0,.36,.1,heliGunner);
+hmesh(new THREE.SphereGeometry(.205,14,10),ht,0,.43,.1,heliGunner).scale.set(1.05,.55,1);
+hmesh(new THREE.CylinderGeometry(.045,.055,.95,10),ht,.25,-.12,.48,heliGunner).rotation.x=Math.PI/2.4;
+hmesh(new THREE.CylinderGeometry(.045,.06,.95,10),ht,.35,-.18,.68,heliGunner).rotation.x=Math.PI/2.3;
+const gun=hmesh(new THREE.CylinderGeometry(.055,.075,.9,10),hm,.43,-.12,1,heliGunner);gun.rotation.x=Math.PI/2;
+S.add(heli);heli.visible=false;const tracers=[],tracerMat=new THREE.LineBasicMaterial({color:0xffd18a,transparent:true,opacity:.9});
+for(let i=0;i<4;i++){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),tracerMat);line.visible=false;S.add(line);tracers.push(line)}
 // camera views
 const VIEWS=['Chase','Close','Cockpit','Bonnet','TV camera','Helicopter','Side'];let view=0;
 const vb=document.createElement('button');vb.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:auto';
@@ -426,6 +460,10 @@ function setCam(p,sp,dt,f){
 }
 function world(p,t){crowdT.value=t;vb.style.display=mode=='menu'?'none':'';fans.forEach((m,i)=>m.position.y=Math.max(0,Math.sin(t*5+i*1.7))*.12);
  towers.forEach(w=>w.rig.rotation.y=Math.atan2(p.pos.x-w.g.position.x,p.pos.z-w.g.position.z));
+ const forward=new THREE.Vector3(Math.sin(p.h),0,Math.cos(p.h)),target=p.pos.clone().addScaledVector(forward,-18).add(new THREE.Vector3(Math.sin(t*.32)*9,24+Math.sin(t*1.4)*1.2,Math.cos(t*.32)*9));
+ heli.visible=mode=='race'||mode=='count';heli.position.lerp(target,.055);heli.rotation.y=Math.atan2(p.pos.x-heli.position.x,p.pos.z-heli.position.z);heliRotor.rotation.y=t*23;heliTailRotor.rotation.x=t*34;
+ heliGunner.rotation.y=Math.sin(t*1.8)*.18;heliGunner.rotation.x=.12+Math.sin(t*2.3)*.035;
+ for(let i=0;i<tracers.length;i++){const active=heli.visible&&(t%(0.72+i*.09))<.085;tracers[i].visible=active;if(active){const a=heli.localToWorld(new THREE.Vector3(1.45,-.16,.95+i*.08)),b=p.pos.clone().addScaledVector(forward,13+i*3);b.y+=.35;tracers[i].geometry.setFromPoints([a,b]);tracers[i].geometry.attributes.position.needsUpdate=true}}
  cars.forEach(c=>{c.m.sw.rotation.z=-c.st*1.6;c.m.head.visible=!(c===p&&view==2&&mode!='menu')})}
 // cars
 function makeCar2(d){
@@ -834,11 +872,15 @@ function lapDone(c){if(!net){finishCar(c,++finN,rt);return}
 // state: [car, seq, x, z, heading, speed, roll, pitch, steer, slip, lap, trackIndex, flags]
 function packState(c){const u=c.u||{};return[c.i,net.seq,+c.pos.x.toFixed(2),+c.pos.z.toFixed(2),+c.h.toFixed(3),+c.v.toFixed(2),+c.roll.toFixed(3),+c.pit.toFixed(3),+(u.steer||0).toFixed(2),+c.slip.toFixed(3),c.lap,c.idx,(c.dr?1:0)|(c.nit?2:0)|(u.brk>0?4:0)]}
 function netRecv(a){const c=all[a[0]];if(!c||!c.remote||!c.net)return;const n=c.net;if(a[1]<=n.seq)return;
- n.seq=a[1];n.t=performance.now();n.raw=a;n.x=a[2];n.z=a[3];n.h=a[4];n.v=a[5];n.roll=a[6];n.pit=a[7];n.st=a[8];n.slip=a[9];n.lap=a[10];n.idx=a[11];n.f=a[12]}
+ const now=performance.now();if(n.t>0)n.prev={t:n.t,x:n.x,z:n.z,h:n.h,v:n.v,roll:n.roll,pit:n.pit,st:n.st,slip:n.slip};
+ n.seq=a[1];n.t=now;n.raw=a;n.x=a[2];n.z=a[3];n.h=a[4];n.v=a[5];n.roll=a[6];n.pit=a[7];n.st=a[8];n.slip=a[9];n.lap=a[10];n.idx=a[11];n.f=a[12]}
 function netStep(c,dt){const n=c.net;if(!n||n.seq<0){c.v=0;sync(c);return}
- const age=Math.min(.2,(performance.now()-n.t)/1000),mh=n.h-n.slip,tx=n.x+Math.sin(mh)*n.v*age,tz=n.z+Math.cos(mh)*n.v*age,k=Math.min(1,dt*14);
- if(Math.hypot(tx-c.pos.x,tz-c.pos.z)>25){c.pos.x=tx;c.pos.z=tz}else{c.pos.x+=(tx-c.pos.x)*k;c.pos.z+=(tz-c.pos.z)*k}
- c.h+=wrap(n.h-c.h)*k;c.v=n.v;c.roll+=(n.roll-c.roll)*k;c.pit+=(n.pit-c.pit)*k;c.st=n.st;c.slip=n.slip;c.lap=n.lap;c.idx=n.idx;c.prog=n.lap*N+n.idx;c.dr=!!(n.f&1);c.nit=!!(n.f&2);
+ const now=performance.now(),target=now-75,k=1-Math.exp(-dt*22);let tx=n.x,tz=n.z,th=n.h,tv=n.v,tr=n.roll,tp=n.pit,ts=n.st,tsp=n.slip;
+ if(n.prev&&n.t>n.prev.t){const a=clamp((target-n.prev.t)/(n.t-n.prev.t),0,1);if(target<=n.t){tx=n.prev.x+(n.x-n.prev.x)*a;tz=n.prev.z+(n.z-n.prev.z)*a;th=n.prev.h+wrap(n.h-n.prev.h)*a;tv=n.prev.v+(n.v-n.prev.v)*a;tr=n.prev.roll+(n.roll-n.prev.roll)*a;tp=n.prev.pit+(n.pit-n.prev.pit)*a;ts=n.prev.st+(n.st-n.prev.st)*a;tsp=n.prev.slip+(n.slip-n.prev.slip)*a}}
+ if(target>n.t){const ex=Math.min(.09,(target-n.t)/1000),mh=n.h-n.slip;tx+=Math.sin(mh)*n.v*ex;tz+=Math.cos(mh)*n.v*ex}
+ const age=Math.max(0,(now-n.t)/1000);if(age>.35)tv*=Math.max(0,1-(age-.35)*2.5);
+ if(Math.hypot(tx-c.pos.x,tz-c.pos.z)>35){c.pos.x=tx;c.pos.z=tz}else{c.pos.x+=(tx-c.pos.x)*k;c.pos.z+=(tz-c.pos.z)*k}
+ c.h+=wrap(th-c.h)*k;c.v=tv;c.roll+=(tr-c.roll)*k;c.pit+=(tp-c.pit)*k;c.st=ts;c.slip=tsp;c.lap=n.lap;c.idx=n.idx;c.prog=n.lap*N+n.idx;c.dr=!!(n.f&1);c.nit=!!(n.f&2);
  for(const w of c.m.wh){w.sp.rotation.x+=c.v*dt/.36;if(w.f)w.pv.rotation.y=c.st*.45}
  c.m.tail.emissiveIntensity=(n.f&4)?5:1;effects(c,c.h-c.slip,dt);sync(c)}
 function netTick(dt){if(net.dead||mode!='race')return;net.acc+=dt;if(net.acc<1/30)return;net.acc=0;net.seq++;
