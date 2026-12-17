@@ -892,7 +892,7 @@ if(style==='naked'){
  for(const side of [-1,1]){rod([side*.29,.37,-.25],[side*.29,.65,-.87],.075,metalMat);add(new THREE.BoxGeometry(.035,.11,.33),bodyRed,side*.28,.61,.35).rotation.x=-.4}
 }
 exhaustTip.material=bikeTrim;
-    return {g:root,driver:riderGroup,wh,tail:redEmissive,sw,head,parts:{paint:bodyRed,accent:bodyWhite,rim:rimMat,brake:brakeMat,glass:glassMat,trim:bikeTrim,helmet:helmetMat,suit:suitMat,seat:suitRed,fork:goldMat,visor:visorMat,led,wings:[wingletL,wingletR],screen}};
+    return {g:root,crewAccent:suitRed,driver:riderGroup,wh,tail:redEmissive,sw,head,parts:{paint:bodyRed,accent:bodyWhite,rim:rimMat,brake:brakeMat,glass:glassMat,trim:bikeTrim,helmet:helmetMat,suit:suitMat,seat:suitRed,fork:goldMat,visor:visorMat,led,wings:[wingletL,wingletR],screen}};
 }
 function makeCar2(d){if(d.type==='bike')return makeBike(d);
 const g=new THREE.Group(),L=d.L,w=d.w,W2=w/2;
@@ -1048,7 +1048,7 @@ let cars=all.slice(0,4);
 let mode='menu',sel=0,camA=0,camH=0,count=3,lastN=0,finN=0,rt=0,near=false,muted=false,AC,osc,gn,net=null;
 const keys={},pl=()=>all[sel];
 function stat(k,v){const a=CARS.map(c=>c[k]),lo=Math.min(...a);return 25+(v-lo)/(Math.max(...a)-lo)*75+'%'}
-function show(i){if(!introOn&&fightWanted()&&CARS[i].type!=='bike')i=8;sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
+function show(i){if(!introOn&&fightWanted()&&CARS[i].type!=='bike')i=8;sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);if(!introOn)applyRaceCrew(c,raceCrew);
 $('cname').textContent=d.n;$('cname').title=d.desc;$('b0').style.width=stat('max',d.max);$('b1').style.width=stat('acc',d.acc);$('b2').style.width=stat('hand',d.hand);
 document.querySelectorAll('.chip').forEach((e,j)=>{e.classList.toggle('on',j==i);e.setAttribute('aria-pressed',j==i);if(CARS[j])e.style.display=(CARS[j].type==='bike')===(d.type==='bike')?'inline-flex':'none'})}
 function placeAt(c,idx,lat){c.roll=c.pit=c.st=0;c.m.head.visible=true;c.m.tail.emissiveIntensity=1;for(const w of c.m.wh){w.pv.rotation.y=0;w.sp.rotation.x=0}c.slip=0;c.dr=c.nit=false;c.idx=idx;c.lat=lat;c.pos.copy(P[idx]).addScaledVector(Nm[idx],lat);c.h=HD[idx];c.v=0;sync(c)}
@@ -1068,7 +1068,7 @@ const slots=[2,0,3,1];
 if(grid){const me=grid.find(g=>g.owner==net.id);if(me)sel=me.car;cars=grid.map(g=>all[g.car]);
  cars.forEach((c,k)=>{const o=grid[k].owner;c.owner=o;c.remote=o<0?!net.host:o!=net.id;c.ai=o<0&&net.host;c.pname=o>=0?(net.players.find(p=>p.id==o)||{}).name:null;c.net={seq:-1,t:0,raw:null}})}
 else{const rivals=fightWanted()?makeFighters():all.filter(c=>c.i!=sel&&(c.d.type==='bike')===(pl().d.type==='bike')).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
-all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>{q.t=0;q.s.visible=false});
+if(!grid){cars.forEach((c,k)=>{const id=(raceCrew+k)%4;applyRaceCrew(c,id);c.pname=crew[id][0];if(battle)c.tag=crew[id][0]})}all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>{q.t=0;q.s.visible=false});
 cars.forEach(c=>{if(c.i<all.length)applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;if(storyActive)storySetup();
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
@@ -1939,6 +1939,19 @@ const crew=[
  ['Sujal','Enforcer','Use a ground strike to clear nearby traffic and push parked vehicles away.',0x535638,0x302f29,0xab8961,0x894d31],
  ['Prasad','Precision driver','Engage precision steering with improved braking and a tighter turning radius while driving.',0xe3ded1,0x213d79,0x17171b,0xc88d68]
 ];
+let raceCrew=0;try{raceCrew=Math.max(0,Math.min(3,Number(localStorage.getItem('xion.raceCrew'))||0))}catch{}
+function applyRaceCrew(c,id){
+ const info=crew[id],m=c.m,p=m.parts,bike=c.d.type==='bike';
+ c.crewId=id;p.suit.color.copy(linearColor(info[3]));p.helmet.color.copy(linearColor(info[4]));if(m.crewAccent)m.crewAccent.color.copy(linearColor(info[4]));
+ // Character-specific helmet identification, keeping protective racing equipment.
+ if(m.crewMark){m.crewMark.parent.remove(m.crewMark);m.crewMark.material.map.dispose();m.crewMark.material.dispose()}
+ const cv=document.createElement('canvas');cv.width=256;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#141820';x.fillRect(0,0,256,96);x.fillStyle='#ffffff';x.font='bold 45px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(info[0].toUpperCase(),128,48);const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+ const mark=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true}));mark.scale.set(.34,.125,1);mark.position.set(bike?0:.3,bike?1.59:1.09,bike?.2:-.48);m.driver.add(mark);m.crewMark=mark;
+}
+const raceCrewBar=document.createElement('div');raceCrewBar.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin:8px 0';$('chips').after(raceCrewBar);
+const raceCrewButtons=crew.map((info,id)=>{const b=document.createElement('button');b.textContent=info[0];b.style.cssText='flex:1;padding:7px 4px;background:#17202c;color:white;border:1px solid #657489;border-radius:5px;font-weight:700';b.onclick=()=>{raceCrew=id;try{localStorage.setItem('xion.raceCrew',id)}catch{}refreshRaceCrew();applyRaceCrew(pl(),id)};raceCrewBar.appendChild(b);return b});
+function refreshRaceCrew(){raceCrewButtons.forEach((b,i)=>{b.style.borderColor=i===raceCrew?'#ff943c':'#657489';b.setAttribute('aria-pressed',i===raceCrew)})}
+refreshRaceCrew();
 function makeWalker(i,bald=false){
  const g=new THREE.Group(),body=new THREE.Group(),arms=[],legs=[],eyes=[],female=i===1,broad=i===2;
  g.add(body);
