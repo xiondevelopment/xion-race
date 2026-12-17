@@ -1250,7 +1250,25 @@ $('mapPick').onchange=()=>{
  location.href=u.href
 };
 $('go').onclick=()=>startRace();$('again').onclick=()=>{clearBattle();$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
-addEventListener('keydown',e=>{if($('preferences').open)return;if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
+
+ // Story campaign: chapter one uses the existing race engine.
+ let storyActive=false,storyPrevious=null,storyWon=false;
+ let storyProgress=0;try{storyProgress=localStorage.getItem('xion.story.chapter1')==='won'?1:0}catch{}
+ const storyChapters=['Midnight Rivals','The Secret Cargo','The Awakening','No Way Out','Operation Ghost','Breaking Point','The Last Driver','The Betrayal','City of Chaos','XION Unleashed'];
+ const storyButton=document.createElement('button');storyButton.textContent='STORY MODE';storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';
+ $('go').parentElement.appendChild(storyButton);
+ const storyDialog=document.createElement('dialog');storyDialog.style.cssText='width:min(560px,90vw);max-height:85vh;overflow:auto;background:#11141c;color:#fff;border:1px solid #a63b46;border-radius:16px;padding:24px;box-shadow:0 0 70px #000';document.body.appendChild(storyDialog);
+ function storyMenu(){
+ storyDialog.innerHTML='<div style="color:#ff7272;letter-spacing:3px">XION RACE / CAMPAIGN</div><h1>THE AWAKENING</h1><p>Four friends. One city. Unlimited power.</p><p>Antagonist: BALDMAN — The Shadow King</p><div id="storyList"></div><p id="storyBrief" style="line-height:1.6">Faiz: Tonight we make our name. Candy: Win this race. The city is watching.</p><button id="storyLaunch" style="padding:12px;margin-right:10px">Start Chapter 1</button><button id="storyClose" style="padding:12px">Back</button>';
+ storyChapters.forEach((name,i)=>{const el=document.createElement('div');el.style.cssText='padding:8px;border-bottom:1px solid #ffffff22;opacity:'+(i?'.5':'1');el.textContent=String(i+1).padStart(2,'0')+' / '+name+' — '+(i?'Coming soon':storyProgress?'Completed / Replay':'Available');storyDialog.querySelector('#storyList').appendChild(el)});
+ storyDialog.querySelector('#storyClose').onclick=()=>storyDialog.close();
+ storyDialog.querySelector('#storyLaunch').onclick=()=>{storyDialog.close();storyPrevious={mode:RACE_MODE,laps:LAPS};pickMode('race');$('modePick').value='sprint';$('modePick').onchange();storyActive=true;storyWon=false;startRace();toast('CHAPTER 01 — MIDNIGHT RIVALS · Finish first');};
+ storyDialog.showModal();
+ }
+ storyButton.onclick=storyMenu;
+ const storyAgain=$('again').onclick;
+ $('again').onclick=()=>{const was=storyActive;storyActive=false;if(was&&storyPrevious){$('modePick').value=storyPrevious.mode;$('modePick').onchange();LAPS=storyPrevious.laps;storyPrevious=null}storyAgain();if(was)storyMenu()};
+addEventListener('keydown',e=>{if(storyDialog.open||$('preferences').open)return;if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
 if(paused||battle?.done)return;if(battle?.cut&&['KeyR','KeyC'].includes(e.code))return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
 if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')$({race:'go',world:'openWorld',wifi:'wifiBtn'}[selectedMode]).click()}
@@ -1536,6 +1554,7 @@ function goLobby(){setPause(false);$('touchControls').classList.add('hide');mode
 function finishCar(c,pos,time){c.fin=pos;c.ftime=time;
  if(c===pl()){c.ai=true;$('end').classList.remove('hide');$('eh').textContent=(pos==1?'You win, ':'P'+pos+', ')+who();$('end').querySelector('h1').style.fontSize='40px';
   $('et').textContent=`Finished in ${fmt(time)}. `+(net?'Waiting for the others to finish.':'Choose another car or race again.')}
+ if(c===pl()&&storyActive){storyWon=pos===1;if(storyWon){storyProgress=1;try{localStorage.setItem('xion.story.chapter1','won')}catch{}}$('eh').textContent=storyWon?'MISSION COMPLETE':'MISSION FAILED';$('et').textContent=storyWon?'Midnight Rivals complete. Baldman is watching.':'Finish first to complete Midnight Rivals.';$('again').textContent='Back to story'}
  if(net)updBoard()}
 function updBoard(){const b=$('board');b.textContent='';cars.filter(c=>c.fin).sort((x,y)=>x.fin-y.fin).forEach(c=>{const d=document.createElement('div');d.textContent=`${c.fin}. ${c.pname||c.d.n+' (AI)'} · ${fmt(c.ftime)}`;b.appendChild(d)})}
 function lapDone(c){if(net?.lan){c.fsent=1;c.ai=true;net.finished.push([c.i,rt]);return}if(!net){finishCar(c,++finN,rt);return}
