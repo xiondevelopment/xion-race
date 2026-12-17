@@ -11,8 +11,8 @@ const CARS=[
 {n:'Ducati Corse V4',col:0xd71924,L:2.82,w:.88,hh:1.68,sp:2,max:104,acc:39,hand:1.42,type:'bike',desc:'Red-and-white superbike inspired by the Ducati Panigale racing design.'}];
 const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance','fight'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
-const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,mobileMode?1.15:1.6));R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
+const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;let renderScale=Math.min(devicePixelRatio,mobileMode?1.15:1.85),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
 const S=new THREE.Scene();const MAP_THEME={sunset:{fog:0xe6b396,ground:0xc5c5b0},alpine:{fog:0x9db9c7,ground:0x9ca99f},coast:{fog:0xb8dce5,ground:0xb2b39e},desert:{fog:0xd7a078,ground:0xb5a080}}[MAP_ID];S.fog=new THREE.FogExp2(MAP_THEME.fog,MAP_ID==='alpine'?.00105:.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 // Build one panoramic sky for the camera and the filtered reflections on paint and glass.
@@ -61,12 +61,12 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,48,24),new THREE.ShaderMa
  void main(){vec3 d=normalize(dir);vec2 uv=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);gl_FragColor=texture2D(panorama,uv);}`
 }));sky.renderOrder=5;S.add(sky);
 S.add(new THREE.HemisphereLight(0xc2dcff,0x674f40,.84));
-const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
+const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=2;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
 
 const fill=new THREE.DirectionalLight(0x8aaeff,.46);fill.position.set(-180,100,-120);S.add(fill);
 Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:400});S.add(sun,sun.target);
 // textures
-function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?4:16,R.capabilities.getMaxAnisotropy());return t}
 const noise=(x,w,h,a,n)=>{for(let i=0;i<n;i++){const v=Math.random()*255|0;x.fillStyle=`rgba(${v},${v},${v},${a})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}};
 // Weathered asphalt: fine aggregate, tonal variation, old repairs and faint rubber.
 const roadT=cv(1024,1024,(x,w,h)=>{
@@ -121,7 +121,7 @@ const pavement=cv(512,512,(x,w,h)=>{
   data.data.set([255*r,255*r,255*r,255],(j*w+i)*4)
  }x.putImageData(data,0,0)
 });pavement.encoding=THREE.LinearEncoding;
-const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.036,roughnessMap:pavement,roughness:1,metalness:0,envMapIntensity:.68});
+const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.055,roughnessMap:pavement,roughness:.94,metalness:0,envMapIntensity:.8});
 ribbon(-W/2,W/2,.03,roadMat,Math.round(LEN/22));
 // Narrow worn concrete edge strips and loose gravel verges blend the asphalt into the landscape.
 const kerb=cv(128,512,(x,w,h)=>{
@@ -194,7 +194,7 @@ const barkT=cv(256,512,(x,w,h)=>{const R=mulb(3);x.fillStyle='#6b5a4a';x.fillRec
  for(let i=0;i<2600;i++){const v=R()*255|0;x.fillStyle=`rgba(${v},${v},${v},.06)`;x.fillRect(R()*w,R()*h,2+R()*3,3+R()*9)}});barkT.repeat.set(2,3);
 const trunkG=new THREE.CylinderGeometry(.085,.2,1,12,10);{const p=trunkG.attributes.position;for(let i=0;i<p.count;i++){const f=1+Math.max(0,-.28-p.getY(i))*1.8;p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}}
 const TN=MAP_ID==='desert'?34:mobileMode?285:440,SN=MAP_ID==='desert'?80:235;
-const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:1.4,roughness:1});
+const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:.45,roughness:1});
 const trI=new THREE.InstancedMesh(trunkG,barkM,TN),brI=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.09,1,6,2).translate(0,.5,0),barkM,TN*5);
 const leafI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:leafM,alphaMap:leafA,alphaTest:.4,side:THREE.DoubleSide,roughness:.8,envMapIntensity:.35,emissive:0x0e1a08,emissiveMap:leafM}),TN*72+SN*16);
 const pineI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshStandardMaterial({map:pineM,alphaMap:pineA,alphaTest:.4,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.3,emissive:0x0a1407,emissiveMap:pineM}),TN*240);
@@ -872,7 +872,7 @@ const visorMat = new THREE.MeshStandardMaterial({
 function makeCar2(d){if(d.type==='bike')return makeBike(d);
 const g=new THREE.Group(),L=d.L,w=d.w,W2=w/2;
 const b=d.custom;const col=new THREE.Color(d.col).convertSRGBToLinear();
-const paint=new THREE.MeshPhysicalMaterial({color:col,metalness:.3,roughness:.21,clearcoat:1,clearcoatRoughness:.095,envMapIntensity:1.6,side:THREE.DoubleSide});
+const paint=new THREE.MeshPhysicalMaterial({color:col,metalness:.38,roughness:.17,clearcoat:1,clearcoatRoughness:.065,envMapIntensity:1.85,side:THREE.DoubleSide});
 const std=(color,roughness,metalness,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness,metalness},o));
 const accent=std(0xffffff,.29,.3,{side:THREE.DoubleSide}),rim=std(0x777777,.22,.76),helmet=std(0xffffff,.25,.3),visor=std(0x101112,.14,.62),aero=std(0x16181b,.35,.45);
 const glass=new THREE.MeshPhysicalMaterial({color:0x0a1218,metalness:.3,roughness:.03,clearcoat:1,envMapIntensity:1.6,transparent:true,opacity:.52,depthWrite:false,side:THREE.DoubleSide});
@@ -1344,7 +1344,7 @@ const mm=$('map').getContext('2d'),mb=document.createElement('canvas');mb.width=
 function mp(p){return[(p.x+280)/570*270+15,(p.z+90)/400*190+55]}
 // loop
 const clock=new THREE.Clock();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){drawGarage(dt);return}if(roam){roamTick(dt);return}
+function frame(){requestAnimationFrame(frame);const now=performance.now();perfFrames++;if(now-perfStart>2500){const fps=perfFrames*1000/(now-perfStart),cap=Math.min(devicePixelRatio,mobileMode?1.15:1.85);let next=renderScale;if(fps<42)next=Math.max(.7,renderScale-.15);else if(fps>57)next=Math.min(cap,renderScale+.05);if(Math.abs(next-renderScale)>.01){renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)}perfFrames=0;perfStart=now;}const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){drawGarage(dt);return}if(roam){roamTick(dt);return}
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){R.render(S,C);return}
 if(battle?.cut||battle?.done){
  if(battle.cut)plasmaFilm(dt);
@@ -1379,7 +1379,7 @@ snd(p,pu,sp,fr,gi);if(net&&!net.lan)netTick(dt)}
 tickFx(dt);if(mode=='menu')speedLines(0);
 sun.position.copy(p.pos).addScaledVector(SD,150);sun.target.position.copy(p.pos);sky.position.copy(C.position);
 world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
-addEventListener('resize',()=>{const compact=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,compact?1.15:1.6));R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+addEventListener('resize',()=>{const compact=matchMedia('(max-width:700px),(pointer:coarse)').matches;renderScale=Math.min(devicePixelRatio,compact?1.15:1.85);R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 /* ===== Multiplayer: WebRTC data channels, same Wi-Fi only (no servers, no STUN/TURN) ===== */
 const MP=$('mp'),hex=c=>'#'+c.toString(16).padStart(6,'0'),fmt=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,'0')}`;
 let toastT=0;
