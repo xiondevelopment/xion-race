@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Xion Race</title>
 <meta name="claude:search" content="A 3D sunset racing game in the browser. Pick one of eight cars, drift to fill nitro, race three AI opponents for three laps on a looping circuit with a minimap, speedometer and countdown. Keyboard controls. Local multiplayer for up to four players over the same Wi-Fi. Similar to arcade racers like Need for Speed or Horizon.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#14102a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#fff3e6;--amber:#ffb04a;--ember:#ff5a36;--night:#14102a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -117,6 +117,34 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .cinema-active #vig{opacity:.32!important}
 #hud,#menu,#intro,#mp,#pause,#end{z-index:5}
 @media(prefers-reduced-motion:reduce){#cinema{transition:none}}
+
+#touchControls{position:fixed;inset:0;z-index:18;pointer-events:none}
+.touch-steer,.touch-pedals{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:9px;pointer-events:auto}
+.touch-steer{left:12px}.touch-pedals{right:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+#touchControls button{width:clamp(58px,16vw,78px);height:clamp(58px,16vw,78px);padding:0;border-radius:17px;background:rgba(12,16,31,.72);border:1px solid #ffffff88;box-shadow:0 5px 18px #0008;backdrop-filter:blur(7px);font:700 12px 'Saira',sans-serif;touch-action:none;user-select:none}
+#touchControls button.pressed{background:rgba(255,176,74,.8);transform:scale(.95)}
+#touchControls .accelerate{background:#187d50cc}#touchControls .nitro{background:#126eabcc}
+.install-btn{width:100%;margin-bottom:9px;border-color:#ffb04a;background:#ffb04a20}
+@media(max-width:700px),(pointer:coarse){
+ html,body{height:100dvh;overscroll-behavior:none}
+ .panel{left:3vw;bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-width:none;max-height:87dvh;overflow-y:auto;box-sizing:border-box;padding:15px}
+ h1{font-size:clamp(38px,10vw,50px)}#cname{font-size:27px}#cdesc{font-size:12px;min-height:0}
+ .sub{font-size:13px;margin:3px 0 10px}.row{gap:6px;margin:8px 0}
+ button{min-height:42px;padding:8px 11px}#chips{gap:5px}.chip{width:23px;height:23px;min-height:23px;padding:0}
+ .keys{font-size:10px;line-height:1.35;margin:7px 0}
+ #pos{left:10px;top:calc(10px + env(safe-area-inset-top));font-size:clamp(42px,12vw,60px)}#pos small{font-size:17px}
+ #lap{left:10px;top:calc(62px + env(safe-area-inset-top));font-size:clamp(14px,4vw,20px);max-width:55vw;line-height:1.05}
+ #map{right:9px;top:calc(9px + env(safe-area-inset-top));width:clamp(76px,22vw,108px);height:auto;padding:2px}
+ #spd{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:clamp(50px,15vw,76px)}#spd small{font-size:13px}
+ #rev{right:10px;bottom:calc(12px + env(safe-area-inset-bottom) + 83px);width:34vw;height:6px}
+ #nos{right:10px;bottom:calc(12px + env(safe-area-inset-bottom) + 96px);width:34vw;height:7px}
+ #drift{right:10px;bottom:calc(12px + env(safe-area-inset-bottom) + 108px);font-size:17px}
+ #cd{font-size:clamp(90px,25vw,145px)}#pb{top:calc(7px + env(safe-area-inset-top));font-size:12px;min-height:32px;padding:4px 9px}
+ .mpp{max-height:85dvh}#end h1{font-size:52px}
+}
+@media(max-height:520px) and (orientation:landscape){.panel{max-height:80dvh;padding:9px 13px}.sub,.keys{margin:3px 0}#pos{font-size:38px}#lap{top:54px;font-size:15px}#spd{font-size:45px}#map{width:72px}.touch-steer,.touch-pedals{bottom:7px}#touchControls button{width:56px;height:56px}}
+@media(hover:none){button:hover{background:initial}}
+
 </style></head><body>
 <canvas id="g"></canvas><div id="vig" class="ov"></div>
 <canvas id="lines" class="ov"></canvas><div id="cinema" aria-hidden="true"><i></i></div>
@@ -132,12 +160,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="cname"></div><div id="cdesc"></div>
 <div class="bar">Top speed<i><b id="b0"></b></i></div><div class="bar">Acceleration<i><b id="b1"></b></i></div><div class="bar">Handling<i><b id="b2"></b></i></div>
 <div class="row"><button id="prev" aria-label="Previous car">&lsaquo;</button><div id="chips"></div><button id="next" aria-label="Next car">&rsaquo;</button></div>
-<button id="go">Start race</button>
+<button id="installApp" class="install-btn">↓ Install / Download App</button><button id="go">Start race</button>
 <div class="mprow"><button id="hostb">Host room</button><button id="joinb">Join room</button></div>
 <p class="keys">Multiplayer: race up to 4 players on the same Wi&#8209;Fi. AI rivals fill empty spots.</p>
 <p class="keys">Drive: W A S D or arrow keys. Drift: hold Space while turning. Nitro: Shift or N. Camera: C. Sound: M. Pause: Esc or P. Respawn: R.</p><p class="by2">Xion Race &middot; by Xiondevelopment</p></div></div>
-<div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas>
-<div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
+<div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
+<div id="touchControls" class="hide"><div class="touch-steer"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
 <button id="pb" class="hide">Pause</button>
 <div id="pause" class="ov hide"><div class="panel"><h1>Paused</h1><p class="sub" id="pn"></p><button id="res">Resume</button><button id="rst">Restart race</button><button id="snb">Sound: on</button><button id="quit">Main menu</button></div></div>
 <div id="end" class="ov hide"><div class="panel"><h1 id="eh"></h1><p id="et" class="sub"></p><div id="board"></div><button id="again">Race again</button></div></div>
@@ -165,8 +193,8 @@ const CARS=[
 {n:'Phantom LM',col:0x14161c,L:4.95,w:2.1,hh:1,sp:2,max:92,acc:21,hand:.88,roof:.9,wing:2,stripe:1,desc:'Low endurance racer. Fastest of all, slow to get going.'}];
 const LAPS=3,W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
+const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,mobileMode?1.15:1.6));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.18;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
 const S=new THREE.Scene();S.fog=new THREE.FogExp2(0xd58b78,.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 const SD=new THREE.Vector3(.6,.16,.8).normalize();
@@ -604,8 +632,8 @@ all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>
 cars.forEach(c=>{c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
-$('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide')}
-$('go').onclick=()=>startRace();$('again').onclick=()=>{if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
+$('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('touchControls').classList.toggle('hide',!matchMedia('(max-width:700px),(pointer:coarse)').matches)}
+$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
 addEventListener('keydown',e=>{if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
 if(paused)return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
@@ -700,7 +728,7 @@ const mm=$('map').getContext('2d'),mb=document.createElement('canvas');mb.width=
 function mp(p){return[(p.x+280)/570*270+15,(p.z+90)/400*190+55]}
 // loop
 const clock=new THREE.Clock();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),p=pl();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.033),p=pl();
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){R.render(S,C);return}
 if(mode=='menu'){if(introOn){introT+=dt;const k=Math.floor(introT/2.8)%8;if(k!=introCar){introCar=k;show(k)}const q=pl(),t=introT,ez=1-Math.pow(1-Math.min(1,t/3.2),3);camA=t*.45+.6;const rad=6.5+2.5*Math.sin(t*.8)+(1-ez)*16,hg=.9+1.2*(.5+.5*Math.sin(t*.9+1))+(1-ez)*3;
 C.position.set(q.pos.x+Math.cos(camA)*rad,hg,q.pos.z+Math.sin(camA)*rad);C.lookAt(q.pos.x,.6,q.pos.z);C.fov=34+10*(.5+.5*Math.sin(t*.6))+(1-ez)*14;C.near=.5;C.updateProjectionMatrix();if(gn)gn.gain.value=0}
@@ -903,4 +931,20 @@ el.addEventListener('click',()=>endIntro())})();
 function endIntro(){if(!introOn||introT<1.2)return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');show(0)}
 
 show(0);frame();
+
+const touchKeys=new Map();
+document.querySelectorAll('#touchControls [data-key]').forEach(btn=>{const key=btn.dataset.key;
+ const down=e=>{e.preventDefault();btn.classList.add('pressed');keys[key]=1;touchKeys.set(e.pointerId,{key,btn});try{btn.setPointerCapture(e.pointerId)}catch(_){}};
+ const up=e=>{const v=touchKeys.get(e.pointerId);if(!v)return;keys[v.key]=0;v.btn.classList.remove('pressed');touchKeys.delete(e.pointerId)};
+ btn.addEventListener('pointerdown',down,{passive:false});btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);
+});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#touchControls'))e.preventDefault()});
+addEventListener('blur',()=>{for(const v of touchKeys.values()){keys[v.key]=0;v.btn.classList.remove('pressed')}touchKeys.clear()});
+let deferredInstall=null;const installButton=$('installApp');
+function installHint(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);alert(ios?'Install Xion Race: tap Share in Safari, then choose “Add to Home Screen”.':'Open Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.')}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installButton.textContent='↓ Install Xion Race'});
+installButton.addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installButton.textContent='Install option used'}else installHint()});
+addEventListener('appinstalled',()=>{installButton.textContent='Xion Race installed ✓'});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline support unavailable',e)))}
+
 </script></body></html>
