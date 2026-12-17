@@ -1343,8 +1343,29 @@ const mm=$('map').getContext('2d'),mb=document.createElement('canvas');mb.width=
 {const x=mb.getContext('2d');x.strokeStyle='rgba(255,243,230,.85)';x.lineWidth=7;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>{const[a,b]=mp(p);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.stroke()}
 function mp(p){return[(p.x+280)/570*270+15,(p.z+90)/400*190+55]}
 // loop
+
+// Ultra visual layer: batched roadside details and optional local weather.
+const visualModes=['clear','rain','mist'];let visualWeather=0;
+try{visualWeather=Math.max(0,visualModes.indexOf(localStorage.getItem('xion.weather')))}catch{}
+const detailDummy=new THREE.Object3D(),detailColor=new THREE.Color();
+const detailRng=mulb(912);
+const roadside=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.96}),mobileMode?600:1600);
+for(let i=0;i<roadside.count;i++){const k=Math.floor(detailRng()*N),side=detailRng()<.5?-1:1,o=side*(W/2+5+detailRng()*11),s=.08+detailRng()*.45;detailDummy.position.copy(P[k]).addScaledVector(Nm[k],o);detailDummy.position.y=s*.24;detailDummy.rotation.set(detailRng()*3,detailRng()*6,detailRng()*3);detailDummy.scale.set(s*1.5,s*.55,s);detailDummy.updateMatrix();roadside.setMatrixAt(i,detailDummy.matrix);roadside.setColorAt(i,detailColor.setHSL(.09+detailRng()*.06,.13+detailRng()*.18,.19+detailRng()*.23))}
+roadside.receiveShadow=true;S.add(roadside);
+const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.85,.13),new THREE.MeshStandardMaterial({color:0xd2d4cc,roughness:.6}),Math.ceil(N/8)*2);
+const reflectors=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.14,.16),new THREE.MeshStandardMaterial({color:0xffb84e,emissive:0xff8a22,emissiveIntensity:.45}),posts.count);
+for(let i=0;i<posts.count;i++){const k=Math.floor(i/2)*8%N,side=i%2?1:-1;detailDummy.position.copy(P[k]).addScaledVector(Nm[k],side*(W/2+2.1));detailDummy.position.y=.425;detailDummy.rotation.set(0,HD[k],0);detailDummy.scale.setScalar(1);detailDummy.updateMatrix();posts.setMatrixAt(i,detailDummy.matrix);detailDummy.position.y=.76;detailDummy.updateMatrix();reflectors.setMatrixAt(i,detailDummy.matrix)}
+S.add(posts,reflectors);
+const rainCount=mobileMode?350:1000,rainArray=new Float32Array(rainCount*6),rainSeeds=Array.from({length:rainCount},()=>[detailRng()*70-35,detailRng()*28,detailRng()*70-35]);
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainArray,3).setUsage(THREE.DynamicDrawUsage));
+const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xb9d9ef,transparent:true,opacity:.32,depthWrite:false}));rainMesh.frustumCulled=false;S.add(rainMesh);
+const weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.style.cssText='position:fixed;top:12px;right:12px;z-index:20;background:#101a29dd;color:white;border:1px solid #9bb5c877;border-radius:8px;padding:8px 12px;font:600 12px sans-serif;cursor:pointer';weatherButton.style.display='none';document.body.appendChild(weatherButton);
+function applyVisualWeather(){const rain=visualWeather===1,mist=visualWeather===2;roadMat.roughness=rain?.38:.94;roadMat.envMapIntensity=rain?1.55:.8;S.fog.density=mist?.004:rain?.0021:MAP_ID==='alpine'?.00105:.00082;sun.intensity=lighting[6]*(rain?.55:mist?.72:1);rainMesh.visible=rain;weatherButton.textContent='Weather: '+visualModes[visualWeather].toUpperCase();try{localStorage.setItem('xion.weather',visualModes[visualWeather])}catch{}}
+weatherButton.onclick=()=>{visualWeather=(visualWeather+1)%visualModes.length;applyVisualWeather()};applyVisualWeather();
+function updateVisualWeather(dt){weatherButton.style.display=mode==='menu'&&!introOn&&!garageOpen&&!roam&&!net?'':'none';if(!rainMesh.visible)return;for(let i=0;i<rainCount;i++){const q=rainSeeds[i];q[1]-=dt*21;if(q[1]<0)q[1]+=28;const j=i*6,x=C.position.x+q[0],y=C.position.y+q[1]-5,z=C.position.z+q[2];rainArray[j]=x;rainArray[j+1]=y;rainArray[j+2]=z;rainArray[j+3]=x+.14;rainArray[j+4]=y+.8;rainArray[j+5]=z+.08}rainGeo.attributes.position.needsUpdate=true}
+
 const clock=new THREE.Clock();
-function frame(){requestAnimationFrame(frame);const now=performance.now();perfFrames++;if(now-perfStart>2500){const fps=perfFrames*1000/(now-perfStart),cap=Math.min(devicePixelRatio,mobileMode?1.15:1.85);let next=renderScale;if(fps<42)next=Math.max(.7,renderScale-.15);else if(fps>57)next=Math.min(cap,renderScale+.05);if(Math.abs(next-renderScale)>.01){renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)}perfFrames=0;perfStart=now;}const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){drawGarage(dt);return}if(roam){roamTick(dt);return}
+function frame(){requestAnimationFrame(frame);const now=performance.now();perfFrames++;if(now-perfStart>2500){const fps=perfFrames*1000/(now-perfStart),cap=Math.min(devicePixelRatio,mobileMode?1.15:1.85);let next=renderScale;if(fps<42)next=Math.max(.7,renderScale-.15);else if(fps>57)next=Math.min(cap,renderScale+.05);if(Math.abs(next-renderScale)>.01){renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)}perfFrames=0;perfStart=now;}const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){weatherButton.style.display='none';drawGarage(dt);return}if(roam){weatherButton.style.display='none';roamTick(dt);return}
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){R.render(S,C);return}
 if(battle?.cut||battle?.done){
  if(battle.cut)plasmaFilm(dt);
@@ -1378,7 +1399,7 @@ mm.clearRect(0,0,300,300);mm.drawImage(mb,0,0);cars.forEach(c=>{const[a,b]=mp(c.
 snd(p,pu,sp,fr,gi);if(net&&!net.lan)netTick(dt)}
 tickFx(dt);if(mode=='menu')speedLines(0);
 sun.position.copy(p.pos).addScaledVector(SD,150);sun.target.position.copy(p.pos);sky.position.copy(C.position);
-world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
+updateVisualWeather(dt);world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
 addEventListener('resize',()=>{const compact=matchMedia('(max-width:700px),(pointer:coarse)').matches;renderScale=Math.min(devicePixelRatio,compact?1.15:1.85);R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 /* ===== Multiplayer: WebRTC data channels, same Wi-Fi only (no servers, no STUN/TURN) ===== */
 const MP=$('mp'),hex=c=>'#'+c.toString(16).padStart(6,'0'),fmt=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,'0')}`;
