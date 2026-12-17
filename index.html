@@ -691,7 +691,7 @@ $('uname').value=user;
 $('uname').oninput=()=>{user=$('uname').value.trim();try{localStorage.setItem('xionName',user)}catch(e){}};
 const who=()=>user||'Player';
 function setPause(on){if(on&&mode!='race'&&mode!='count')return;paused=on;for(const k in keys)keys[k]=0;$('pause').classList.toggle('hide',!on);$('pn').textContent=net?'The race keeps running for everyone.':who()+', take a break.';$('pause').querySelector('h1').textContent=net?'Menu':'Paused';$('rst').classList.toggle('hide',!!net);$('quit').textContent=net?'Leave room':'Main menu';if(AC&&!net)on?AC.suspend():AC.resume();if(on)$('res').focus();else document.activeElement.blur()}
-function toMenu(){setPause(false);mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)}
+function toMenu(){setPause(false);mode='menu';$('touchControls').classList.add('hide');$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)}
 $('pb').onclick=()=>{$('pb').blur();setPause(!paused)};
 $('res').onclick=()=>setPause(false);
 $('rst').onclick=()=>{setPause(false);$('cd').textContent='';startRace()};
@@ -754,7 +754,7 @@ snd(p,pu,sp,fr,gi);if(net)netTick(dt)}
 tickFx(dt);if(mode=='menu')speedLines(0);
 sun.position.copy(p.pos).addScaledVector(SD,150);sun.target.position.copy(p.pos);sky.position.copy(C.position);
 world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
-addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+addEventListener('resize',()=>{const compact=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,compact?1.15:1.6));R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 /* ===== Multiplayer: WebRTC data channels, same Wi-Fi only (no servers, no STUN/TURN) ===== */
 const MP=$('mp'),hex=c=>'#'+c.toString(16).padStart(6,'0'),fmt=t=>`${Math.floor(t/60)}:${(t%60).toFixed(2).padStart(5,'0')}`;
 let toastT=0;
