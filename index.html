@@ -223,7 +223,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="row"><button id="prev" aria-label="Previous car">&lsaquo;</button><div id="chips"></div><button id="next" aria-label="Next car">&rsaquo;</button></div>
 <button id="openGarage"><span>Garage</span><span>Customize →</span></button><button id="bikePick" type="button" style="width:100%;margin:0 0 12px;background:linear-gradient(110deg,#d71924,#8d1018);color:#fff;border:1px solid #ff6b72;font-weight:800;letter-spacing:1px">🏍 SELECT SUPERBIKE · DUCATI CORSE V4</button>
 <button id="installApp" class="install-btn">↓ Install / Download App</button><button id="go">Start race</button>
-<div class="mprow"><button id="hostb">Host room</button><button id="joinb">Join room</button></div>
+<button id="wifiBtn" style="margin-top:10px;width:100%;font-weight:700;border-color:#ffb04a;color:#ffbf6a">Wi-Fi multiplayer</button>
 <p class="keys">Multiplayer: race up to 4 players on the same Wi&#8209;Fi. AI rivals fill empty spots.</p>
 <p class="keys">Drive: W A S D or arrow keys. Drift: hold Space while turning. Nitro: Shift or N. Camera: C. Sound: M. Pause: Esc or P. Respawn: R.</p><p class="by2">Xion Race &middot; by Xiondevelopment</p></div></div>
 <div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
@@ -232,6 +232,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="pause" class="ov hide"><div class="panel"><h1>Paused</h1><p class="sub" id="pn"></p><button id="res">Resume</button><button id="rst">Restart race</button><button id="snb">Sound: on</button><button id="quit">Main menu</button></div></div>
 <div id="end" class="ov hide"><div class="panel"><h1 id="eh"></h1><p id="et" class="sub"></p><div id="board"></div><button id="again">Race again</button></div></div>
 <div id="mp" class="ov hide"><div class="panel mpp"><h2 class="mph" id="mpt">Multiplayer</h2><p class="sub" id="mps"></p>
+<style>
+#mp .mpp{box-sizing:border-box;max-height:92dvh;width:min(470px,94vw);overflow:auto}
+#wifiQR svg{display:block;width:min(210px,45vw,30vh);height:auto;margin:auto;border-radius:8px}
+#wifiURL{display:block;text-align:center;overflow-wrap:anywhere;color:#ffcf91;font:13px monospace;margin:10px 0;user-select:all}
+#wifiSetup p,#wifiShare p{font-size:14px;line-height:1.5}#wifiSetup a{display:block;background:#ffad50;padding:11px;border-radius:8px;font-weight:bold;color:#191522;text-align:center;text-decoration:none}
+#legacy summary{cursor:pointer;font-size:13px;color:#ffc584}
+#mp .pl{flex-wrap:wrap}#mp #mps{font-size:14px}
+</style>
+<div id="wifiSetup" class="hide">
+<p><b>Host on a laptop</b><br>Run XionWiFi.py with Python 3.9+ and keep it open. Allow private network access if prompted.</p>
+<a href="./XionWiFi.py" download="XionWiFi.py">Download Wi-Fi host</a>
+<p><b>Joining a friend?</b><br>Scan the QR code on their laptop with your camera or open their local link. No download needed.</p>
+<details id="legacy"><summary>Browser-only backup · manual codes</summary>
+<div class="mprow"><button id="hostb">Host room</button><button id="joinb">Join room</button></div></details></div>
+<div id="wifiShare" class="hide"><div id="wifiQR"></div><code id="wifiURL"></code><button class="mini hide" id="changeIP">Switch network address</button></div>
 <div id="lob" class="hide"><div id="plist"></div><p class="mpl" id="ainote"></p>
 <div class="row"><button id="lprev" aria-label="Previous car">&lsaquo;</button><div id="lcar"></div><button id="lnext" aria-label="Next car">&rsaquo;</button></div>
 <button id="startb" class="hide">Start race</button><p id="waitb" class="mpl hide">Waiting for the host to start the race&hellip;</p></div>
@@ -412,7 +427,7 @@ function loadAdTexture(url,label){const tex=cv(512,256,(x,w,h)=>{
  x.fillStyle='#eb4c27';for(let i=0;i<6;i++)x.fillRect(0,190+i*10,210-i*28,6);
  x.fillStyle='#fff6ed';x.font='italic 900 90px sans-serif';x.textAlign='center';x.fillText('XION',w/2,127);
  x.font='bold 24px sans-serif';x.fillText('M O T O R S P O R T',w/2,168)
-});tex.anisotropy=R.capabilities.getMaxAnisotropy();const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{tex.image=img;tex.needsUpdate=true};img.onerror=()=>console.warn(label+' banner could not be loaded');img.src=url;return tex}
+});tex.anisotropy=R.capabilities.getMaxAnisotropy();const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{tex.image=img;tex.needsUpdate=true};img.onerror=()=>console.warn(label+' banner could not be loaded');if(!location.pathname.match(/^\/\d{6}\/$/))img.src=url;return tex}
 const doomAd=loadAdTexture('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKmCW7jDsqzXgmEsLUQrvu7lziAE2enZNCs0i0APC3Og&s=10','Doomsday');
 const extraAd=loadAdTexture('https://assets-in.bmscdn.com/discovery-catalog/events/et00455480-ymqyxzemwm-landscape.jpg','Featured movie');
 const adMats=[new THREE.MeshStandardMaterial({map:doomAd,roughness:.72,metalness:.18,emissive:0x101b16,emissiveIntensity:.12,side:THREE.DoubleSide}),new THREE.MeshStandardMaterial({map:extraAd,roughness:.72,metalness:.12,side:THREE.DoubleSide})];
@@ -1290,11 +1305,11 @@ cars.forEach(c=>{applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
 $('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('touchControls').classList.toggle('hide',!matchMedia('(max-width:700px),(pointer:coarse)').matches)}
-$('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;function applyRaceSetup(){const u=new URL(location.href);u.searchParams.set('map',$('mapPick').value);u.searchParams.set('mode',$('modePick').value);location.href=u.toString()}$('mapPick').onchange=applyRaceSetup;$('modePick').onchange=applyRaceSetup;$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
-addEventListener('keydown',e=>{if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
+$('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;function applyRaceSetup(){const u=new URL(location.href);u.searchParams.set('map',$('mapPick').value);u.searchParams.set('mode',$('modePick').value);location.href=u.toString()}$('mapPick').onchange=applyRaceSetup;$('modePick').onchange=applyRaceSetup;$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
+addEventListener('keydown',e=>{if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
 if(paused)return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
-if(mode=='menu'&&!net){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')startRace()}
+if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')startRace()}
 if(e.code=='Space')e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 let SF,sndNoise,last={n:0,g:0,v:0,fin:0,hit:0};
@@ -1407,7 +1422,7 @@ $('nos').firstChild.style.width=p.n*100+'%';$('drift').textContent=p.nit?'Nitro!
 speedLines(mode=='race'?clamp((sp-55)/30,0,1)*.6+(p.nit?.6:0):0);
 $('vig').style.opacity=clamp((sp-45)/40,0,1);
 mm.clearRect(0,0,300,300);mm.drawImage(mb,0,0);cars.forEach(c=>{const[a,b]=mp(c.pos);mm.fillStyle='#'+c.d.col.toString(16).padStart(6,'0');mm.strokeStyle='#fff';mm.lineWidth=c===p?5:2;mm.beginPath();mm.arc(a,b,c===p?9:6,0,6.3);mm.fill();mm.stroke()});
-snd(p,pu,sp,fr,gi);if(net)netTick(dt)}
+snd(p,pu,sp,fr,gi);if(net&&!net.lan)netTick(dt)}
 tickFx(dt);if(mode=='menu')speedLines(0);
 sun.position.copy(p.pos).addScaledVector(SD,150);sun.target.position.copy(p.pos);sky.position.copy(C.position);
 world(p,clock.elapsedTime);document.body.classList.toggle('cinema-active',mode!='menu');R.render(S,C)}
@@ -1461,7 +1476,7 @@ function shareTa(t){const v=t.value.replace(/\s+/g,'');if(v&&navigator.share)nav
 function copyTa(t,b){t.focus();t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t.value).catch(()=>{});const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1300)}
 
 // ---- room setup ----
-function showMP(host){net={host,id:host?0:-9,players:[],slots:[],seq:0,acc:0,dead:false,up:false,pc:null,ch:null};
+function showMP(host){$('wifiSetup').classList.add('hide');net={host,id:host?0:-9,players:[],slots:[],seq:0,acc:0,dead:false,up:false,pc:null,ch:null};
  $('menu').classList.add('hide');MP.classList.remove('hide');$('mpt').textContent=host?'Host room':'Join room';
  $('hv').classList.toggle('hide',!host);$('gv').classList.toggle('hide',host);$('lob').classList.toggle('hide',!host);
  $('gout').classList.add('hide');$('gin').value='';$('gst').textContent='';
@@ -1508,10 +1523,10 @@ function renderLobby(){if(!net)return;const L=$('plist');L.textContent='';
   d.className='pl';i.style.background=hex(CARS[p.car].col);n.textContent=p.name+(p.id==net.id?' (you)':'')+(p.id==0?' · host':'');c.textContent=CARS[p.car].n;d.append(i,n,c);L.appendChild(d)});
  const k=4-net.players.length;$('ainote').textContent=k>0?`${k} AI rival${k>1?'s':''} will fill the grid.`:'All four cars are human drivers.';
  $('lcar').textContent=CARS[sel].n;$('startb').classList.toggle('hide',!net.host);$('startb').disabled=net.players.length<2;$('waitb').classList.toggle('hide',net.host)}
-function lobbyCar(d){const t=new Set(net.players.filter(p=>p.id!=net.id).map(p=>p.car));let i=sel;for(let k=0;k<CARS.length;k++){i=(i+d+CARS.length)%CARS.length;if(!t.has(i))break}
+function lobbyCar(d){if(net.lan){net.choice=((net.choice??sel)+d+CARS.length)%CARS.length;const taken=net.players.filter(p=>p.id!==net.id).map(p=>p.car);while(taken.includes(net.choice))net.choice=(net.choice+d+CARS.length)%CARS.length;wake(net,'car');return}const t=new Set(net.players.filter(p=>p.id!=net.id).map(p=>p.car));let i=sel;for(let k=0;k<CARS.length;k++){i=(i+d+CARS.length)%CARS.length;if(!t.has(i))break}
  show(i);if(net.host)pushLobby();else{const me=net.players.find(p=>p.id==net.id);if(me)me.car=i;sendCtl(net.ch&&net.ch.ctl,{t:'car',car:i});renderLobby()}}
 function hostStart(){if(!net||!net.host||net.players.length<2||mode!='menu')return;
- const used=new Set(net.players.map(p=>p.car)),free=all.map((_,i)=>i).filter(i=>!used.has(i)).sort(()=>Math.random()-.5);
+ if(net.lan){wake(net,'start');return}const used=new Set(net.players.map(p=>p.car)),free=all.map((_,i)=>i).filter(i=>!used.has(i)).sort(()=>Math.random()-.5);
  const grid=net.players.map(p=>({car:p.car,owner:p.id}));while(grid.length<4)grid.push({car:free.pop(),owner:-1});grid.sort(()=>Math.random()-.5);
  bcCtl({t:'start',grid});startRace(grid)}
 
@@ -1539,9 +1554,9 @@ function guestMsg(m){
  else if(m.t=='start'){MP.classList.add('hide');setPause(false);startRace(m.grid)}
  else if(m.t=='fin'){const c=all[m.car];if(c&&!c.fin)finishCar(c,m.pos,m.time)}
  else if(m.t=='drop'){const c=all[m.car];if(c&&c.net){c.net.seq=-1;c.net.raw=null}}}
-function leaveRoom(msg){if(net){net.dead=true;if(net.host)net.slots.forEach(closeSlot);else{try{net.pc&&net.pc.close()}catch(e){}}}
+function leaveRoom(msg){if(net?.lan){wifiExit(msg);return}if(net){net.dead=true;if(net.host)net.slots.forEach(closeSlot);else{try{net.pc&&net.pc.close()}catch(e){}}}
  net=null;all.forEach(c=>{c.remote=false;c.net=null;c.owner=-1});MP.classList.add('hide');toMenu();if(msg)toast(msg)}
-function goLobby(){setPause(false);mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');MP.classList.remove('hide');show(sel);renderLobby()}
+function goLobby(){setPause(false);$('touchControls').classList.add('hide');mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');MP.classList.remove('hide');show(sel);renderLobby()}
 
 // ---- race sync ----
 function finishCar(c,pos,time){c.fin=pos;c.ftime=time;
@@ -1549,7 +1564,7 @@ function finishCar(c,pos,time){c.fin=pos;c.ftime=time;
   $('et').textContent=`Finished in ${fmt(time)}. `+(net?'Waiting for the others to finish.':'Choose another car or race again.')}
  if(net)updBoard()}
 function updBoard(){const b=$('board');b.textContent='';cars.filter(c=>c.fin).sort((x,y)=>x.fin-y.fin).forEach(c=>{const d=document.createElement('div');d.textContent=`${c.fin}. ${c.pname||c.d.n+' (AI)'} · ${fmt(c.ftime)}`;b.appendChild(d)})}
-function lapDone(c){if(!net){finishCar(c,++finN,rt);return}
+function lapDone(c){if(net?.lan){c.fsent=1;c.ai=true;net.finished.push([c.i,rt]);return}if(!net){finishCar(c,++finN,rt);return}
  if(net.host){const pos=++finN;finishCar(c,pos,rt);bcCtl({t:'fin',car:c.i,pos,time:rt})}
  else{c.fsent=1;c.ai=true;sendCtl(net.ch.ctl,{t:'fin',time:rt})}}
 // state: [car, seq, x, z, heading, speed, roll, pitch, steer, slip, lap, trackIndex, flags]
@@ -1576,6 +1591,93 @@ $('mpleave').onclick=()=>leaveRoom();$('gjoin').onclick=joinRoom;if(navigator.sh
 $('lprev').onclick=()=>lobbyCar(-1);$('lnext').onclick=()=>lobbyCar(1);$('startb').onclick=hostStart;
 if(!window.RTCPeerConnection){$('hostb').disabled=$('joinb').disabled=true}
 
+// One room per local helper. All race requests are same-origin and stay on the LAN.
+const wifi=/*LAN_SETUP*/null;
+let wifiIndex=0;
+function inviteDisplay(){
+ const link=wifi.links[wifiIndex]+'?map='+MAP_ID+'&mode='+RACE_MODE;
+ const qr=qrcode(0,'M');qr.addData(link);qr.make();
+ $('wifiQR').innerHTML=qr.createSvgTag(4,16);
+ $('wifiURL').textContent=link;
+ $('changeIP').classList.toggle('hide',wifi.links.length<2)
+}
+$('changeIP').onclick=()=>{wifiIndex=(wifiIndex+1)%wifi.links.length;inviteDisplay()};
+function wifiMenu(){
+ $('menu').classList.add('hide');MP.classList.remove('hide');
+ for(const id of ['hv','gv','lob','wifiShare'])$(id).classList.add('hide');
+ $('wifiSetup').classList.toggle('hide',!!wifi);
+ $('mpt').textContent='Wi-Fi race';
+ $('mps').textContent=wifi?'Connecting to the room…':'Up to four players on one private Wi-Fi network.';
+ $('mpleave').textContent=wifi?'Leave room':'Back';
+ if(!wifi)return;
+ const n=net={lan:true,host:wifi.host,id:-1,players:[],slots:[],seq:0,race:0,key:'',pending:'join',finished:[],last:Date.now(),busy:false};
+ if(n.host)inviteDisplay();
+ pump(n)
+}
+function wifiExit(msg){
+ const n=net;if(!n||!n.lan)return;
+ clearTimeout(n.timer);n.dead=true;
+ if(n.key)fetch('./play',{method:'POST',body:JSON.stringify({op:'leave',key:n.key}),keepalive:true}).catch(()=>{});
+ $('wifiShare').classList.add('hide');$('again').disabled=false;
+ net=null;all.forEach(c=>{c.remote=false;c.net=null;c.owner=-1});MP.classList.add('hide');toMenu();if(msg)toast(msg)
+}
+function wake(n,op){
+ n.pending=op;clearTimeout(n.timer);if(!n.busy)pump(n)
+}
+async function pump(n){
+ if(net!==n||n.dead||n.busy)return;
+ n.busy=true;const op=n.pending||'sync';n.pending='';
+ const data={op,key:n.key,race:n.race,car:n.choice??sel,host:n.host,setup:MAP_ID+'-'+RACE_MODE,name:who(),finished:n.finished};
+ if(mode==='race'){n.seq++;data.state=cars.filter(c=>!c.remote).map(packState)}
+ const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),3500);
+ try{
+  const res=await fetch('./play',{method:'POST',body:JSON.stringify(data),signal:ac.signal,cache:'no-store'});
+  if(!res.ok)throw Error('Room unavailable');
+  const r=await res.json();if(net!==n)return;
+  if(r.error){wifiExit(r.error);return}
+  n.last=Date.now();n.key=r.key;n.id=r.id;
+  const changed=JSON.stringify(r.players)!==JSON.stringify(n.players);
+  n.players=r.players;
+  if(!r.grid.length){
+   if(mode!=='menu'){goLobby();n.finished=[];$('again').disabled=false}
+   const own=r.players.find(p=>p.id===n.id);
+   if(own.car!==sel)show(own.car);
+   if(!n.pending)n.choice=null;
+   $('wifiShare').classList.toggle('hide',!n.host);$('lob').classList.remove('hide');
+   $('mps').textContent=n.host?'Friends can scan this code with their phone camera.':'Connected · Choose your vehicle.';
+   if(changed||op!=='sync'||n.retry)renderLobby()
+  }else{
+   if(r.race!==n.race||mode==='menu'){
+    n.race=r.race;n.finished=[];n.seq=0;setPause(false);$('end').classList.add('hide');startRace(r.grid);
+    $('again').disabled=!n.host;$('again').textContent=n.host?'Back to lobby':'Waiting for host'
+   }
+   for(const g of r.grid){
+    const c=all[g.car];if(c.owner!==g.owner){c.owner=g.owner;c.pname=null;c.remote=!n.host;c.ai=n.host;c.net={seq:-1,t:0,raw:null};toast('A player left. AI took over.')}
+   }
+   r.states.forEach(netRecv);
+   r.results.forEach(([id,time],i)=>{if(!all[id].fin)finishCar(all[id],i+1,time)})
+  }
+  n.retry=false
+ }catch(err){
+  if(net!==n)return;
+  if(Date.now()-n.last>12000){wifiExit('Connection lost. Check Wi-Fi and rejoin the room.');return}
+  if(!n.retry)toast('Reconnecting to Wi-Fi room…');n.retry=true;
+  if(!n.pending)n.pending=op
+ }finally{
+  clearTimeout(timeout);n.busy=false;
+  if(net===n)n.timer=setTimeout(()=>pump(n),n.retry?550:n.pending?0:mode==='menu'?350:32)
+ }
+}
+addEventListener('pagehide',()=>{if(net?.lan&&net.key)navigator.sendBeacon('./play',JSON.stringify({op:'leave',key:net.key}))});
+$('wifiBtn').onclick=()=>{audio();wifiMenu()};
+if(wifi){
+ $('wifiBtn').textContent=wifi.host?'Open Wi-Fi room':'Rejoin room';
+ $('installApp').classList.add('hide');
+ $('mapPick').disabled=$('modePick').disabled=!wifi.host;
+ $('legacy').classList.add('hide');
+ $('intro').querySelector('.press').textContent=wifi.host?'Tap to host a Wi-Fi race':'Tap to join the race';
+}
+
 // ---- animated intro ----
 let introOn=true,introT=0,introCar=-1;
 (function(){const el=$('intro'),box=el.querySelector('.streaks');
@@ -1585,7 +1687,7 @@ let ti=0;const tt=$('itip');
 function tip(){tt.classList.remove('in');void tt.offsetWidth;tt.innerHTML='<b>'+tips[ti][0]+'</b><span>'+tips[ti][1]+'</span>';tt.classList.add('in');ti=(ti+1)%tips.length}
 setTimeout(tip,2400);setInterval(()=>{if(introOn)tip()},2800);
 el.addEventListener('click',()=>endIntro())})();
-function endIntro(){if(!introOn||introT<1.2)return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');show(equipped)}
+function endIntro(){if(!introOn||(!wifi&&introT<1.2))return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');show(equipped);if(wifi)wifiMenu()}
 
 let garageOpen=false,studioScene,preview,model=0,drafts={},tabIndex=0,angle=.91,elevation=.29,zoom=1,spin=false,drag=null,dirty=false;
 const gc=new THREE.PerspectiveCamera(36,1,.04,85);
@@ -1728,6 +1830,6 @@ function installHint(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);a
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installButton.textContent='↓ Install Xion Race'});
 installButton.addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installButton.textContent='Install option used'}else installHint()});
 addEventListener('appinstalled',()=>{installButton.textContent='Xion Race installed ✓'});
-if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline support unavailable',e)))}
+if(!wifi&&'serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline support unavailable',e)))}
 
 </script></body></html>
