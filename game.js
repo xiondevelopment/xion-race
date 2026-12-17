@@ -2027,11 +2027,14 @@ function makeWalker(i,bald=false){
  return {g,combat:null,seated(bike){
  shadow.visible=aura.visible=shield.visible=false;
  g.scale.setScalar(bike?.86:.68);
- body.rotation.x=bike?.65:.06;body.position.set(0,bike?.29:-.18,bike?-.72:-.50);
- if(!bike)g.position.x=.3;
- for(const {leg,knee,side} of legs){leg.rotation.x=bike?-1.02:-1.42;leg.rotation.z=side*(bike?.32:.12);knee.rotation.x=bike?1.65:1.35}
- for(const {arm,elbow,side} of arms){arm.rotation.x=bike?-.98:-1.18;arm.rotation.z=side*.22;elbow.rotation.x=-.55}
- face.rotation.x=bike?-.5:0;
+ body.rotation.x=bike?.42:.06;
+ // Anchor hips to the actual saddle, rather than the motorcycle origin.
+ body.position.set(0,bike?.27:-.18,bike?-.87:-.50);
+ if(bike){const hip=new THREE.Vector3(0,.925,0).applyEuler(body.rotation).multiplyScalar(.86);g.position.set(0,1.06-hip.y-body.position.y*.86,-.43-hip.z-body.position.z*.86)}
+ else g.position.x=.3;
+ for(const {leg,knee,side} of legs){leg.rotation.x=bike?-.82:-1.42;leg.rotation.z=side*(bike?.64:.12);knee.rotation.x=bike?1.68:1.35;knee.rotation.z=bike?-side*.35:0}
+ for(const {arm,elbow,side} of arms){arm.rotation.x=bike?-1.48:-1.18;arm.rotation.z=side*(bike?.38:.22);elbow.rotation.x=bike?-.42:-.55}
+ face.rotation.x=bike?-.42:0;
  },pose(t,speed,y,carry,powered,guard){
   const stride=Math.min(1,speed/4),beat=Math.sin(t)*stride;
   body.position.y=y+Math.abs(beat)*.035+Math.sin(t*.32)*.003;body.rotation.x=stride*.075;body.rotation.z=beat*.025;face.rotation.y=Math.sin(t*.5)*.035*(1-stride);
