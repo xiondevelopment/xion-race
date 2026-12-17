@@ -4,10 +4,10 @@
   "description": "Cinematic 3D racing game by Xiondevelopment",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#14102a",
-  "theme_color": "#14102a",
+  "background_color": "#0b121f",
+  "theme_color": "#0b121f",
   "categories": [
     "games"
   ],
@@ -18,5 +18,9 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }

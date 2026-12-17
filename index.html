@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Xion Race</title>
 <meta name="claude:search" content="A 3D sunset racing game in the browser. Pick one of eight cars, drift to fill nitro, race three AI opponents for three laps on a looping circuit with a minimap, speedometer and countdown. Keyboard controls. Local multiplayer for up to four players over the same Wi-Fi. Similar to arcade racers like Need for Speed or Horizon.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#14102a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#0b121f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
+<link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#fff3e6;--amber:#ffb04a;--ember:#ff5a36;--night:#14102a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;margin:0;background:var(--night);color:var(--ink);font-family:'Saira',system-ui,sans-serif;overflow:hidden}
@@ -146,7 +146,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-height:520px) and (orientation:landscape){.panel{max-height:80dvh;padding:9px 13px}.sub,.keys{margin:3px 0}#pos{font-size:38px}#lap{top:54px;font-size:15px}#spd{font-size:45px}#map{width:72px}.touch-steer,.touch-pedals{bottom:7px}#touchControls button{width:56px;height:56px}}
 @media(hover:none){button:hover{background:initial}}
 
-</style><link rel="stylesheet" href="./xion-crew.css"><style>#menu,#preferences{--gold:#ffb54c;--edge:#ffffff20;--soft:#b9c3d2;color:#fafbfd;font:500 14px/1.35 'Saira',system-ui,sans-serif}
+</style><link rel="stylesheet" media="print" onload="this.media='all'" href="./xion-crew.css"><style>#menu,#preferences{--gold:#ffb54c;--edge:#ffffff20;--soft:#b9c3d2;color:#fafbfd;font:500 14px/1.35 'Saira',system-ui,sans-serif}
 #menu .panel,#preferences{background:linear-gradient(150deg,#1b2330fa,#0e121bf7 72%);border:1px solid #ffffff30;border-radius:19px;padding:22px;box-shadow:0 18px 54px #0006;width:min(408px,46vw);left:3.5vw;bottom:50%;translate:0 50%;max-height:94dvh;scrollbar-width:thin;box-sizing:border-box}
 #menu button,#preferences button{display:flex;justify-content:center;align-items:center;gap:7px;font:600 14px/1.2 'Saira',system-ui,sans-serif;padding:0 8px;min-height:0;height:38px;border:1px solid var(--edge);background:#ffffff08;color:inherit;letter-spacing:0;margin:0;border-radius:9px}
 #menu button:hover,#preferences button:hover{background:#ffffff17;outline:none}
@@ -228,7 +228,73 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 @keyframes xionPrompt{from{opacity:0}to{opacity:1}}
 @media(max-height:500px){#intro .ic{top:5vh;gap:3px}#intro .l1 span{font-size:clamp(44px,15vh,85px)}#intro .press{bottom:5vh;padding:7px 14px}#intro .by{display:none}}
 @media(prefers-reduced-motion:reduce){#intro *,#intro{animation:none!important;transition:none!important}#intro .l1 span,#intro .eyebrow,#intro .l2,#intro .by,#intro .press{opacity:1;transform:none}#intro .press{transform:translateX(-50%)}}
-</style></head><body>
+</style></head><body><style>
+#routeLoad,#rotatePhone{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#233553,#0b121f 54%,#060a11);color:white;z-index:9999;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none}
+#routeLoad{transition:opacity .27s;isolation:isolate}
+#routeLoad.ready{opacity:0;pointer-events:none}
+#routeLoad[hidden],#rotatePhone{display:none}
+#routeLoad h2{margin:6px 0 0;font:italic 900 clamp(24px,5vmin,46px)/1.06 system-ui;letter-spacing:-.04em}
+#routeLoad small,#rotatePhone small{font:800 11px system-ui;color:#ffb758;letter-spacing:.24em;text-transform:uppercase}
+#routeLoad .road{position:relative;margin:4vh 0 5vh;width:min(92vw,114vh,820px);height:min(30vh,36vw,230px);border-bottom:2px solid #88aaca66;background:linear-gradient(transparent 72%,#f35e2012)}
+#routeLoad .road:before,#routeLoad .road:after{content:'';position:absolute;left:0;bottom:-10px;width:calc(100% + 128px);height:4px;background:repeating-linear-gradient(90deg,#abc8e2 0 64px,transparent 64px 128px);animation:rush .39s linear infinite;will-change:transform}
+#routeLoad .road:after{height:1px;bottom:26%;opacity:.3;animation-duration:.85s;z-index:-1}
+#routeLoad .road{mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent);overflow:visible}
+#routeLoad svg{position:absolute;inset:auto 0 0;width:100%;height:100%;overflow:visible;animation:surge 3.5s ease-in-out infinite alternate;will-change:transform}
+#routeLoad .wheel{transform-box:fill-box;transform-origin:center;animation:spin .55s linear infinite;will-change:transform}
+#routeLoad .shell{animation:ride .33s ease-in-out infinite alternate}
+#routeLoad .loadingTrack{width:155px;height:3px;margin:14px auto 0;background:#ffffff24;overflow:hidden}
+#routeLoad .loadingTrack:after{content:'';display:block;width:60px;height:100%;background:#ffac48;animation:loadTrack 1.2s ease-in-out infinite}
+#routeLoad button,#rotatePhone button{padding:10px 20px;margin:18px 4px;background:#ffb453;color:#141922;border-radius:12px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes rush{to{transform:translate3d(-128px,0,0)}}@keyframes surge{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,0,0)}}@keyframes ride{to{transform:translateY(1.7px)}}@keyframes loadTrack{from{transform:translateX(-60px)}to{transform:translateX(155px)}}
+@media(prefers-reduced-motion:reduce){#routeLoad *,#routeLoad :after,#routeLoad :before{animation:none!important}}
+</style>
+<div id="routeLoad" role="status" aria-live="polite"><div>
+<small>XION &nbsp; / &nbsp; RACE</small><h2 id="loadName">Sunset City</h2>
+<div class="road"><svg aria-hidden="true" viewBox="0 0 700 190">
+<defs>
+<linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fff1be"/><stop offset=".15" stop-color="#ffae39"/><stop offset=".49" stop-color="#ff6328"/><stop offset=".53" stop-color="#ff9d2c"/><stop offset="1" stop-color="#b32110"/></linearGradient>
+<linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#8eaec6"/><stop offset=".56" stop-color="#172b42"/><stop offset="1" stop-color="#0b131e"/></linearGradient>
+<linearGradient id="beam"><stop stop-color="#e9faff" stop-opacity=".96"/><stop offset="1" stop-color="#b3edff" stop-opacity="0"/></linearGradient>
+<linearGradient id="trail"><stop stop-color="#ff2210" stop-opacity="0"/><stop offset="1" stop-color="#ff522c"/></linearGradient>
+<g id="rim"><circle r="36" fill="#050b12" stroke="#313643" stroke-width="2"/><circle r="26" fill="#14171f" stroke="#b1bdc8" stroke-width="2"/><circle r="17" fill="#475467"/><path d="M0 -24V24M-24 0H24M-17 -17L17 17M-17 17L17 -17" stroke="#a6b2bb" stroke-width="3"/><circle r="6" fill="#ff832f" stroke="#171e2a" stroke-width="3"/></g>
+</defs>
+<ellipse cx="361" cy="184" rx="240" ry="6" fill="#070a12"/>
+<g class="shell">
+<path d="M108 78H188L194 89H164L175 110H159L145 89H110Z" fill="#111826" stroke="#627181"/>
+<path d="M123 112L213 95L279 65Q295 57 338 57L371 58Q390 58 418 74L470 102L528 110Q568 119 581 140L587 161L569 170H147L123 158L115 128Z" fill="url(#paint)"/>
+<path d="M217 102L278 72Q295 62 332 63L371 64Q393 65 417 81L452 102Z" fill="url(#glass)" stroke="#ffbd61" stroke-width="2"/>
+<path d="M302 63L270 103H302L319 63M369 63L416 103H427L383 65" fill="#0b101b"/>
+<path d="M166 168H555M169 164A44 44 0 0 1 256 164M464 164A44 44 0 0 1 551 164" stroke="#0b111a" stroke-width="10" fill="none"/>
+<path d="M257 161L336 150L439 114L394 155L461 163H258M550 152L582 144L588 165L555 166Z" fill="#2e1b1c"/>
+<path d="M276 116L434 111L313 128Z" fill="#ffca68"/><path d="M257 164L376 154L448 125L390 162L462 165L459 171H257Z" fill="#151f29"/>
+<path d="M428 104L408 94L418 90H437L443 99Z" fill="#121b2b"/>
+<path d="M-50 119H164L175 129H-50Z" fill="url(#trail)"/><path d="M119 120H161L173 127H123" fill="#ffbda3"/>
+<path d="M540 122L710 106V162L564 135Z" fill="url(#beam)"/><path d="M538 121L567 127L575 137L552 133Z" fill="#f4ffff"/>
+</g>
+<g transform="translate(212 149)"><use class="wheel" href="#rim"/></g><g transform="translate(507 149)"><use class="wheel" href="#rim"/></g>
+</svg></div>
+<small id="loadStatus">Preparing circuit</small><div class="loadingTrack"></div>
+<button id="loadRetry" hidden onclick="location.reload()">Retry</button>
+</div></div>
+<script>
+(()=>{
+ const layer=document.getElementById('routeLoad'),status=document.getElementById('loadStatus');
+ const names=new Map(Object.entries({sunset:'Sunset City',coast:'Coastal Highway',alpine:'Alpine Mountains',desert:'Desert Storm',metro:'Neon Metro',fortress:'Black Fortress'}));
+ let timer;
+ window.loadCircuit=id=>{
+  layer.hidden=false;layer.classList.remove('ready');
+  document.getElementById('loadName').textContent=names.get(id)||names.get('sunset');
+  clearTimeout(timer);timer=setTimeout(()=>{status.textContent='Taking longer than usual';document.getElementById('loadRetry').hidden=false},24000)
+ };
+ window.circuitReady=()=>{
+  clearTimeout(timer);layer.classList.add('ready');
+  setTimeout(()=>{if(layer.classList.contains('ready'))layer.hidden=true},310)
+ };
+ addEventListener('pageshow',e=>{if(e.persisted)window.circuitReady()});
+ window.loadCircuit(new URL(location.href).searchParams.get('map'))
+})();
+</script>
+
 <canvas id="g"></canvas><div id="vig" class="ov"></div>
 <canvas id="lines" class="ov"></canvas><div id="cinema" aria-hidden="true"><i></i></div>
 <style>
@@ -350,7 +416,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <label>Driver name<input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off"></label>
 <details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p></details>
 <details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles</p></details>
-<button id="installApp" class="install-btn">↓ Install app</button></dialog>
+<button id="screenMode">Enter fullscreen</button><button id="installApp" class="install-btn">↓ Install app</button></dialog>
 <div id="battleUI" class="ov hide"><div id="combatBox"><strong id="riders"></strong><div id="life"><i id="armor"></i></div><span id="lockName"></span>
 <div id="arms"><button data-key="KeyJ">J · Gun</button><button id="plasmaKey" data-key="KeyK">K · Plasma</button></div></div><div id="combatNote"></div><div id="aimMark"></div></div>
 <div id="plasmaFilm" class="hide"><div>SUPER PLASMA<small id="phase"></small></div></div>
@@ -392,7 +458,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 </style>
 <style>@media(max-width:700px),(pointer:coarse){.fighting #cameraToggle{top:48px;bottom:auto!important;height:28px;font-size:11px;min-height:27px;padding:3px 7px}}</style>
 <div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
-<div id="touchControls" class="hide"><div class="touch-steer"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
+<div id="touchControls" class="hide"><button id="steeringMode" aria-pressed="false">Tilt steering</button><div class="touch-steer"><button aria-label="Left" data-key="ArrowLeft">‹</button><button aria-label="Right" data-key="ArrowRight">›</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
 <button id="pb" class="hide">Pause</button>
 <div id="pause" class="ov hide"><div class="panel"><h1>Paused</h1><p class="sub" id="pn"></p><button id="res">Resume</button><button id="rst">Restart race</button><button id="snb">Sound: on</button><button id="quit">Main menu</button></div></div>
 <div id="end" class="ov hide"><div class="panel"><h1 id="eh"></h1><p id="et" class="sub"></p><div id="board"></div><button id="again">Race again</button></div></div>
@@ -421,6 +487,79 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <p class="mpl">Works only between devices on the same Wi&#8209;Fi. Nothing goes over the internet. Some guest or public Wi&#8209;Fi networks block device-to-device traffic; a phone hotspot usually works.</p>
 <button id="mpleave" class="mini" style="margin-top:12px">Back</button></div></div>
 <div id="toast" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+#screenMode,#steeringMode{display:none}
+@media (pointer:coarse),(max-width:700px){
+ body{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(10px,env(safe-area-inset-bottom));--t:max(8px,env(safe-area-inset-top));--pad:clamp(56px,16vh,82px);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+ #cinema,#rev,#drift{display:none!important}
+ #screenMode,#steeringMode{display:block}
+ #screenMode{margin:12px auto;width:100%}
+ #hud *,#touchControls button,#pb,#cameraToggle,#menu .panel,#combatBox{backdrop-filter:none!important;filter:none!important}
+ #touchControls .touch-steer,#touchControls .touch-pedals{bottom:var(--b);gap:9px;pointer-events:none}
+ #touchControls button{pointer-events:auto;color:white;width:var(--pad);height:var(--pad);font:800 11px system-ui;letter-spacing:.04em;min-height:0;box-shadow:inset 0 1px 1px #ffffff33;border:1px solid #abbfd275;background:#111d32e6;border-radius:20px;touch-action:none;-webkit-tap-highlight-color:transparent}
+ #touchControls .touch-steer{left:var(--l);align-items:end}
+ #touchControls .touch-steer button{width:calc(var(--pad)*1.14);font:400 40px/1 system-ui}
+ #touchControls .touch-pedals{right:var(--r);grid-template-columns:var(--pad) calc(var(--pad)*1.18);grid-template-rows:calc(var(--pad)*.78) var(--pad)}
+ #touchControls .touch-pedals button{width:100%;height:100%}
+ #touchControls .touch-pedals .accelerate{grid-area:1/2/3/3;background:linear-gradient(155deg,#ffcf66,#fc842e);color:#20170d;border-color:#ffeebb;display:grid;place-content:center;gap:10px}
+ #touchControls .accelerate:before{content:'';width:31px;height:31px;background:repeating-linear-gradient(90deg,#66380b88 0 3px,transparent 3px 7px);transform:skew(-10deg)}
+ #touchControls .touch-pedals .nitro{grid-area:1/1;background:#116296e8;border-color:#69d8ff}
+ #touchControls button[data-key=ArrowDown]{grid-area:2/1;background:#762c30e6;border-color:#ff908b}
+ #touchControls button[data-key=Space]{position:absolute;right:calc(100% + 9px);bottom:0;width:var(--pad);height:var(--pad)}
+ #touchControls button.pressed,#touchControls .touch-pedals button.pressed{background:#fff;color:#121b2b;transform:scale(.94)}
+ #steeringMode{position:absolute;left:var(--l);bottom:calc(var(--b) + var(--pad) + 9px);pointer-events:auto}
+ #touchControls #steeringMode{height:36px;width:calc(2.28 * var(--pad) + 9px);border-radius:12px}
+ #steeringMode[aria-pressed=true]{color:#111;background:#ffb550}
+ #hud #pos{left:var(--l);top:var(--t);font-size:32px}
+ #hud #lap{left:var(--l);top:calc(var(--t) + 35px);font-size:13px;max-width:28vw}
+ #hud #map{width:clamp(66px,21vh,112px);height:auto;top:var(--t);right:var(--r)}
+ #hud #spd{display:block;right:auto;left:47%;bottom:calc(var(--b) + 11px);transform:translateX(-50%);text-align:center;font-size:clamp(24px,8vh,44px);white-space:nowrap}
+ #hud #spd small{display:inline;font-size:11px;margin-left:4px}
+ #hud #spd small span{color:white}#hud #nos{right:auto;left:47%;transform:translateX(-50%);bottom:var(--b);width:clamp(64px,14vw,142px);height:5px}
+ body #pb,body #cameraToggle,body.fighting #cameraToggle{position:fixed;top:var(--t);bottom:auto!important;min-height:36px;height:36px;font:700 12px system-ui;transform:none!important;padding:0 12px;left:calc(50% + 4px);border-radius:12px;background:#0a1425cc;border:1px solid #bed6fc52}
+ body #pb{left:auto;right:calc(50% + 4px)}
+ #battleUI #combatBox{left:var(--l);bottom:calc(var(--b) + var(--pad) + 53px);width:calc(var(--pad)*2.28 + 9px);padding:4px;box-sizing:border-box;line-height:1.2}
+ #combatBox #lockName,#combatBox #riders{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 10px system-ui}
+ #combatBox #arms{margin-top:3px}#combatBox #arms button{min-height:38px;height:38px}
+ #combatNote{pointer-events:none}
+ #pause,#end{z-index:46}
+ #menu footer{position:sticky;bottom:0;background:#101723;z-index:3;padding:4px 0}
+ #menu .panel{overscroll-behavior:contain}
+ #preferences{max-height:85dvh;overflow:auto}
+}
+@media (orientation:landscape) and (max-height:540px){
+ body #menu .panel{width:clamp(310px,49vw,425px);left:var(--l,10px);max-height:calc(100dvh - var(--t,8px) - var(--b,10px));padding:7px 11px 0;bottom:var(--b,10px);top:auto;translate:none;transform:none}
+ #menu .panel button,#menu .picker button{min-height:28px;font-size:12px}
+ #menu header h1{font-size:18px}#menu nav{padding:2px;margin:3px 0}
+ #menu .vehicle{margin:2px 0;padding:0}#menu .vehicle .line{height:26px}
+ #menu .picker{margin:0;grid-template-columns:30px minmax(0,1fr) 30px}
+ #menu .picker #cname{font-size:16px}
+ #menu .picker div[style]{margin:3px 0!important}
+ #menu .picker div[style] button{padding:2px!important;min-height:29px}
+ #menu #chips{margin:0}#menu .setup label{font-size:9px}
+ #menu .setup select{margin-top:2px!important;font-size:11px!important;padding:2px!important;height:31px}
+ #menu .panel footer button{font-size:15px;min-height:36px}
+ #menu footer button:disabled{display:none}
+}
+@media (max-height:320px){#combatBox #lockName,#combatBox #riders{display:none}#hud #spd small{display:none}}
+@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:700px){
+ #rotatePhone{display:grid;z-index:9800;padding:20px}
+ #rotatePhone i{display:block;margin:0 auto 34px;width:44px;height:83px;border:4px solid #ffb556;border-radius:11px;animation:turnPhone 2.6s ease-in-out infinite}
+ #rotatePhone p{color:#c9d6ec;font-size:14px;max-width:290px;line-height:1.6}
+ #rotatePhone h2{font:800 25px system-ui}
+}
+@keyframes turnPhone{0%,15%{transform:rotate(0)}55%,90%{transform:rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){#rotatePhone i{animation:none;transform:rotate(90deg)}}
+</style>
+<div id="rotatePhone"><div><i></i><small>XION RACE</small><h2>Rotate your phone</h2><p id="turnHelp">Hold your phone sideways to drive. Enable auto-rotate if your screen stays upright.</p><button id="turnFull">Enter fullscreen</button></div></div>
+<script src="./three.js"></script>
 <script>window.XION_LAN_CONFIG=/*LAN_SETUP*/null;</script>
-<script src="./game.js"></script></body></html>
+<script>
+function startEngine(){
+ const js=document.createElement('script');
+ js.src='./game.js';
+ js.onerror=()=>{document.getElementById('loadStatus').textContent='Unable to load game';document.getElementById('loadRetry').hidden=false};
+ document.head.appendChild(js)
+}
+requestAnimationFrame(()=>requestAnimationFrame(startEngine))
+</script></body></html>
