@@ -1802,30 +1802,35 @@ function makeWalker(i){
  const jacket=mat(crew[i][3],i===0?.41:.78),piping=mat(crew[i][4]),denim=mat(crew[i][5]),skin=mat(crew[i][6]),hair=mat(0x191517),boot=mat(i===3?0xededed:broad?0x64462e:0x241f1e),tee=mat(i===0?0xeae3d8:0x171c24),silver=mat(0xb8b8b9,.24);
  const group=(to,x,y,z)=>{const m=new THREE.Group();m.position.set(x,y,z);to.add(m);return m};
  const mesh=(to,geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;to.add(m);return m};
- function oval(to,m,x,y,z,w,h,d){const o=mesh(to,new THREE.SphereGeometry(1,16,12),m,x,y,z);o.scale.set(w,h,d);return o}
- function taper(to,m,x,y,z,w1,w2,h,depth){const o=mesh(to,new THREE.CylinderGeometry(w1,w2,h,16),m,x,y,z);o.scale.z=depth;return o}
+ function oval(to,m,x,y,z,w,h,d){const o=mesh(to,new THREE.SphereGeometry(1,24,18),m,x,y,z);o.scale.set(w,h,d);return o}
+ function taper(to,m,x,y,z,w1,w2,h,depth){const o=mesh(to,new THREE.CylinderGeometry(w1,w2,h,24),m,x,y,z);o.scale.z=depth;return o}
  function seam(to,m,pts,r){mesh(to,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),12,r,6),m,0,0,0)}
  const wide=broad?.238:female?.18:.21;
+ const stitch=mat(0x77736b),zip=mat(0x33363b,.42);
  oval(body,denim,0,.925,0,.181,.14,.126);
  taper(body,tee,0,1.2,0,wide*.88,.138,.48,.7);
  taper(body,jacket,0,1.245,-.015,wide,.153,female?.375:.49,.68);
  oval(body,jacket,0,1.423,-.012,wide*1.06,.093,.13);
  taper(body,skin,0,1.53,0,.071,.078,.17,.97);
  taper(body,jacket,0,1.48,-.009,.12,.107,.078,1);
+ seam(body,zip,[[0,1.46,.137],[0,1.25,.126],[0,1.04,.105]],.006);
+ for(const side of [-1,1]){seam(body,stitch,[[side*.075,1.17,.116],[side*.12,1.15,.10],[side*.15,1.13,.08]],.003);}
  const face=group(body,0,1.677,.01);
  oval(face,skin,0,0,0,.107,.143,.114);
- oval(face,skin,0,-.049,.034,.091,.099,.088);
+ oval(face,skin,0,-.049,.018,.091,.099,.094);
+ const lip=mat(i===1?0x99504b:0x925b50),iris=mat(i===1?0x59412c:0x34291f),white=mat(0xe6ded3),pupil=mat(0x100e0d),glint=mat(0xffffff,.2);
+ for(const side of [-1,1]){oval(face,skin,side*.057,-.035,.071,.047,.038,.043);oval(face,skin,side*.019,-.043,.115,.013,.013,.012)}
  oval(face,skin,0,-.032,.118,.018,.031,.021);
- oval(face,mat(0x7f4038),0,-.078,.112,.033,.006,.007);
+ oval(face,lip,0,-.078,.112,.032,.007,.009);oval(face,skin,0,-.091,.106,.027,.009,.009);
  oval(face,hair,0,.065,-.029,.115,broad?.091:.116,.121);
  oval(face,hair,0,.005,-.078,.095,.107,.053);
  if(i===0||broad)oval(face,hair,0,-.106,.034,.088,.06,.085);
  if(!broad&&!female)for(let k=0;k<22;k++){const a=k*2.4;oval(face,hair,.085*Math.cos(a),.129+.018*Math.sin(k),.072*Math.sin(a),.039,i===3?.058:.041,.051)}
  if(female){oval(face,hair,0,.099,-.132,.061,.057,.07);oval(face,hair,0,-.053,-.19,.052,.185,.065).rotation.x=.34}
  for(const side of [-1,1]){
-  oval(face,skin,side*.104,-.01,0,.017,.035,.019);
+  oval(face,skin,side*.104,-.01,0,.017,.035,.019);oval(face,lip,side*.115,-.01,.004,.006,.019,.009);
   const eyeMat=mat(0x1d1715);eyes.push(eyeMat);
-  oval(face,eyeMat,side*.042,.002,.109,.018,.008,.007);
+  oval(face,white,side*.042,.002,.104,.023,.011,.009);oval(face,iris,side*.042,.002,.113,.010,.010,.004);oval(face,eyeMat,side*.042,.002,.117,.005,.006,.002);oval(face,glint,side*.042-.003,.006,.119,.002,.002,.001);oval(face,skin,side*.042,.013,.107,.024,.005,.008);
   oval(face,hair,side*.043,.024,.105,.03,.005,.007).rotation.z=side*.1;
   seam(body,piping,[[side*.052,1.45,.113],[side*.052,1.26,.116],[side*.049,female?1.06:1.01,.088]],.009);
   seam(body,jacket,[[side*.067,1.44,.091],[side*.09,1.25,.08],[side*.081,female?1.08:1.036,.058]],.044);
@@ -1837,7 +1842,7 @@ function makeWalker(i){
   oval(elbow,broad?skin:jacket,0,0,0,.061,.063,.065);
   taper(elbow,broad?skin:jacket,0,-.124,0,.062,.042,.25,1);
   taper(elbow,broad?silver:piping,0,-.238,0,.047,.045,.039,1);
-  oval(elbow,skin,0,-.313,0,.041,.075,.046);
+  oval(elbow,skin,0,-.292,0,.039,.047,.026);for(let f=0;f<4;f++){const finger=oval(elbow,skin,(f-1.5)*.018,-.342+(f===0||f===3?.009:0),.008,.010,.039,.013);finger.rotation.x=-.16;}
   oval(elbow,skin,-side*.026,-.306,.034,.018,.044,.02);
   const leg=group(body,side*.095,.92,0),knee=group(leg,0,-.43,0);legs.push({leg,knee,side});
   taper(leg,denim,0,-.207,0,.093,.072,.435,1.18);
@@ -1856,7 +1861,7 @@ function makeWalker(i){
  const shield=new THREE.Mesh(new THREE.SphereGeometry(1.13,24,18),new THREE.MeshBasicMaterial({color:0x42cfff,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));shield.position.y=.94;body.add(shield);
  return {g,pose(t,speed,y,carry,powered,guard){
   const stride=Math.min(1,speed/4),beat=Math.sin(t)*stride;
-  body.position.y=y+Math.abs(beat)*.055;body.rotation.x=stride*.075;
+  body.position.y=y+Math.abs(beat)*.035+Math.sin(t*.32)*.003;body.rotation.x=stride*.075;body.rotation.z=beat*.025;face.rotation.y=Math.sin(t*.5)*.035*(1-stride);
   for(const {leg,knee,side} of legs){leg.rotation.x=side*beat*.65-(y>0?.42:0);knee.rotation.x=.07+.7*Math.max(0,-side*Math.cos(t))*stride+(y>0?.45:0)}
   for(const {arm,elbow,side} of arms){arm.rotation.z=side*(carry?.33:.115);arm.rotation.x=carry?-2.83:-side*beat*.6;elbow.rotation.x=carry?-.22:-.18-stride*.48}
   shield.visible=guard;aura.visible=powered;aura.rotation.y=t*1.3;
