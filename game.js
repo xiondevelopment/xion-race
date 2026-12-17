@@ -1273,10 +1273,12 @@ function storyPower(){if(!storyActive||storyEnergy<100||mode!=='race'||pl().fin)
 storyHUD.querySelector('#storyPower').onclick=storyPower;
 function storyTick(dt){if(!storyActive||mode!=='race'||pl().fin)return;const p=pl();if(p.dr||p.nit){storyScore+=dt*(p.dr?120:45);storyEnergy=Math.min(100,storyEnergy+dt*(p.dr?18:9))}if(storyBoost>0){storyBoost-=dt;p.n=1;p.v=Math.min(p.d.max+20,p.v+dt*15);if(battle)p.shield=Math.max(p.shield,.2)}storyHUD.querySelector('#storyPoints').textContent='STUNT '+Math.floor(storyScore)+' · '+Math.floor(storyEnergy)+'%';storyHUD.querySelector('#storyMeter').value=storyEnergy;storyHUD.querySelector('#storyPower').disabled=storyEnergy<100}
 function storyResult(won){storyWon=won;if(won){storyProgress=Math.max(storyProgress,storyIndex+1);try{localStorage.setItem('xion.story.progress',String(storyProgress))}catch{}}storyHUD.style.display='none';$('eh').textContent=won?'MISSION COMPLETE':'MISSION FAILED';$('et').textContent=storyChapters[storyIndex][0]+' · '+(won?'Chapter cleared':'Try again')+' · Stunt '+Math.floor(storyScore);$('again').textContent='Back to story'}
+let storyCheat=false;try{storyCheat=localStorage.getItem('xion.story.unlockAll')==='1'}catch{}
+addEventListener('keydown',e=>{if(e.ctrlKey&&e.code==='Backspace'){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;storyCheat=true;try{localStorage.setItem('xion.story.unlockAll','1')}catch{}if(storyDialog.open&&!storyLoading)storyMenu();toast('CHEAT ACTIVATED · ALL STORY CHAPTERS UNLOCKED')}},true);
 function storyMenu(){
  storyDialog.innerHTML='<div style="color:#ff7272;letter-spacing:3px">XION RACE / CAMPAIGN</div><h1>THE AWAKENING</h1><p>BALDMAN — The Shadow King</p><label>Difficulty <select id="storyDifficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label><div id="storyList" style="display:grid;gap:5px;margin:15px 0"></div><button id="storyClose">Back</button>';
  const diff=storyDialog.querySelector('#storyDifficulty');diff.value=storyDifficulty;diff.onchange=()=>storyDifficulty=diff.value;
- storyChapters.forEach((ch,i)=>{const el=document.createElement('button');el.style.cssText='padding:10px;text-align:left;color:white;background:#252b38;border:1px solid #444;border-radius:6px';el.disabled=i>storyProgress;el.textContent=String(i+1).padStart(2,'0')+' / '+ch[0]+' · '+ch[1]+' · '+(i<storyProgress?'Replay':i===storyProgress?'Play':'Locked');el.onclick=()=>storyTravel(i);storyDialog.querySelector('#storyList').appendChild(el)});
+ storyChapters.forEach((ch,i)=>{const el=document.createElement('button');el.style.cssText='padding:10px;text-align:left;color:white;background:#252b38;border:1px solid #444;border-radius:6px';el.disabled=!storyCheat&&i>storyProgress;el.textContent=String(i+1).padStart(2,'0')+' / '+ch[0]+' · '+ch[1]+' · '+(i<storyProgress?'Replay':i===storyProgress||storyCheat?'Play':'Locked');el.onclick=()=>storyTravel(i);storyDialog.querySelector('#storyList').appendChild(el)});
  storyDialog.querySelector('#storyClose').onclick=()=>storyDialog.close();if(!storyDialog.open)storyDialog.showModal();
 }
 function storyTravel(i){if(storyLoading)return;storyIndex=i;const ch=storyChapters[i];if(ch[1]!==MAP_ID){try{sessionStorage.setItem('xion.story.travel',JSON.stringify([i,storyDifficulty]))}catch{toast('Route switching requires session storage');return}const u=new URL(location.href);u.searchParams.set('map',ch[1]);location.href=u.href;return}storyIntro(i)}
@@ -2141,7 +2143,7 @@ if(!wifi){
  introT=4;endIntro();$('intro').classList.add('hide');pickMode(back[1]);show(back[2])
  }
 }
-if(!wifi){try{const pending=JSON.parse(sessionStorage.getItem('xion.story.travel'));sessionStorage.removeItem('xion.story.travel');if(pending&&Number.isInteger(pending[0])&&pending[0]>=0&&pending[0]<10&&pending[0]<=storyProgress&&storyChapters[pending[0]][1]===MAP_ID){introT=4;endIntro();$('intro').classList.add('hide');storyDifficulty=pending[1];storyIntro(pending[0])}}catch{}}
+if(!wifi){try{const pending=JSON.parse(sessionStorage.getItem('xion.story.travel'));sessionStorage.removeItem('xion.story.travel');if(pending&&Number.isInteger(pending[0])&&pending[0]>=0&&pending[0]<10&&(storyCheat||pending[0]<=storyProgress)&&storyChapters[pending[0]][1]===MAP_ID){introT=4;endIntro();$('intro').classList.add('hide');storyDifficulty=pending[1];storyIntro(pending[0])}}catch{}}
 frame();
 
 const touchKeys=new Map();
