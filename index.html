@@ -323,7 +323,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <div id="menu" class="ov hide"><main class="panel">
 <header><h1><i></i>XION <em>RACE</em></h1><button id="options" aria-label="Player name, controls and app settings"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span id="driverName">Player</span><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h7m4 0h7M3 17h11m4 0h3M10 4v6M17 14v6"/></svg></button></header>
 <nav aria-label="Play mode"><button id="raceTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0M4 9q4-3 8 0t8 0M9 3v10m6-8v10"/></svg> Race</button><button id="worldTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> Free roam</button><button id="wifiTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1"/></svg> Wi-Fi</button></nav>
-<section class="setup"><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option></select></label><div id="modeInfo"></div></section>
+<section class="setup"><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option><option id="fightOption" value="fight">Fight Mode</option></select></label><div class="hide" id="fightGuide">Bikes only · Finish 3 laps first or be the last rider. Hold J to fire. K launches super plasma. Use nitro to dodge.</div><div id="modeInfo"></div></section>
 <section class="vehicle"><div class="line"><strong>Vehicle</strong><button id="openGarage"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 19h18M3 19V8l9-5 9 5v11M7 19v-9h10v9M7 13h10M7 16h10"/></svg> Garage</button></div>
 <div class="picker"><button id="prev" aria-label="Previous vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="cname" aria-live="polite"></div><div id="chips"></div></div><button id="next" aria-label="Next vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="metrics"><div>Top speed<i><b id="b0"></b></i></div><div>Acceleration<i><b id="b1"></b></i></div><div>Handling<i><b id="b2"></b></i></div></div>
@@ -335,6 +335,46 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p></details>
 <details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles</p></details>
 <button id="installApp" class="install-btn">↓ Install app</button></dialog>
+<div id="battleUI" class="ov hide"><div id="combatBox"><strong id="riders"></strong><div id="life"><i id="armor"></i></div><span id="lockName"></span>
+<div id="arms"><button data-key="KeyJ">J · Gun</button><button id="plasmaKey" data-key="KeyK">K · Plasma</button></div></div><div id="combatNote"></div><div id="aimMark"></div></div>
+<div id="plasmaFilm" class="hide"><div>SUPER PLASMA<small id="phase"></small></div></div>
+<style>
+#fightGuide{color:#a7edff;grid-column:1/-1;font-size:13px}
+.fightMenu #menu :is(#chips,#prev,#next){display:none}
+.fightMenu #menu .picker{display:block}
+.fightMenu :is(#gPrev,#gNext){visibility:hidden}
+.fighting #battleUI{z-index:19;transition:box-shadow .12s}
+#combatBox{position:absolute;bottom:5vh;left:4vw;padding:12px;background:#080e1ded;border:1px solid #ffffff35;border-radius:13px;font:600 14px system-ui;color:#fff}
+#life{background:#512236;height:5px;border-radius:4px;margin:7px 0;overflow:hidden}
+#armor{display:block;background:#55ffca;height:100%}
+#lockName{color:#cbd9f0;font-size:12px}
+#arms{display:flex;gap:6px;margin-top:10px;pointer-events:auto}
+#arms button{font:700 14px system-ui;touch-action:none;user-select:none;width:103px;background:#75361f;padding:6px;height:45px}
+#arms #plasmaKey{background:#233858}
+#arms #plasmaKey.ready{color:#061624;background:#68edff;box-shadow:0 0 15px #20ccff80}
+#arms button.pressed{filter:brightness(1.8)}
+#combatNote{position:absolute;top:19%;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:7px;color:white;background:#961d3ceb;text-align:center;font-weight:bold}
+#combatNote:empty{display:none}
+#aimMark{position:absolute;width:34px;height:34px;border-radius:50%;border:2px dashed #55ffff;box-shadow:0 0 6px #081020;transform:translate(-50%,-50%)}
+#plasmaFilm{position:fixed;inset:0;pointer-events:none;z-index:22;box-shadow:inset 0 0 14vw #1439b1a6;border-block:8vh solid #040714;color:#d8ffff;text-shadow:0 0 12px #22dfff,0 2px 6px #07132e;text-align:center;font:italic 900 clamp(22px,4vw,54px)/1 Arial;letter-spacing:.12em}
+#plasmaFilm div{position:absolute;bottom:4vh;width:100%}
+#plasmaFilm small{display:block;font:700 13px system-ui;text-transform:uppercase;letter-spacing:3px;margin-top:9px}
+.plasmaScene :is(#hud,#battleUI,#touchControls,#pb,#end){visibility:hidden}
+@media(max-width:700px),(pointer:coarse){
+#combatBox{left:10px;bottom:calc(40px + clamp(58px,16vw,78px) + env(safe-area-inset-bottom));padding:6px;width:42vw;max-width:185px;font-size:12px}
+#arms{margin-top:5px;gap:4px}#arms button{font-size:12px;padding:2px;width:auto;flex:1}#arms #plasmaKey{flex:1.4}
+#lockName{font-size:10px}#life{margin:4px 0}
+#combatNote{font-size:12px;top:28%;width:max-content;max-width:80vw}
+.fighting #spd{bottom:calc(50px + 2 * clamp(58px,16vw,78px));font-size:34px}
+.fighting #nos{bottom:calc(107px + 2 * clamp(58px,16vw,78px))}
+.fighting :is(#rev,#drift){display:none}
+}
+@media(max-height:480px){
+.fighting #spd{display:none}.fighting #nos{bottom:199px;width:102px}
+#combatNote{top:17%}#combatBox{bottom:108px}
+}
+</style>
+<style>@media(max-width:700px),(pointer:coarse){.fighting #cameraToggle{top:48px;bottom:auto;font-size:11px;min-height:27px;padding:3px 7px}}</style>
 <div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
 <div id="touchControls" class="hide"><div class="touch-steer"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
 <button id="pb" class="hide">Pause</button>
@@ -378,7 +418,7 @@ const CARS=[
 {n:'Pulse E',col:0x00c2d1,L:3.9,w:1.9,hh:1.1,sp:2,max:72,acc:36,hand:1.2,roof:1.12,wing:0,desc:'Small electric hatch. Quickest launch and sharpest turning.'},
 {n:'Phantom LM',col:0x14161c,L:4.95,w:2.1,hh:1,sp:2,max:92,acc:21,hand:.88,roof:.9,wing:2,stripe:1,desc:'Low endurance racer. Fastest of all, slow to get going.'},
 {n:'Ducati Corse V4',col:0xd71924,L:2.82,w:.88,hh:1.68,sp:2,max:104,acc:39,hand:1.42,type:'bike',desc:'Red-and-white superbike inspired by the Ducati Panigale racing design.'}];
-const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
+const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance','fight'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
 const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,mobileMode?1.15:1.6));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
@@ -723,7 +763,7 @@ S.add(heli);heli.visible=false;const tracers=[],tracerMat=new THREE.LineBasicMat
 for(let i=0;i<4;i++){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),tracerMat);line.visible=false;S.add(line);tracers.push(line)}
 // camera views
 const VIEWS=['Chase','Close','Cockpit','Bonnet','TV camera','Helicopter','Side'];let view=0;
-const vb=document.createElement('button');vb.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:auto';
+const vb=document.createElement('button');vb.id='cameraToggle';vb.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;pointer-events:auto';
 let cinemaCamReady=false;
 const label=()=>vb.textContent='Camera: '+VIEWS[view]+' (C)';const nextView=()=>{view=(view+1)%VIEWS.length;cinemaCamReady=false;cinemaLookReady=false;label()};label();document.body.appendChild(vb);vb.onclick=()=>{nextView();vb.blur()};
 let cinemaLook=new THREE.Vector3(),cinemaLookReady=false;
@@ -1392,7 +1432,7 @@ let cars=all.slice(0,4);
 let mode='menu',sel=0,camA=0,camH=0,count=3,lastN=0,finN=0,rt=0,near=false,muted=false,AC,osc,gn,net=null;
 const keys={},pl=()=>all[sel];
 function stat(k,v){const a=CARS.map(c=>c[k]),lo=Math.min(...a);return 25+(v-lo)/(Math.max(...a)-lo)*75+'%'}
-function show(i){sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
+function show(i){if(!introOn&&fightWanted())i=8;sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
 $('cname').textContent=d.n;$('cname').title=d.desc;$('b0').style.width=stat('max',d.max);$('b1').style.width=stat('acc',d.acc);$('b2').style.width=stat('hand',d.hand);
 document.querySelectorAll('.chip').forEach((e,j)=>{e.classList.toggle('on',j==i);e.setAttribute('aria-pressed',j==i)})}
 function placeAt(c,idx,lat){c.roll=c.pit=c.st=0;c.m.head.visible=true;c.m.tail.emissiveIntensity=1;for(const w of c.m.wh){w.pv.rotation.y=0;w.sp.rotation.x=0}c.slip=0;c.dr=c.nit=false;c.idx=idx;c.lat=lat;c.pos.copy(P[idx]).addScaledVector(Nm[idx],lat);c.h=HD[idx];c.v=0;sync(c)}
@@ -1404,20 +1444,199 @@ function applyTune(c,solo){
  for(const [stat,key,factor] of [['max','speed',.024],['acc','power',.04],['hand','turn',.03]])c.d[stat]=base[stat]*(1+k*b[key]*factor);
  c.braking=1+k*b.stop*.05;c.boost=1+k*b.nitro*.06
 }
-function startRace(grid){C.clearViewOffset();document.body.classList.remove('bike-preview');audio();cinemaCamReady=false;cinemaLookReady=false;mode='count';count=3.99;lastN=0;finN=0;rt=0;
+function startRace(grid){clearBattle();if(!grid&&fightWanted())show(8);C.clearViewOffset();document.body.classList.remove('bike-preview');audio();cinemaCamReady=false;cinemaLookReady=false;mode='count';count=3.99;lastN=0;finN=0;rt=0;
 const slots=[2,0,3,1];
 if(grid){const me=grid.find(g=>g.owner==net.id);if(me)sel=me.car;cars=grid.map(g=>all[g.car]);
  cars.forEach((c,k)=>{const o=grid[k].owner;c.owner=o;c.remote=o<0?!net.host:o!=net.id;c.ai=o<0&&net.host;c.pname=o>=0?(net.players.find(p=>p.id==o)||{}).name:null;c.net={seq:-1,t:0,raw:null}})}
-else{const rivals=all.filter(c=>c.i!=sel).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
+else{const rivals=fightWanted()?makeFighters():all.filter(c=>c.i!=sel).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
 all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>{q.t=0;q.s.visible=false});
-cars.forEach(c=>{applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
+cars.forEach(c=>{if(c.i<all.length)applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
 $('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('touchControls').classList.toggle('hide',!matchMedia('(max-width:700px),(pointer:coarse)').matches)}
 $('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;
+let battle=null,preFight=0;
+const fightWanted=()=>selectedMode==='race'&&RACE_MODE==='fight';
+function toggleBattleMenu(){
+ const on=fightWanted();
+ document.body.classList.toggle('fightMenu',on);
+ $('fightGuide').classList.toggle('hide',!on);
+ $('modePick').value=RACE_MODE;
+ if(!introOn)show(on?8:preFight);
+}
+function makeFighters(){
+ const rivals=['#00acfc','#ffb522','#ae52ff'].map((paint,k)=>{
+  const b={...defaults(8),paint,helmet:paint,seat:paint,accent:'#151922',rim:paint,suit:paint};
+  const m=assemble(8,b);m.contact=pl().m.contact.clone();S.add(m.g,m.contact);
+  return {...pl(),m,i:9+k,pos:new THREE.Vector3(),d:{...factory[8],col:parseInt(paint.slice(1),16)}}
+ });
+ const roster=[pl(),...rivals];
+ const group=new THREE.Group();S.add(group);
+ battle={roster,group,cut:null,done:false,notice:0,t:0,hit:0};$('battleUI').style.boxShadow='none';
+ const mesh=(geo,color,parent=group)=>{
+  const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color}));parent.add(o);return o
+ };
+ roster.forEach((c,i)=>{
+  const mount=new THREE.Group();c.m.g.add(mount);
+  const barrel=mesh(new THREE.BoxGeometry(.16,.16,.78),0x242e40,mount);barrel.position.z=.24;
+  const tip=mesh(new THREE.BoxGeometry(.18,.18,.14),0x65f6ff,mount);tip.position.z=.60;
+  mount.position.set(.39,1.02,.18);
+  const beam=mesh(new THREE.BoxGeometry(1,1,1),i?0xffad51:0x96fcff);
+  beam.visible=false;
+  Object.assign(c,{mount,beam,tag:[who(),'Volt','Blaze','Violet'][i],hp:100,kills:0,shot:1+i*.36,plasma:i?10+i*2:4,lock:null,out:false,flash:0,shield:0});
+ });
+ const orb=mesh(new THREE.SphereGeometry(.39,24,16),0xffffff);
+ const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:neonTexture,color:0x008dff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
+ halo.scale.set(3.6,3.6,1);orb.add(halo);
+ for(let i=0;i<4;i++){
+  const ring=mesh(new THREE.TorusGeometry(.6+i*.14,.025,6,56),i%2?0x985aff:0x52faff,orb);
+  ring.rotation.set(i*.62,i*1.2,0)
+ }
+ const wave=mesh(new THREE.TorusGeometry(1,.035,8,64),0x3eedff);
+ wave.material.transparent=true;wave.rotation.x=Math.PI/2;wave.visible=orb.visible=false;
+ Object.assign(battle,{orb,wave});
+ $('battleUI').classList.remove('hide');document.body.classList.add('fighting');
+ $('combatNote').textContent='';$('aimMark').classList.add('hide');$('armor').style.width='100%';
+ $('plasmaKey').textContent='K · Plasma';$('lockName').textContent='Weapons online at GO';$('riders').textContent='4 riders';
+ return rivals
+}
+function clearBattle(){
+ if(!battle)return;
+ const dispose=o=>{if(o.parent)o.parent.remove(o);o.traverse(x=>{if(x.isMesh)x.geometry.dispose();if(x.material)x.material.dispose()})};
+ for(const c of battle.roster){
+  dispose(c.mount);delete c.mount;delete c.beam;delete c.lock;c.out=false;
+  if(c!==pl()){S.remove(c.m.contact);releaseModel(c.m)}
+ }
+ dispose(battle.group);battle=null;cars=[pl()];resetKeys();
+ document.body.classList.remove('fighting','plasmaScene');
+ $('battleUI').classList.add('hide');$('plasmaFilm').classList.add('hide');
+}
+function nearRival(c){
+ let best=null,min=135;
+ for(const v of cars)if(v!==c&&!v.out){
+  const d=c.pos.distanceTo(v.pos);
+  if(d<min&&Math.min(Math.abs(c.idx-v.idx),N-Math.abs(c.idx-v.idx))*SP<165){min=d;best=v}
+ }
+ return best
+}
+function bolt(c,v,power){
+ const a=c.mount.localToWorld(new THREE.Vector3(0,0,.66)),b=v.pos.clone();b.y+=1;
+ const o=c.beam;o.position.lerpVectors(a,b,.5);o.lookAt(b);
+ const r=power?.24:.044;o.scale.set(r,r,a.distanceTo(b));o.material.color.setHex(power?0x55edff:c===pl()?0xadffff:0xffab31);
+ o.visible=true;c.flash=power?.26:.085;
+ if(AC&&!muted){burst(power?480:2300,power?.48:.11,power?.7:.21);tone(power?95:170,.11,'sawtooth',.09)}
+}
+function combatNote(msg){$('combatNote').textContent=msg;battle.notice=1.5}
+function damage(c,v,n){
+ if(v.out||battle.done||v.shield>0)return;
+ v.hp=Math.max(0,v.hp-n);
+ sparks(v.pos.x,v.pos.z);
+ if(v===pl()){
+  $('armor').style.width=v.hp+'%';$('battleUI').style.boxShadow='inset 0 0 60px #ff341faa';battle.hit=.22
+ }
+ if(v.hp)return;
+ v.out=true;c.kills++;v.m.g.visible=v.m.contact.visible=v.beam.visible=false;v.v=0;
+ cars=cars.filter(x=>x!==v);
+ for(let i=0;i<48;i++)emit(v.pos.x,1,v.pos.z,rnd(13),Math.random()*11,rnd(13),i%3?0xff751a:0xffe29b,.72,.85,1.1,true,17);
+ if(AC&&!muted){burst(220,.85,1);tone(64,.6,'sine',.7)}
+ combatNote(v.tag+' eliminated');
+ if(v===pl()||cars.length===1)endBattle(v===pl()?null:cars[0],v===pl()?'Taken out by '+c.tag:'Last rider standing')
+}
+function endBattle(winner,reason){
+ if(battle.done)return;
+ battle.done=true;vb.style.display='none';mode='fightEnd';resetKeys();pl().fin=1;
+ $('touchControls').classList.add('hide');$('battleUI').classList.add('hide');$('hud').classList.add('hide');$('pb').classList.add('hide');
+ $('eh').textContent=winner===pl()?'Victory':winner?'Race over':'Eliminated';
+ $('et').textContent=reason+' · '+fmt(rt);
+ $('board').textContent='Your eliminations · '+pl().kills+' / 3';
+ $('again').textContent='Back to menu';$('end').classList.remove('hide');
+ if(gn)gn.gain.value=0
+}
+function launchPlasma(v,source=pl()){
+ const a=source.mount.localToWorld(new THREE.Vector3(0,0,.72)),b=v.pos.clone();b.y+=1;
+ const f=b.clone().sub(a).normalize(),side=new THREE.Vector3(f.z,0,-f.x);
+ battle.cut={a,b,v,f,side,t:0,source,fov:C.fov};source.plasma=16;
+ vb.style.display='none';
+ document.body.classList.add('plasmaScene');$('plasmaFilm').classList.remove('hide');
+ $('phase').textContent='Charging  /  '+v.tag;
+ if(AC&&!muted)for(let i=0;i<6;i++)tone(140*1.37**i,.38,'sine',.26,i*.075)
+}
+function plasmaFilm(dt){
+ const {cut:q,orb,wave}=battle,{a,b,f,side,v}=q;
+ q.t+=dt;const t=q.t,k=clamp((t-.48)/.78,0,1),h=clamp((t-1.26)/.52,0,1);
+ const point=a.clone().lerp(b,k);point.y+=Math.sin(k*Math.PI)*1.4;
+ orb.position.copy(point);orb.visible=true;orb.rotation.set(t*5,t*7,t*4);orb.scale.setScalar((.12+Math.min(1,t*2))*(1+Math.sin(t*40)*.06)*(1-h));
+ if(t>.48&&!q.sent){q.sent=true;$('phase').textContent='Target locked  /  '+v.tag;if(AC&&!muted)burst(1200,.7,.8)}
+ if(k<1){
+  for(let i=0;i<5;i++)emit(point.x,point.y,point.z,rnd(3)-f.x*5,rnd(3),rnd(3)-f.z*5,i%2?0x21eaff:0x9870ff,.36,.36,.24,true)
+ }else{
+  if(!q.hit){q.hit=true;$('phase').textContent='Impact';damage(q.source,v,100)}
+  wave.visible=true;wave.position.copy(b);wave.scale.setScalar(.3+h*9);wave.material.opacity=1-h
+ }
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  C.position.copy(point).addScaledVector(f,-3.2+1.8*h).addScaledVector(side,2.2+1.4*h);
+  C.position.y+=1.35+h*1.8;
+  C.lookAt(point.clone().addScaledVector(f,.8));C.fov=57+15*Math.sin(k*Math.PI);C.updateProjectionMatrix()
+ }
+ if(t>=1.78){
+  orb.visible=wave.visible=false;battle.cut=null;document.body.classList.remove('plasmaScene');$('plasmaFilm').classList.add('hide');
+  if(!battle.done){
+   cinemaCamReady=false;C.fov=q.fov;
+   setCam(pl(),Math.abs(pl().v),0,new THREE.Vector3(Math.sin(camH),0,Math.cos(camH)));
+   if(q.source===pl())pl().shield=.65
+  }
+ }
+}
+function fightTick(dt){
+ const p=pl(),b=battle;b.t+=dt;
+ if((b.hit-=dt)<=0)$('battleUI').style.boxShadow='none';
+ if((b.notice-=dt)<=0)$('combatNote').textContent='';
+ let danger=false;
+ for(const c of [...cars]){
+  if(c.out||b.done)continue;
+  c.flash-=dt;c.beam.visible=c.flash>0;c.shot-=dt;c.plasma=Math.max(0,c.plasma-dt);c.shield=Math.max(0,c.shield-dt);
+  const v=nearRival(c);
+  if(v)c.mount.lookAt(v.pos.x,1,v.pos.z);
+  if(c===p){
+   $('riders').textContent=cars.length+' left · '+c.hp+' HP';
+   $('plasmaKey').textContent=c.plasma>0?'K · '+Math.ceil(c.plasma)+'s':'K · Plasma';
+   $('plasmaKey').classList.toggle('ready',!c.plasma);
+   $('lockName').textContent=v?v.tag+' · '+v.hp+' HP · '+Math.round(c.pos.distanceTo(v.pos))+' m':'No target within 135 m';
+   if(v&&keys.KeyK&&!c.plasma){launchPlasma(v);return}
+  }else if(c.lock){
+   const u=c.lock; c.timer-=dt;
+   if(u.out||u.pos.distanceTo(c.pos)>135||u.nit||u.shield>0){
+    if(u===p)combatNote('Plasma evaded');c.lock=null
+   }else if(c.timer<=0){
+    c.lock=null;launchPlasma(u,c);return
+   }else if(u===p)danger=true;
+   continue
+  }else if(v&&!c.plasma){
+   c.plasma=16;c.lock=v;c.timer=2.1;if(v===p)danger=true;continue
+  }
+  if(v&&c.shot<=0&&(c!==p||keys.KeyJ)){
+   c.shot=c===p?.21:.72+Math.random()*.48;
+   bolt(c,v,false);damage(c,v,c===p?6:4)
+  }
+ }
+ if(danger&&!b.done)combatNote('Incoming plasma · Use nitro!')
+}
+function aimFight(){
+ const v=nearRival(pl()),mark=$('aimMark');mark.classList.add('hide');
+ if(!v||battle.done)return;
+ C.updateMatrixWorld(true);const pt=v.pos.clone();pt.y+=1.25;pt.project(C);
+ if(pt.z<1&&pt.z>0&&Math.abs(pt.x)<.96&&Math.abs(pt.y)<.96){
+  mark.style.left=(pt.x+1)*50+'%';mark.style.top=(1-pt.y)*50+'%';mark.classList.remove('hide')
+ }
+}
+
 const menuModes=['race','world','wifi'];let selectedMode='race';
 function pickMode(m){
+ const previous=fightWanted();
  selectedMode=m;
+ $('fightOption').disabled=m!=='race';
+ if(m==='wifi'&&RACE_MODE==='fight'){$('modePick').value='grandprix';$('modePick').onchange()}
+ if(previous!==fightWanted()&&$('modePick').onchange)toggleBattleMenu();
  menuModes.forEach((v,i)=>{$(v+'Tab').setAttribute('aria-pressed',v===m);$(['go','openWorld','wifiBtn'][i]).classList.toggle('hide',v!==m)});
  $('format').classList.toggle('hide',m==='world');
  $('modeInfo').classList.toggle('hide',m==='race');
@@ -1427,7 +1646,11 @@ menuModes.forEach(v=>$(v+'Tab').onclick=()=>pickMode(v));pickMode('race');
 $('options').onclick=()=>$('preferences').showModal();
 $('closePrefs').onclick=()=>$('preferences').close();
 $('modePick').onchange=()=>{
- RACE_MODE=$('modePick').value;LAPS={sprint:1,grandprix:3,endurance:6}[RACE_MODE];
+ const oldFight=fightWanted();
+ RACE_MODE=$('modePick').value;
+ if(!oldFight&&fightWanted())preFight=sel;
+ if(oldFight!==fightWanted())toggleBattleMenu();
+ LAPS={sprint:1,grandprix:3,endurance:6,fight:3}[RACE_MODE];
  const u=new URL(location.href);u.searchParams.set('mode',RACE_MODE);history.replaceState(null,'',u)
 };
 $('mapPick').onchange=()=>{
@@ -1435,10 +1658,10 @@ $('mapPick').onchange=()=>{
  try{sessionStorage.setItem('xionReturn',JSON.stringify([u.href,selectedMode,sel]))}catch{}
  location.href=u.href
 };
-$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
+$('go').onclick=()=>startRace();$('again').onclick=()=>{clearBattle();$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
 addEventListener('keydown',e=>{if($('preferences').open)return;if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
-if(paused)return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
+if(paused||battle?.done)return;if(battle?.cut&&['KeyR','KeyC'].includes(e.code))return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
 if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')$({race:'go',world:'openWorld',wifi:'wifiBtn'}[selectedMode]).click()}
 if(e.code=='Space')e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
@@ -1493,7 +1716,7 @@ $('uname').value=user;$('driverName').textContent=user||'Player';
 $('uname').oninput=()=>{user=$('uname').value.trim();$('driverName').textContent=user||'Player';try{localStorage.setItem('xionName',user)}catch(e){}};
 const who=()=>user||'Player';
 function setPause(on){if(on&&mode!='race'&&mode!='count')return;paused=on;for(const k in keys)keys[k]=0;$('pause').classList.toggle('hide',!on);$('pn').textContent=net?'The race keeps running for everyone.':who()+', take a break.';$('pause').querySelector('h1').textContent=net?'Menu':'Paused';$('rst').classList.toggle('hide',!!net);$('quit').textContent=net?'Leave room':'Main menu';if(AC&&!net)on?AC.suspend():AC.resume();if(on)$('res').focus();else document.activeElement.blur()}
-function toMenu(){setPause(false);mode='menu';$('touchControls').classList.add('hide');$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)}
+function toMenu(){clearBattle();setPause(false);mode='menu';$('touchControls').classList.add('hide');$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)}
 $('pb').onclick=()=>{$('pb').blur();setPause(!paused)};
 $('res').onclick=()=>setPause(false);
 $('rst').onclick=()=>{setPause(false);$('cd').textContent='';startRace()};
@@ -1532,6 +1755,10 @@ function mp(p){return[(p.x+280)/570*270+15,(p.z+90)/400*190+55]}
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){drawGarage(dt);return}if(roam){roamTick(dt);return}
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){R.render(S,C);return}
+if(battle?.cut||battle?.done){
+ if(battle.cut)plasmaFilm(dt);
+ tickFx(dt);sky.position.copy(C.position);R.render(S,C);return
+}
 if(mode=='menu'){C.clearViewOffset();if(introOn){introT+=dt;const k=Math.floor(introT/2.8)%CARS.length;if(k!=introCar){introCar=k;show(k)}const q=pl(),t=introT,ez=1-Math.pow(1-Math.min(1,t/3.2),3);camA=t*.45+.6;const rad=(q.d.type==='bike'?4.5:6.5)+2.5*Math.sin(t*.8)+(1-ez)*16,hg=.9+1.2*(.5+.5*Math.sin(t*.9+1))+(1-ez)*3;
 C.position.set(q.pos.x+Math.cos(camA)*rad,hg,q.pos.z+Math.sin(camA)*rad);C.lookAt(q.pos.x,.6,q.pos.z);C.fov=34+10*(.5+.5*Math.sin(t*.6))+(1-ez)*14;C.near=.5;C.updateProjectionMatrix();if(gn)gn.gain.value=0}
 else{camA+=dt*.25;const bike=p.d.type==='bike',portrait=innerWidth<=950&&innerHeight>innerWidth,rect=$('menu').querySelector('.panel').getBoundingClientRect(),space=portrait?innerWidth:innerWidth-rect.right,r=Math.max(bike?4.6:8.5,(bike?3.7:7.2)*innerHeight/Math.max(1,space),portrait?(bike?3:4.6)*innerHeight/Math.max(1,rect.top):0);C.position.set(p.pos.x+Math.cos(camA)*r,bike?1.75:2.8,p.pos.z+Math.sin(camA)*r);C.lookAt(p.pos.x,bike?.87:.65,p.pos.z);C.fov=42;C.near=.5;{const x=portrait?0:-Math.max(0,rect.right/2);const y=portrait?Math.max(0,(innerHeight-rect.top)/2):0;C.setViewOffset(innerWidth,innerHeight,x,y,innerWidth,innerHeight)}C.updateProjectionMatrix();if(gn)gn.gain.value=0}}
@@ -1541,12 +1768,17 @@ else rt+=dt;
 const tg=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0);
 p.st+=(tg-p.st)*Math.min(1,dt*8);
 const pu=p.ai?ai(p):{thr:keys.ArrowUp||keys.KeyW?1:0,brk:keys.ArrowDown||keys.KeyS?1:0,steer:p.st,hb:keys.Space?1:0,nit:keys.ShiftLeft||keys.ShiftRight||keys.KeyN};
+if(mode==='race'&&battle){
+ const winner=ranking().find(c=>c.lap>=LAPS);
+ if(winner){endBattle(winner,winner.tag+' finished first');return}
+ fightTick(dt);if(battle.cut||battle.done)return
+}
 if(mode=='race')cars.forEach(c=>{if(c.remote){netStep(c,dt);return}if(c.lap>=LAPS&&!c.fin&&!c.fsent)lapDone(c);const u=c===p?pu:ai(c);c.u=u;step(c,u,dt)});
 else cars.forEach(c=>{c.v=0;sync(c)});
 for(const a of cars)for(const b of cars)if(a.i<b.i){const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,q=Math.hypot(dx,dz);if(q<2.3&&q>.01){const f=(2.3-q)/2;const ka=a.remote?0:1,kb=b.remote?0:1;a.pos.x-=dx/q*f*ka;a.pos.z-=dz/q*f*ka;b.pos.x+=dx/q*f*kb;b.pos.z+=dz/q*f*kb;if(Math.abs(a.v-b.v)>3&&!(a.remote&&b.remote))sparks((a.pos.x+b.pos.x)/2,(a.pos.z+b.pos.z)/2);const s=Math.min(a.v,b.v)*.98;if(a.prog>b.prog)b.v=Math.min(b.v,s);else a.v=Math.min(a.v,s)}}
 const sp=Math.abs(p.v),kh=Math.round(sp*3.6);camH+=wrap(p.h-camH)*Math.min(1,dt*4);
-const f=new THREE.Vector3(Math.sin(camH),0,Math.cos(camH));setCam(p,sp,dt,f);
-const r=ranking();$('pos').innerHTML=`${r.indexOf(p)+1}<small>/4</small>`;$('lap').textContent=`${who()}  |  Lap ${clamp(p.lap+1,1,LAPS)} of ${LAPS}`;
+const f=new THREE.Vector3(Math.sin(camH),0,Math.cos(camH));setCam(p,sp,dt,f);if(battle)aimFight();
+const r=ranking();$('pos').innerHTML=`${r.indexOf(p)+1}<small>/${cars.length}</small>`;$('lap').textContent=`${who()}  |  Lap ${clamp(p.lap+1,1,LAPS)} of ${LAPS}`;
 $('kmh').textContent=kh;const gs=p.d.max/6,gi=clamp(Math.floor(sp/gs),0,5),fr=(sp-gi*gs)/gs;$('gear').textContent=gi+1;$('rev').firstChild.style.width=(25+fr*75)+'%';
 $('nos').firstChild.style.width=p.n*100+'%';$('drift').textContent=p.nit?'Nitro!':p.dr?'Drift!':'';
 speedLines(mode=='race'?clamp((sp-55)/30,0,1)*.6+(p.nit?.6:0):0);
@@ -1817,7 +2049,7 @@ let ti=0;const tt=$('itip');
 function tip(){tt.classList.remove('in');void tt.offsetWidth;tt.innerHTML='<b>'+tips[ti][0]+'</b><span>'+tips[ti][1]+'</span>';tt.classList.add('in');ti=(ti+1)%tips.length}
 setTimeout(tip,2400);setInterval(()=>{if(introOn)tip()},2800);
 el.addEventListener('click',()=>endIntro())})();
-function endIntro(){if(!introOn||(!wifi&&introT<1.2))return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');show(equipped);if(wifi)wifiMenu()}
+function endIntro(){if(!introOn||(!wifi&&introT<1.2))return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');preFight=equipped;if(fightWanted())toggleBattleMenu();else show(equipped);if(wifi)wifiMenu()}
 
 let garageOpen=false,studioScene,preview,model=0,drafts={},tabIndex=0,angle=.91,elevation=.29,zoom=1,spin=false,drag=null,dirty=false;
 const gc=new THREE.PerspectiveCamera(36,1,.04,85);
@@ -1911,7 +2143,7 @@ function renderControls(){
  }
 }
 function selectGarage(i){
- model=(i+factory.length)%factory.length;drafts[model]??={...(saved[model]||defaults(model))};zoom=1;dirty=true;renderControls()
+ model=fightWanted()?8:(i+factory.length)%factory.length;drafts[model]??={...(saved[model]||defaults(model))};zoom=1;dirty=true;renderControls()
 }
 function exitGarage(apply){
  if(apply){
@@ -1927,7 +2159,7 @@ function exitGarage(apply){
 }
 factory.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.n;$('modelList').appendChild(o)});
 $('openGarage').onclick=()=>{
- if(!studioScene)setupScene();garageOpen=true;drafts={};angle=.91;elevation=.29;tabIndex=0;setSpin(false);
+ $('modelList').disabled=fightWanted();if(!studioScene)setupScene();garageOpen=true;drafts={};angle=.91;elevation=.29;tabIndex=0;setSpin(false);
  $('menu').classList.add('hide');$('garage').classList.remove('hide');vb.style.display='none';selectGarage(sel);$('modelList').focus()
 };
 $('gPrev').onclick=()=>selectGarage(model-1);$('gNext').onclick=()=>selectGarage(model+1);
@@ -2235,12 +2467,12 @@ if(!wifi){
 frame();
 
 const touchKeys=new Map();
-document.querySelectorAll('#touchControls [data-key]').forEach(btn=>{const key=btn.dataset.key;
+document.querySelectorAll('#touchControls [data-key],#arms [data-key]').forEach(btn=>{const key=btn.dataset.key;
  const down=e=>{e.preventDefault();btn.classList.add('pressed');keys[key]=1;touchKeys.set(e.pointerId,{key,btn});try{btn.setPointerCapture(e.pointerId)}catch(_){}};
  const up=e=>{const v=touchKeys.get(e.pointerId);if(!v)return;keys[v.key]=0;v.btn.classList.remove('pressed');touchKeys.delete(e.pointerId)};
  btn.addEventListener('pointerdown',down,{passive:false});btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);
 });
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#touchControls'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#touchControls,#arms'))e.preventDefault()});
 addEventListener('blur',()=>{for(const v of touchKeys.values()){keys[v.key]=0;v.btn.classList.remove('pressed')}touchKeys.clear()});
 let deferredInstall=null;const installButton=$('installApp');
 function installHint(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);alert(ios?'Install Xion Race: tap Share in Safari, then choose “Add to Home Screen”.':'Open Chrome menu (⋮) and choose “Install app” or “Add to Home screen”.')}
