@@ -870,7 +870,28 @@ const visorMat = new THREE.MeshStandardMaterial({
        stripe.rotation.set(b.graphics===3?-.39:-.14,-side*.10,-side*.095)
       }
     }
-    if(d.style==='naked'){leftFairing.scale.set(.45,.45,.65);rightFairing.scale.copy(leftFairing.scale);fairing.scale.set(.75,.55,.55);nose.scale.set(.75,.6,.6);screen.scale.set(.65,.35,.6);for(const side of [-1,1])rod([side*.19,.55,-.45],[side*.22,.77,.45],.035,bodyRed)}else if(d.style==='aero'||d.style==='gp'){fairing.scale.set(1.12,1,1.18);nose.scale.set(1.12,.85,1.15);tail.scale.set(.85,1,1.2);for(const side of [-1,1])add(createRoundedBox(.22,.045,.35,.015,2),carbon,side*.43,.69,.52).rotation.z=side*.2}else if(d.style==='carbon'){leftFairing.material=carbon;rightFairing.material=carbon;tail.scale.set(.8,.8,1.1);tank.scale.set(1.08,1.08,.95)}exhaustTip.material=bikeTrim;
+    // Distinct motorcycle silhouettes, retaining common wheel and physics contracts.
+const style=d.style;
+if(style==='naked'){
+ leftFairing.visible=rightFairing.visible=wingletL.visible=wingletR.visible=false;fairing.visible=nose.visible=screen.visible=false;
+ tank.scale.set(1.18,1.3,.85);tank.position.y=.88;tail.scale.set(.8,.7,.75);
+ for(const side of [-1,1]){rod([side*.19,.45,-.45],[side*.24,.82,.38],.043,bodyRed);rod([side*.19,.45,.35],[side*.24,.82,-.28],.043,bodyRed);for(let j=0;j<7;j++)add(new THREE.BoxGeometry(.42,.025,.27),metalMat,0,.37+j*.035,.05)}
+ const lamp=add(new THREE.CylinderGeometry(.16,.16,.09,32).rotateX(Math.PI/2),led,0,.94,.91);add(new THREE.CylinderGeometry(.185,.185,.08,32).rotateX(Math.PI/2),bodyBlack,0,.94,.85);
+ riderGroup.rotation.x=-.13;
+}else if(style==='aero'){
+ fairing.scale.set(1.15,1.2,1.35);nose.scale.set(.85,.65,1.45);nose.position.z=.93;screen.scale.set(.9,1.6,1.25);screen.position.y=1.08;
+ tank.scale.set(.94,.9,1.2);tail.scale.set(.9,.7,1.3);
+ for(const side of [-1,1]){leftFairing.scale.set(1.1,1.25,1.3);rightFairing.scale.copy(leftFairing.scale);add(createRoundedBox(.035,.14,.5,.025,2),carbon,side*.35,.68,.46).rotation.x=-.25}
+}else if(style==='gp'){
+ tank.scale.set(.85,.85,1.1);fairing.scale.set(1.25,.85,1.35);nose.scale.set(1.15,.55,1.25);screen.scale.set(.85,.75,1.2);
+ tail.scale.set(.72,.75,.65);tail.position.y=.93;leftFairing.scale.set(1.3,1.25,1.2);rightFairing.scale.copy(leftFairing.scale);
+ for(const side of [-1,1])for(let j=0;j<2;j++){const wing=add(createRoundedBox(.32,.035,.38,.015,2),carbon,side*.47,.66+j*.11,.57-j*.09);wing.rotation.z=side*.18}
+ riderGroup.rotation.x=.08;
+}else if(style==='carbon'){
+ tank.scale.set(1.15,1.15,.85);fairing.scale.set(.8,1.1,.75);nose.scale.set(.75,1.2,.7);screen.scale.set(.7,.7,.8);leftFairing.material=rightFairing.material=carbon;leftFairing.scale.set(.75,.85,.8);rightFairing.scale.copy(leftFairing.scale);tail.scale.set(.7,1.2,1.15);tail.position.y=.92;
+ for(const side of [-1,1]){rod([side*.29,.37,-.25],[side*.29,.65,-.87],.075,metalMat);add(new THREE.BoxGeometry(.035,.11,.33),bodyRed,side*.28,.61,.35).rotation.x=-.4}
+}
+exhaustTip.material=bikeTrim;
     return {g:root,driver:riderGroup,wh,tail:redEmissive,sw,head,parts:{paint:bodyRed,accent:bodyWhite,rim:rimMat,brake:brakeMat,glass:glassMat,trim:bikeTrim,helmet:helmetMat,suit:suitMat,seat:suitRed,fork:goldMat,visor:visorMat,led,wings:[wingletL,wingletR],screen}};
 }
 function makeCar2(d){if(d.type==='bike')return makeBike(d);
