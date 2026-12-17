@@ -1405,7 +1405,30 @@ function mp(p){return[(p.x+280)/570*270+15,(p.z+90)/400*190+55]}
 // Ultra visual layer: batched roadside details and optional local weather.
 const visualModes=['clear','rain','mist'];let visualWeather=0;
 try{visualWeather=Math.max(0,visualModes.indexOf(localStorage.getItem('xion.weather')))}catch{}
-if(['metro','fortress'].includes(MAP_ID)){const rng=mulb(781);const mat=new THREE.MeshStandardMaterial({color:MAP_ID==='metro'?0x39465a:0x51434b,roughness:.85});const lightMat=new THREE.MeshBasicMaterial({color:MAP_ID==='metro'?0x5fcaff:0xff644c});for(let k=0;k<N;k+=12){for(const side of [-1,1]){const h=MAP_ID==='metro'?12+rng()*38:7+rng()*12;const pos=P[k].clone().addScaledVector(Nm[k],side*(24+rng()*12));if(minD(pos.x,pos.z)<20)continue;const b=new THREE.Mesh(new THREE.BoxGeometry(9,h,9),mat);b.position.copy(pos).setY(h/2);S.add(b);const strip=new THREE.Mesh(new THREE.BoxGeometry(9.1,.3,9.1),lightMat);strip.position.copy(pos).setY(h*.8);S.add(strip)}}}
+if(['metro','fortress'].includes(MAP_ID)){
+ const rng=mulb(781),metro=MAP_ID==='metro';
+ // Shared facade textures keep the city detailed without thousands of window meshes.
+ const facades=[];
+ for(let variant=0;variant<4;variant++){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=1024;const ctx=cv.getContext('2d');
+  const wall=['#777a7b','#9a9285','#555d64','#a4a09a'][variant];ctx.fillStyle=wall;ctx.fillRect(0,0,512,1024);
+  for(let j=0;j<18000;j++){ctx.fillStyle=rng()<.5?'rgba(0,0,0,.055)':'rgba(255,255,255,.06)';ctx.fillRect(rng()*512,rng()*1024,1+rng()*3,1+rng()*3)}
+  for(let y=24;y<990;y+=128){ctx.fillStyle='#343b40';ctx.fillRect(0,y+112,512,8);ctx.fillStyle='#c2bcb0';ctx.fillRect(0,y+120,512,5);
+   for(let x=22;x<480;x+=122){ctx.fillStyle='#24282b';ctx.fillRect(x-5,y-5,102,100);const lit=rng()<.22;const g=ctx.createLinearGradient(x,y,x+85,y+90);g.addColorStop(0,lit?'#e5c697':'#6b8493');g.addColorStop(.45,lit?'#9d805d':'#344c60');g.addColorStop(1,lit?'#b59a70':'#17242e');ctx.fillStyle=g;ctx.fillRect(x,y,92,90);ctx.fillStyle='#9ca2a2';ctx.fillRect(x+44,y,4,90);ctx.fillRect(x,y+44,92,3);ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+92,y);ctx.lineTo(x,y+60);ctx.fill()}
+  }
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;facades.push(new THREE.MeshStandardMaterial({map:tex,roughness:.78,metalness:.06}));
+ }
+ const roof=new THREE.MeshStandardMaterial({color:0x45494b,roughness:.94}),trim=new THREE.MeshStandardMaterial({color:0x777a7c,roughness:.8}),base=new THREE.MeshStandardMaterial({color:0x65696b,roughness:.92}),glass=new THREE.MeshStandardMaterial({color:0x263c4c,roughness:.24,metalness:.4});
+ const box=(g,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;g.add(o);return o};
+ for(let k=0;k<N;k+=mobileMode?24:16)for(const side of [-1,1]){
+  const h=metro?14+rng()*36:8+rng()*14,w=9+rng()*5,d=8+rng()*6,pos=P[k].clone().addScaledVector(Nm[k],side*(27+rng()*13));if(minD(pos.x,pos.z)<23)continue;
+  const g=new THREE.Group();g.position.copy(pos);g.rotation.y=HD[k]+Math.PI/2;const f=facades[Math.floor(rng()*4)];
+  box(g,w,h,d,0,h/2,0,[f,f,roof,base,f,f]);box(g,w+.5,.5,d+.5,0,h+.25,0,trim);box(g,w+.7,.45,d+.7,0,.225,0,base);
+  box(g,w*.35,1.5,d*.35,0,h+1,0,roof);box(g,w*.22,2.6,.12,0,1.4,d/2+.08,glass);box(g,w*.36,.22,1.5,0,2.9,d/2+.55,trim);
+  if(rng()<.45)box(g,.13,2.4,.13,w*.3,h+1.5,0,trim);
+  S.add(g);
+ }
+}
 const detailDummy=new THREE.Object3D(),detailColor=new THREE.Color();
 const detailRng=mulb(912);
 const roadside=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.96}),mobileMode?600:1600);
