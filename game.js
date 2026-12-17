@@ -12,7 +12,7 @@ const CARS=[
 const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert','metro','fortress'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance','fight'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
 const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;let renderScale=Math.min(devicePixelRatio,mobileMode?1.15:1.85),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
+R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.03;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
 const S=new THREE.Scene();const MAP_THEME={sunset:{fog:0xe6b396,ground:0xc5c5b0},alpine:{fog:0x9db9c7,ground:0x9ca99f},coast:{fog:0xb8dce5,ground:0xb2b39e},desert:{fog:0xd7a078,ground:0xb5a080},metro:{fog:0x43516d,ground:0x626879},fortress:{fog:0x997b75,ground:0x81736b}}[MAP_ID];S.fog=new THREE.FogExp2(MAP_THEME.fog,MAP_ID==='alpine'?.00105:.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 // Build one panoramic sky for the camera and the filtered reflections on paint and glass.
@@ -60,10 +60,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,48,24),new THREE.ShaderMa
  fragmentShader:`uniform sampler2D panorama;varying vec3 dir;
  void main(){vec3 d=normalize(dir);vec2 uv=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);gl_FragColor=texture2D(panorama,uv);}`
 }));sky.renderOrder=5;S.add(sky);
-S.add(new THREE.HemisphereLight(0xc2dcff,0x674f40,.84));
-const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=2;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
+S.add(new THREE.HemisphereLight(0xd2e3ff,0x81715c,1.15));
+const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(mobileMode?1024:3072,mobileMode?1024:3072);sun.shadow.radius=2.5;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
 
-const fill=new THREE.DirectionalLight(0x8aaeff,.46);fill.position.set(-180,100,-120);S.add(fill);
+const fill=new THREE.DirectionalLight(0xc0d5ff,.75);fill.position.set(-180,100,-120);S.add(fill);
 Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:400});S.add(sun,sun.target);
 // textures
 function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?4:16,R.capabilities.getMaxAnisotropy());return t}
@@ -100,7 +100,7 @@ const mulb=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.
 function cv2(w,h,fn){const a=cv(w,h,x=>fn(x,0)),b=cv(w,h,x=>fn(x,1));b.encoding=THREE.LinearEncoding;for(const t of[a,b])t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return[a,b]}
 const grassT=cv(512,512,(x,w,h)=>{const R=mulb(9);x.fillStyle='#4d5a30';x.fillRect(0,0,w,h);
  for(let i=0;i<70;i++){x.fillStyle=`rgba(${R()<.5?'96,92,48':'38,56,26'},${.08+R()*.12})`;x.beginPath();x.ellipse(R()*w,R()*h,20+R()*70,14+R()*50,R()*3,0,6.283);x.fill()}
- for(let i=0;i<26000;i++){const px=R()*w,py=R()*h,l=3+R()*8,a=-1.57+(R()-.5)*.9;x.strokeStyle=`hsla(${70+R()*40},${30+R()*25}%,${18+R()*30}%,${.35+R()*.4})`;x.lineWidth=.7+R();x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}});grassT.repeat.set(400,400);
+ for(let i=0;i<26000;i++){const px=R()*w,py=R()*h,l=3+R()*8,a=-1.57+(R()-.5)*.9;x.strokeStyle=`hsla(${70+R()*40},${30+R()*25}%,${18+R()*30}%,${.35+R()*.4})`;x.lineWidth=.7+R();x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}});grassT.repeat.set(550,550);
 const chkT=cv(128,32,(x)=>{for(let i=0;i<16;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#fff':'#111';x.fillRect(i*8,j*8,8,8)}});
 // track
 const TRACKS={sunset:[[0,0],[120,-20],[220,40],[260,150],[200,250],[80,280],[-20,220],[-120,260],[-230,180],[-250,60],[-180,-40],[-90,-60]],alpine:[[0,0],[95,-70],[190,-20],[235,65],[175,125],[215,220],[125,295],[10,255],[-55,175],[-165,205],[-245,115],[-185,15],[-90,-80]],coast:[[0,0],[145,-45],[270,-5],[330,85],[270,170],[140,190],[20,155],[-95,205],[-245,165],[-315,70],[-255,-40],[-110,-75]],desert:[[0,0],[115,-65],[225,-15],[285,85],[230,165],[145,245],[20,220],[-95,285],[-225,210],[-270,95],[-205,5],[-85,-65]],metro:[[0,0],[110,-55],[240,-55],[275,25],[170,95],[265,180],[175,265],[20,230],[-75,295],[-220,230],[-270,95],[-150,55],[-180,-45],[-70,-65]],fortress:[[0,0],[80,-75],[195,-55],[275,35],[205,115],[275,205],[135,290],[35,190],[-80,275],[-240,200],[-185,100],[-275,10],[-135,-65]]};const pts=TRACKS[MAP_ID].map(p=>new THREE.Vector3(p[0],0,p[1]));
@@ -121,7 +121,7 @@ const pavement=cv(512,512,(x,w,h)=>{
   data.data.set([255*r,255*r,255*r,255],(j*w+i)*4)
  }x.putImageData(data,0,0)
 });pavement.encoding=THREE.LinearEncoding;
-const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.055,roughnessMap:pavement,roughness:.94,metalness:0,envMapIntensity:.8});
+const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.085,roughnessMap:pavement,roughness:.94,metalness:0,envMapIntensity:.8});
 ribbon(-W/2,W/2,.03,roadMat,Math.round(LEN/22));
 // Narrow worn concrete edge strips and loose gravel verges blend the asphalt into the landscape.
 const kerb=cv(128,512,(x,w,h)=>{
@@ -133,7 +133,7 @@ const kerb=cv(128,512,(x,w,h)=>{
 });
 const cm=new THREE.MeshStandardMaterial({map:kerb,bumpMap:curbT,bumpScale:.027,roughness:.76});
 ribbon(-W/2-1.05,-W/2,.025,cm,Math.round(LEN/8));ribbon(W/2,W/2+1.05,.025,cm,Math.round(LEN/8));
-const gravelMat=new THREE.MeshStandardMaterial({map:gravelT,roughness:1});
+const gravelMat=new THREE.MeshStandardMaterial({map:gravelT,bumpMap:gravelT,bumpScale:.09,roughness:1});
 ribbon(-W/2-4.8,-W/2-1.05,.012,gravelMat,Math.round(LEN/5));ribbon(W/2+1.05,W/2+4.8,.012,gravelMat,Math.round(LEN/5));
 const gr=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000,256,128).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:MAP_ID==="desert"?sandSurface():grassT,roughness:1,envMapIntensity:.28,color:MAP_THEME.ground}));gr.receiveShadow=true;gr.position.set(0,0,100);S.add(gr);
 function sandSurface(){const tex=gravelT.clone();tex.repeat.set(330,330);tex.needsUpdate=true;return tex}
@@ -243,12 +243,12 @@ const rockT=cv(256,256,(x,w,h)=>{const R=mulb(5);x.fillStyle='#9a948e';x.fillRec
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
  const nm=g.attributes.normal;for(let j=0;j<=NR;j++){const a=j*(NA+1),b=a+NA;const x=(nm.getX(a)+nm.getX(b))/2,y=(nm.getY(a)+nm.getY(b))/2,z=(nm.getZ(a)+nm.getZ(b))/2;nm.setXYZ(a,x,y,z);nm.setXYZ(b,x,y,z)}
  const colA=new Float32Array(pos.length),mix=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k,p[2]+(q[2]-p[2])*k];
- const FOR=[.028,.042,.02],MEAD=[.11,.095,.07],ROCK=[.13,.105,.1],ROCK2=[.1,.095,.12],SNOW=[.85,.82,.8];
+ const FOR=[.085,.115,.065],MEAD=[.22,.205,.145],ROCK=[.28,.25,.22],ROCK2=[.19,.21,.23],SNOW=[.85,.82,.8];
  for(let v=0;v<pos.length/3;v++){const x=pos[v*3],y=pos[v*3+1]+4,z=pos[v*3+2],sl=1-nm.getY(v),n1=fbm(x*.012,z*.012,3),n2=fbm(x*.05,z*.05,2);
   const fm=1-sm(40,150+n1*50,y),rm=sm(.16,.4,sl+(n1-.5)*.2),snow=sm(190+n1*40,250+n1*40,y)*(1-sm(.28,.55,sl));
   let c=mix(mix(MEAD,mix(ROCK,ROCK2,n2),sm(80,200,y)),FOR,fm);c=mix(c,mix(ROCK,ROCK2,n2),rm*(1-fm*.6));c=MAP_ID==='desert'?mix([.48,.245,.11],[.19,.065,.027],clamp(sl*2+.14*Math.sin(y*.56)+n2*.34,0,1)):mix(c,SNOW,MAP_ID==='alpine'?sm(110+55*n1,195+55*n1,y)*(1-sm(.34,.66,sl)):snow*.4);const br=.85+.3*n2;colA.set([c[0]*br,c[1]*br,c[2]*br],v*3)}
  g.setAttribute('color',new THREE.BufferAttribute(colA,3));
- const mt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:rockT,bumpMap:rockT,bumpScale:.48,roughness:1,metalness:0,envMapIntensity:.25}));mt.material.emissive.setRGB(.038,.043,.059);mt.frustumCulled=false;S.add(mt)}
+ const mt=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:rockT,bumpMap:rockT,bumpScale:1.1,roughness:1,metalness:0,envMapIntensity:.25}));mt.material.emissive.setRGB(.012,.015,.018);mt.frustumCulled=false;S.add(mt)}
 // stadium and crowd
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o));
 const lathe=(a,n)=>new THREE.LatheGeometry(a.map(p=>new THREE.Vector2(...p)),n);
@@ -1429,6 +1429,13 @@ if(['metro','fortress'].includes(MAP_ID)){
   S.add(g);
  }
 }
+// Low-cost layered roadside vegetation: irregular tufts with natural seasonal variation.
+const vergeRng=mulb(3821),vergeGeo=new THREE.BufferGeometry(),vp=[],vi=[];
+for(let j=0;j<7;j++){const a=vergeRng()*Math.PI*2,x=(vergeRng()-.5)*.45,z=(vergeRng()-.5)*.45,h=.22+vergeRng()*.45,w=.025+vergeRng()*.035,n=vp.length/3;vp.push(x-Math.cos(a)*w,0,z-Math.sin(a)*w,x+Math.cos(a)*w,0,z+Math.sin(a)*w,x+Math.sin(a)*.16,h,z-Math.cos(a)*.16);vi.push(n,n+1,n+2)}
+vergeGeo.setAttribute('position',new THREE.Float32BufferAttribute(vp,3));vergeGeo.setIndex(vi);vergeGeo.computeVertexNormals();
+const verge=new THREE.InstancedMesh(vergeGeo,new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:1}),mobileMode?2200:8500),vd=new THREE.Object3D(),vc=new THREE.Color();
+for(let j=0;j<verge.count;j++){const k=Math.floor(vergeRng()*N),side=vergeRng()<.5?-1:1,o=side*(W/2+5+vergeRng()*16);vd.position.copy(P[k]).addScaledVector(Nm[k],o);vd.position.y=.02;vd.rotation.y=vergeRng()*6.283;vd.scale.setScalar(.65+vergeRng()*1.25);if(minD(vd.position.x,vd.position.z)<W/2+3)vd.scale.setScalar(0);vd.updateMatrix();verge.setMatrixAt(j,vd.matrix);vc.setHSL(MAP_ID==='desert'?.11+vergeRng()*.04:.18+vergeRng()*.09,.18+vergeRng()*.28,.19+vergeRng()*.18);verge.setColorAt(j,vc)}
+verge.receiveShadow=true;S.add(verge);
 const detailDummy=new THREE.Object3D(),detailColor=new THREE.Color();
 const detailRng=mulb(912);
 const roadside=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.96}),mobileMode?600:1600);
