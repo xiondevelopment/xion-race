@@ -487,9 +487,9 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <p class="mpl">Works only between devices on the same Wi&#8209;Fi. Nothing goes over the internet. Some guest or public Wi&#8209;Fi networks block device-to-device traffic; a phone hotspot usually works.</p>
 <button id="mpleave" class="mini" style="margin-top:12px">Back</button></div></div>
 <div id="toast" role="status"></div>
-<style>
-#screenMode,#steeringMode{display:none}
-@media (pointer:coarse),(max-width:700px){
+<style>#screenMode,#steeringMode{display:none}</style>
+<style id="phoneLayout" media="not all">
+@media all{
  body{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--b:max(10px,env(safe-area-inset-bottom));--t:max(8px,env(safe-area-inset-top));--pad:clamp(56px,16vh,82px);touch-action:manipulation;-webkit-user-select:none;user-select:none}
  #cinema,#rev,#drift{display:none!important}
  #screenMode,#steeringMode{display:block}
@@ -542,7 +542,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
  #menu footer button:disabled{display:none}
 }
 @media (max-height:320px){#combatBox #lockName,#combatBox #riders{display:none}#hud #spd small{display:none}}
-@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:700px){
+@media (orientation:portrait){
  #rotatePhone{display:grid;z-index:9800;padding:20px}
  #rotatePhone i{display:block;margin:0 auto 34px;width:44px;height:83px;border:4px solid #ffb556;border-radius:11px;animation:turnPhone 2.6s ease-in-out infinite}
  #rotatePhone p{color:#c9d6ec;font-size:14px;max-width:290px;line-height:1.6}

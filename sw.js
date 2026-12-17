@@ -1,4 +1,4 @@
-const CACHE='xion-race-mobile-4';
+const CACHE='xion-race-graphics-5';
 const CORE=['./index.html','./manifest.webmanifest','./icon.svg','./game.js','./three.js','./xion-crew.css'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
