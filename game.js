@@ -1257,13 +1257,13 @@ let storyProgress=0;try{storyProgress=Math.min(10,Math.max(0,Number(localStorage
 const storyChapters=[
 ['Midnight Rivals','sunset','sprint','Faiz','Tonight we make our name. Win the race.'],
 ['The Secret Cargo','desert','fight','Candy','Baldman has sent armed riders. Intercept them.'],
-['The Awakening','alpine','sprint','Faiz','The Core is awake. Charge your energy through stunts.'],
+['The Awakening','alpine','foot','Faiz','The Core has chosen you. Fly through three energy gates.'],
 ['No Way Out','coast','fight','Faiz','Escape the Black Empire pursuit.'],
-['Operation Ghost','metro','foot','Candy','Break through the enemy convoy.'],
-['Breaking Point','fortress','foot','Sujal','Take down the Black Empire riders.'],
+['Operation Ghost','metro','foot','Candy','Recover three intelligence beacons before the guards overwhelm you.'],
+['Breaking Point','fortress','foot','Sujal','Break the siege with ground shockwaves.'],
 ['The Last Driver','alpine','grandprix','Prasad','Win the mountain endurance challenge.'],
-['The Betrayal','coast','fight','Faiz','Our location is compromised. Fight back.'],
-['City of Chaos','metro','grandprix','XION','The city is under siege. Lead the crew to victory.'],
+['The Betrayal','coast','foot','Faiz','Baldman has trapped your crew. Defeat his lieutenant.'],
+['City of Chaos','metro','foot','Faiz','Protect the city. Survive the Black Empire assault.'],
 ['XION Unleashed','fortress','foot','Baldman','You were given power, Faiz. I was born to control it.']
 ];
 const storyButton=document.createElement('button');storyButton.textContent='STORY MODE';storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';$('go').parentElement.appendChild(storyButton);
@@ -1285,10 +1285,24 @@ storyDialog.addEventListener('cancel',e=>{if(storyLoading)e.preventDefault()});
 storyButton.onclick=storyMenu;
 function storySetup(){storyScore=storyEnergy=storyBoost=0;storyHUD.style.display='block';storyHUD.querySelector('#storyObjective').textContent=storyChapters[storyIndex][0];storyHUD.querySelector('#storyPower').textContent='X · Core boost';const f={easy:.78,normal:.95,hard:1.08}[storyDifficulty]||.95;cars.forEach(c=>{if(c!==pl())c.skill=f});if(battle&&storyIndex===9){const boss=cars[1];if(boss){boss.tag='Baldman';boss.hp=100;boss.plasma=2;boss.skill=f+.08}}}
 let storyFoot=null;
-function storyFootClear(){if(!storyFoot)return;for(const e of storyFoot.enemies)releaseModel(e.model);storyFoot=null;storyHUD.style.display='none';storyHUD.querySelector('#storyPower').onclick=storyPower}
-function storyFootStart(){storyScore=0;storyEnergy=0;const boss=storyIndex===9;storyFoot={hp:100,cd:0,energy:0,enemies:[],boss};const count=boss?1:storyIndex===4?3:5;for(let i=0;i<count;i++){const model=makeWalker(2,boss);model.g.position.copy(roam.pos).addScaledVector(T[roam.idx],7+i*3).addScaledVector(Nm[roam.idx],(i%3-1)*2);if(boss)model.g.scale.setScalar(1.35);S.add(model.g);storyFoot.enemies.push({model,hp:boss?240:65,cd:1+i*.2})}storyHUD.style.display='block';storyHUD.querySelector('#storyObjective').textContent=boss?'DEFEAT BALDMAN':'DEFEAT ENEMY GUARDS';storyHUD.querySelector('#storyPower').textContent='F · Attack / Core';storyHUD.querySelector('#storyPower').onclick=storyFootAttack;storyHUD.querySelector('#storyPower').disabled=false;toast('F · Attack enemies within range')}
-function storyFootAttack(){const f=storyFoot;if(!f||f.cd>0)return;f.cd=.65;const power=f.energy>=100;if(power)f.energy=0;let hit=false;for(const e of f.enemies){if(e.hp<=0||e.model.g.position.distanceTo(roam.pos)>(power?12:5))continue;e.hp-=power?85:25;hit=true;const p=e.model.g.position;for(let j=0;j<18;j++)emit(p.x,1,p.z,rnd(6),Math.random()*4,rnd(6),power?0x39ddff:0xffa24c,.35,.4,.4,true);if(e.hp<=0)e.model.g.visible=false}if(hit){storyScore+=100;if(!power)f.energy=Math.min(100,f.energy+25)}}
-function storyFootTick(dt){const f=storyFoot,a=roam;f.cd=Math.max(0,f.cd-dt);for(const e of f.enemies){if(e.hp<=0)continue;const p=e.model.g.position,d=a.pos.clone().sub(p),dist=d.length();e.cd-=dt;if(dist>2){p.addScaledVector(d.normalize(),Math.min(dist-2,dt*(f.boss?3.7:2.8)));e.model.g.rotation.y=Math.atan2(d.x,d.z)}else if(e.cd<=0){e.cd=1.1;if(!a.guard&&!a.ult)f.hp-=({easy:5,normal:9,hard:14}[storyDifficulty]||9)*(f.boss?1.5:1)}e.model.pose(a.time*9,dist>2?3:0,0,false,f.boss,false)}const left=f.enemies.filter(e=>e.hp>0).length;storyHUD.querySelector('#storyPoints').textContent='HP '+Math.max(0,Math.ceil(f.hp))+' · Enemies '+left+(f.boss?' · Boss '+Math.max(0,f.enemies[0].hp):'');storyHUD.querySelector('#storyMeter').value=f.energy;if(left&&f.hp>0)return false;const won=!left;storyFootClear();storyActive=false;leaveWorld();storyActive=true;storyResult(won);storyExit();storyMenu();toast(won?'MISSION COMPLETE':'MISSION FAILED');return true}
+const storyFilm=document.createElement('div');storyFilm.style.cssText='display:none;position:fixed;inset:0;z-index:9999;pointer-events:none;border-top:9vh solid #000;border-bottom:9vh solid #000;box-sizing:border-box;color:white;text-align:center;padding-top:65vh;background:linear-gradient(transparent 55%,#000b);font:700 20px sans-serif;letter-spacing:2px';document.body.appendChild(storyFilm);
+function storyCut(title,line,seconds=2.8){if(!storyFoot)return;storyFoot.cut=seconds;storyFilm.innerHTML='<strong>'+title+'</strong><p style="font-size:14px">'+line+'</p>';storyFilm.style.display='block';resetKeys()}
+function storyFootClear(){if(!storyFoot)return;for(const e of storyFoot.enemies)releaseModel(e.model);for(const g of storyFoot.gates){S.remove(g);g.geometry.dispose();g.material.dispose()}storyFoot=null;storyFilm.style.display='none';storyHUD.style.display='none';storyHUD.querySelector('#storyPower').onclick=storyPower;storyExtra.style.display='none'}
+const storyExtra=document.createElement('div');storyExtra.style.cssText='display:none;position:fixed;right:12px;top:25%;z-index:25;gap:5px;flex-direction:column';document.body.appendChild(storyExtra);
+for(const [label,fn] of [['G · Flight',()=>storyFly()],['H · Energy blast',()=>storyFootAttack(true)],['V · Shield',()=>storyShield()],['X · Super mode',()=>storyUltimate()]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='padding:9px;background:#15243c;color:white;border:1px solid #57b7ed;border-radius:6px';b.onclick=fn;storyExtra.appendChild(b)}
+function storyFly(){if(!storyFoot||roam.id!==0)return;storyFoot.fly=!storyFoot.fly;toast(storyFoot.fly?'FLIGHT · W/S move, Space ascend, C descend':'Landing')}
+function storyShield(){if(storyFoot&&storyFoot.energy>=15){storyFoot.energy-=15;roam.guard=4;toast('Energy shield')}}
+function storyUltimate(){if(!storyFoot||storyFoot.energy<100)return;storyFoot.energy=0;roam.ult=12;roam.guard=12;storyFoot.fly=roam.id===0;storyCut('XION ASCENSION','The Core has reached full power.',1.7)}
+function storyFootStart(){storyScore=0;storyEnergy=0;const boss=storyIndex===9,training=storyIndex===2,intel=storyIndex===4;storyFoot={hp:100,cd:0,energy:training?100:45,enemies:[],gates:[],boss,training,intel,fly:false,cut:0,phase:1,elapsed:0};const f=storyFoot;const count=training?0:boss?1:intel?2:storyIndex===7?1:storyIndex===8?6:5;
+for(let i=0;i<count;i++){const model=makeWalker(2,boss||storyIndex===7);model.g.position.copy(roam.pos).addScaledVector(T[roam.idx],7+i*3).addScaledVector(Nm[roam.idx],(i%3-1)*2);if(boss)model.g.scale.setScalar(1.35);S.add(model.g);f.enemies.push({model,hp:boss?360:storyIndex===7?180:65,cd:1+i*.2,charge:0})}
+if(training||intel){for(let i=0;i<3;i++){const g=new THREE.Mesh(new THREE.TorusGeometry(training?2.5:1,.14,12,32),new THREE.MeshBasicMaterial({color:training?0x55eaff:0xffc052}));const k=(roam.idx+5+i*6)%N;g.position.copy(P[k]).setY(training?4+i*3:1);g.rotation.y=HD[k];S.add(g);f.gates.push(g)}}
+storyHUD.style.display='block';storyExtra.style.display='flex';storyHUD.querySelector('#storyObjective').textContent=boss?'DEFEAT BALDMAN':training?'FLY THROUGH ENERGY GATES':intel?'RECOVER INTELLIGENCE':storyIndex===8?'DEFEND NEON METRO':'DEFEAT ENEMIES';storyHUD.querySelector('#storyPower').textContent='F · Strike';storyHUD.querySelector('#storyPower').onclick=()=>storyFootAttack();storyHUD.querySelector('#storyPower').disabled=false;storyCut(storyChapters[storyIndex][0],storyChapters[storyIndex][4]);}
+function storyFootAttack(ranged=false){const f=storyFoot;if(!f||f.cd>0||f.cut>0)return;if(ranged&&f.energy<12&&!roam.ult)return;if(ranged&&!roam.ult)f.energy-=12;f.cd=ranged?.85:.42;const range=ranged?45:roam.id===2?9:5;let hit=false;const origin=roam.pos.clone().setY(roam.y+1);for(const e of f.enemies){if(e.hp<=0||e.model.g.position.distanceTo(origin)>range)continue;e.hp-=roam.ult?65:ranged?42:roam.id===2?35:25;hit=true;const p=e.model.g.position;for(let j=0;j<18;j++)emit(p.x,p.y+1,p.z,rnd(6),Math.random()*4,rnd(6),ranged?0x39ddff:0xffa24c,.35,.4,.4,true);if(ranged){const v=p.clone().sub(origin);for(let j=0;j<15;j++){const q=origin.clone().addScaledVector(v,j/15);emit(q.x,q.y,q.z,0,0,0,0x45cfff,.35,.2,.1,true)}}if(e.hp<=0)e.model.g.visible=false}if(hit){storyScore+=100;f.energy=Math.min(100,f.energy+18)}}
+function storyFootTick(dt){const f=storyFoot,a=roam;if(document.hidden)return true;if(f.cut>0){f.cut-=dt;const e=f.enemies.find(e=>e.hp>0);const target=e?e.model.g.position:a.pos;const t=performance.now()*.001;C.position.set(target.x+Math.sin(t)*6,target.y+2.6,target.z+Math.cos(t)*6);C.lookAt(target.x,target.y+1,target.z);sky.position.copy(C.position);R.render(S,C);if(f.cut<=0)storyFilm.style.display='none';return true}f.elapsed+=dt;f.cd=Math.max(0,f.cd-dt);f.energy=Math.min(100,f.energy+dt*3);
+for(const g of f.gates){if(!g.visible)continue;g.rotation.z+=dt;const p=a.pos.clone().setY(a.y+1);if(p.distanceTo(g.position)<(f.training?3:2.5)){g.visible=false;storyScore+=250;f.energy=Math.min(100,f.energy+30);toast('Objective collected')}}
+for(const e of f.enemies){if(e.hp<=0)continue;const p=e.model.g.position,d=a.pos.clone().setY(f.boss?a.y:0).sub(p),dist=d.length();e.cd-=dt;if(f.boss){const phase=e.hp<=120?3:e.hp<=240?2:1;if(phase>f.phase){f.phase=phase;storyCut(phase===2?'BALDMAN · DARK ASCENSION':'FINAL COLLISION',phase===2?'You cannot escape my power.':'Faiz, unleash everything!',2.4);return true}}if(dist>2){p.addScaledVector(d.normalize(),Math.min(dist-2,dt*(f.boss?3.5+f.phase*2:2.8)));e.model.g.rotation.y=Math.atan2(d.x,d.z)}if(e.cd<=0&&dist<(f.boss&&f.phase>1?18:2.8)){e.cd=f.boss?2.1:1.1;if(!a.guard&&!a.ult)f.hp-=({easy:5,normal:9,hard:14}[storyDifficulty]||9)*(f.boss?1+f.phase*.35:1);for(let j=0;j<12;j++)emit(a.pos.x,a.y+1,a.pos.z,rnd(4),rnd(4),rnd(4),0xff3248,.4,.3,.2,true)}e.model.pose(a.time*9,dist>2?3:0,0,false,f.boss,false)}
+const left=f.enemies.filter(e=>e.hp>0).length,gates=f.gates.filter(g=>g.visible).length;storyHUD.querySelector('#storyPoints').textContent='HP '+Math.max(0,Math.ceil(f.hp))+' · Core '+Math.floor(f.energy)+'% · '+(f.gates.length?'Targets '+gates:'Enemies '+left)+(f.boss?' · Boss '+Math.max(0,f.enemies[0].hp):'');storyHUD.querySelector('#storyMeter').value=f.energy;
+if((left||gates)&&f.hp>0)return false;const won=!left&&!gates;storyFootClear();storyActive=false;leaveWorld();storyActive=true;storyResult(won);storyExit();storyMenu();toast(won?'MISSION COMPLETE':'MISSION FAILED');return true}
 function storyExit(){storyFootClear();storyActive=false;storyHUD.style.display='none';if(storyPrevious){$('modePick').value=storyPrevious.mode;$('modePick').onchange();LAPS=storyPrevious.laps;storyPrevious=null}}
 const storyAgain=$('again').onclick;$('again').onclick=()=>{const was=storyActive;storyAgain();if(was){storyExit();storyMenu()}};
 const storyQuit=$('quit').onclick;$('quit').onclick=()=>{const was=storyActive;storyQuit();if(was){storyExit();storyMenu()}};
@@ -2040,11 +2054,11 @@ function walkKey(e){
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}
  if(a.map)return;keys[k]=1;
  if(/^Digit[1-4]$/.test(k))switchHero(+k.at(-1)-1);
- if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX')ultimate();if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
+ if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX'){if(storyFoot)storyUltimate();else ultimate()}if(storyFoot&&k==='KeyG')storyFly();if(storyFoot&&k==='KeyH')storyFootAttack(true);if(storyFoot&&k==='KeyV')storyShield();if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
  if(k==='Space'&&!a.car&&a.y===0)a.vy=5.8
 }
 $('spawn').onclick=startWorld;$('leaveWorld').onclick=leaveWorld;$('interact').onclick=interact;$('recall').onclick=recall;
-$('firePower').onclick=()=>storyFoot?storyFootAttack():useSkill();$('cyclePower').onclick=cyclePower;$('ultimate').onclick=ultimate;
+$('firePower').onclick=()=>storyFoot?storyFootAttack():useSkill();$('cyclePower').onclick=cyclePower;$('ultimate').onclick=()=>storyFoot?storyUltimate():ultimate();
 document.querySelectorAll('[data-w]').forEach(b=>{
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);walkKey({code:b.dataset.w,preventDefault(){}})};
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.w]=0
@@ -2062,7 +2076,7 @@ function roamTick(dt){
  const fast=a.speed||a.ult,frozen=a.freeze||a.ult,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
  const steer=+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)),forward=+(!!(keys.KeyW||keys.ArrowUp)),back=+(!!(keys.KeyS||keys.ArrowDown)),run=keys.ShiftLeft||keys.ShiftRight;
- const speed=a.stun?0:(forward-back)*(fast?39:run?7.5:3.8);
+ const speed=a.stun?0:(forward-back)*(storyFoot?.fly?16:fast?39:run?7.5:3.8);
  if(steer||forward||back)a.orbit*=Math.exp(-dt*6);
  if(c){
   const u={thr:a.stun?0:forward,brk:back,steer,hb:keys.Space,nit:run||fast};
@@ -2077,7 +2091,7 @@ function roamTick(dt){
   a.heading+=steer*dt*2.45;a.pos.x+=Math.sin(a.heading)*speed*dt;a.pos.z+=Math.cos(a.heading)*speed*dt;
   let best=1e9;for(let i=0;i<N;i++){const q=P[i].distanceToSquared(a.pos);if(q<best){a.idx=i;best=q}}
   const lat=a.pos.clone().sub(P[a.idx]).dot(Nm[a.idx]);if(Math.abs(lat)>11.55)a.pos.addScaledVector(Nm[a.idx],clamp(lat,-11.55,11.55)-lat);
-  a.vy-=15*dt;a.y=Math.max(0,a.y+a.vy*dt);if(!a.y)a.vy=0;
+  if(storyFoot?.fly){a.vy=0;a.y=clamp(a.y+dt*(keys.Space?7:keys.KeyC?-7:0),2,22)}else{a.vy-=15*dt;a.y=Math.max(0,a.y+a.vy*dt);if(!a.y)a.vy=0;}
   a.pace+=dt*(speed?Math.sign(speed)*(fast?19:run?13:8):1);
   a.avatar.g.position.copy(a.pos).setY(.057);a.avatar.g.rotation.y=a.heading;
   a.avatar.pose(a.pace,Math.abs(speed),a.y,!!a.held,!!a.ult,!!guard);
@@ -2112,7 +2126,7 @@ function roamTick(dt){
  const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
  set('interact',c?'E · Exit':close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!c&&!close;
  $('interact').classList.toggle('lit',!!close&&!c);$('recall').classList.toggle('hide',!!c);
- set('cyclePower','Q · '+abilities[a.active]);set('firePower',['F · '+(a.held?'Throw':'Use'),a.drone?'F · Land':'F · Drone','F · Strike',a.focus?'F · Standard':'F · Precision'][a.id]);
+ set('cyclePower','Q · '+abilities[a.active]);set('firePower',storyFoot?'F · Strike':['F · '+(a.held?'Throw':'Use'),a.drone?'F · Land':'F · Drone','F · Strike',a.focus?'F · Standard':'F · Precision'][a.id]);
  set('ultimate','X · XION'+(a.ult?' '+Math.ceil(a.ult)+'s':a.cool?' '+Math.ceil(a.cool)+'s':''));$('ultimate').disabled=a.cool>0;
  const buffs=[a.ult?'XION':null,a.freeze?'Frozen '+Math.ceil(a.freeze)+'s':null,a.guard?'Shield '+Math.ceil(a.guard)+'s':null,a.speed?'Speed '+Math.ceil(a.speed)+'s':null,a.stun?'Stunned':null].filter(Boolean);
  set('wprompt',crew[a.id][0]+' · '+(buffs.length?buffs.join(' · '):c?Math.round(Math.abs(c.v)*3.6)+' km/h':mobileMode?'Drag to look around':'WASD move · Shift run · Space jump · Drag to look'));
