@@ -8,7 +8,11 @@ const CARS=[
 {n:'Viper GT',col:0x6a1fb5,L:4.85,w:2.04,hh:1.05,sp:2,max:86,acc:25,hand:.95,stripe:1,desc:'Long-nose muscle car with racing stripes. Strong on straights.'},
 {n:'Pulse E',col:0x00c2d1,L:3.9,w:1.9,hh:1.1,sp:2,max:72,acc:36,hand:1.2,roof:1.12,wing:0,desc:'Small electric hatch. Quickest launch and sharpest turning.'},
 {n:'Phantom LM',col:0x14161c,L:4.95,w:2.1,hh:1,sp:2,max:92,acc:21,hand:.88,roof:.9,wing:2,stripe:1,desc:'Low endurance racer. Fastest of all, slow to get going.'},
-{n:'Ducati Corse V4',col:0xd71924,L:2.82,w:.88,hh:1.68,sp:2,max:104,acc:39,hand:1.42,type:'bike',desc:'Red-and-white superbike inspired by the Ducati Panigale racing design.'}];
+{n:'Ducati Corse V4',col:0xd71924,L:2.82,w:.88,hh:1.68,sp:2,max:104,acc:39,hand:1.42,type:'bike',desc:'Red-and-white superbike inspired by the Ducati Panigale racing design.'},
+{n:'XION Apex RR',col:0x1647a8,L:2.82,w:.88,hh:1.68,sp:2,max:109,acc:36,hand:1.32,type:'bike',style:'aero',desc:'Long-range aerodynamic superbike.'},
+{n:'XION Street V',col:0x34383d,L:2.82,w:.88,hh:1.68,sp:2,max:89,acc:43,hand:1.58,type:'bike',style:'naked',desc:'Exposed-frame streetfighter with rapid acceleration.'},
+{n:'XION Falcon GP',col:0xe4b52a,L:2.82,w:.88,hh:1.68,sp:2,max:113,acc:35,hand:1.28,type:'bike',style:'gp',desc:'Grand Prix prototype with aggressive aero.'},
+{n:'XION Carbon ZX',col:0x15191f,L:2.82,w:.88,hh:1.68,sp:2,max:101,acc:41,hand:1.48,type:'bike',style:'carbon',desc:'Dark lightweight track machine.'}];
 const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert','metro','fortress'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance','fight'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
 const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;let renderScale=Math.min(devicePixelRatio,mobileMode?1.15:1.85),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
@@ -866,7 +870,7 @@ const visorMat = new THREE.MeshStandardMaterial({
        stripe.rotation.set(b.graphics===3?-.39:-.14,-side*.10,-side*.095)
       }
     }
-    exhaustTip.material=bikeTrim;
+    if(d.style==='naked'){leftFairing.scale.set(.45,.45,.65);rightFairing.scale.copy(leftFairing.scale);fairing.scale.set(.75,.55,.55);nose.scale.set(.75,.6,.6);screen.scale.set(.65,.35,.6);for(const side of [-1,1])rod([side*.19,.55,-.45],[side*.22,.77,.45],.035,bodyRed)}else if(d.style==='aero'||d.style==='gp'){fairing.scale.set(1.12,1,1.18);nose.scale.set(1.12,.85,1.15);tail.scale.set(.85,1,1.2);for(const side of [-1,1])add(createRoundedBox(.22,.045,.35,.015,2),carbon,side*.43,.69,.52).rotation.z=side*.2}else if(d.style==='carbon'){leftFairing.material=carbon;rightFairing.material=carbon;tail.scale.set(.8,.8,1.1);tank.scale.set(1.08,1.08,.95)}exhaustTip.material=bikeTrim;
     return {g:root,driver:riderGroup,wh,tail:redEmissive,sw,head,parts:{paint:bodyRed,accent:bodyWhite,rim:rimMat,brake:brakeMat,glass:glassMat,trim:bikeTrim,helmet:helmetMat,suit:suitMat,seat:suitRed,fork:goldMat,visor:visorMat,led,wings:[wingletL,wingletR],screen}};
 }
 function makeCar2(d){if(d.type==='bike')return makeBike(d);
@@ -1023,23 +1027,26 @@ let cars=all.slice(0,4);
 let mode='menu',sel=0,camA=0,camH=0,count=3,lastN=0,finN=0,rt=0,near=false,muted=false,AC,osc,gn,net=null;
 const keys={},pl=()=>all[sel];
 function stat(k,v){const a=CARS.map(c=>c[k]),lo=Math.min(...a);return 25+(v-lo)/(Math.max(...a)-lo)*75+'%'}
-function show(i){if(!introOn&&fightWanted())i=8;sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
+function show(i){if(!introOn&&fightWanted()&&CARS[i].type!=='bike')i=8;sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
 $('cname').textContent=d.n;$('cname').title=d.desc;$('b0').style.width=stat('max',d.max);$('b1').style.width=stat('acc',d.acc);$('b2').style.width=stat('hand',d.hand);
-document.querySelectorAll('.chip').forEach((e,j)=>{e.classList.toggle('on',j==i);e.setAttribute('aria-pressed',j==i)})}
+document.querySelectorAll('.chip').forEach((e,j)=>{e.classList.toggle('on',j==i);e.setAttribute('aria-pressed',j==i);if(CARS[j])e.style.display=(CARS[j].type==='bike')===(d.type==='bike')?'inline-flex':'none'})}
 function placeAt(c,idx,lat){c.roll=c.pit=c.st=0;c.m.head.visible=true;c.m.tail.emissiveIntensity=1;for(const w of c.m.wh){w.pv.rotation.y=0;w.sp.rotation.x=0}c.slip=0;c.dr=c.nit=false;c.idx=idx;c.lat=lat;c.pos.copy(P[idx]).addScaledVector(Nm[idx],lat);c.h=HD[idx];c.v=0;sync(c)}
 function sync(c){c.m.contact.position.copy(c.pos).setY(.066);c.m.contact.rotation.y=c.h;const g=c.m.g;g.position.copy(c.pos);g.rotation.set(c.pit,c.h,c.roll);if(c.m.glow){const inv=c.m.glow.quaternion.copy(g.quaternion).invert();c.m.glow.position.set(0,.074,0).applyQuaternion(inv);inv.multiply(new THREE.Quaternion().setFromAxisAngle(UP,c.h))}}
-CARS.forEach((d,i)=>{const b=document.createElement('button');b.className='chip';b.title=d.n;b.textContent=i===8?'Bike':i+1;if(i===8)b.id='bikePick';b.setAttribute('aria-label',d.n);b.onclick=()=>show(i);$('chips').appendChild(b)});
-$('prev').onclick=()=>show((sel+CARS.length-1)%CARS.length);$('next').onclick=()=>show((sel+1)%CARS.length);
+const vehicleTabs=document.createElement('div');vehicleTabs.style.cssText='display:flex;gap:8px;margin:8px 0';$('chips').before(vehicleTabs);
+const vehicleTabButtons=['Cars','Bikes'].map((name,j)=>{const b=document.createElement('button');b.textContent=name+' · '+CARS.filter(d=>(d.type==='bike')===!!j).length;b.style.cssText='flex:1;padding:9px;border:1px solid #718096;border-radius:6px;background:#18212e;color:white;font-weight:700';b.onclick=()=>show(j?8:0);vehicleTabs.appendChild(b);return b});
+CARS.forEach((d,i)=>{const b=document.createElement('button');b.className='chip';b.title=d.n;b.textContent=d.type==='bike'?'B'+(i-7):'C'+(i+1);if(i===8)b.id='bikePick';b.setAttribute('aria-label',d.n);b.onclick=()=>show(i);$('chips').appendChild(b)});
+function browseVehicle(delta){const ids=CARS.map((d,i)=>i).filter(i=>(CARS[i].type==='bike')===(CARS[sel].type==='bike'));show(ids[(ids.indexOf(sel)+delta+ids.length)%ids.length])}
+$('prev').onclick=()=>browseVehicle(-1);$('next').onclick=()=>browseVehicle(1);
 function applyTune(c,solo){
  const b=saved[c.i]||defaults(c.i),base=factory[c.i],k=solo?1:0;
  for(const [stat,key,factor] of [['max','speed',.024],['acc','power',.04],['hand','turn',.03]])c.d[stat]=base[stat]*(1+k*b[key]*factor);
  c.braking=1+k*b.stop*.05;c.boost=1+k*b.nitro*.06
 }
-function startRace(grid){hazardReset();clearBattle();if(!grid&&fightWanted())show(8);C.clearViewOffset();document.body.classList.remove('bike-preview');audio();cinemaCamReady=false;cinemaLookReady=false;mode='count';count=3.99;lastN=0;finN=0;rt=0;
+function startRace(grid){hazardReset();clearBattle();if(!grid&&fightWanted()&&CARS[sel].type!=='bike')show(8);C.clearViewOffset();document.body.classList.remove('bike-preview');audio();cinemaCamReady=false;cinemaLookReady=false;mode='count';count=3.99;lastN=0;finN=0;rt=0;
 const slots=[2,0,3,1];
 if(grid){const me=grid.find(g=>g.owner==net.id);if(me)sel=me.car;cars=grid.map(g=>all[g.car]);
  cars.forEach((c,k)=>{const o=grid[k].owner;c.owner=o;c.remote=o<0?!net.host:o!=net.id;c.ai=o<0&&net.host;c.pname=o>=0?(net.players.find(p=>p.id==o)||{}).name:null;c.net={seq:-1,t:0,raw:null}})}
-else{const rivals=fightWanted()?makeFighters():all.filter(c=>c.i!=sel).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
+else{const rivals=fightWanted()?makeFighters():all.filter(c=>c.i!=sel&&(c.d.type==='bike')===(pl().d.type==='bike')).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
 all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>{q.t=0;q.s.visible=false});
 cars.forEach(c=>{if(c.i<all.length)applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;if(storyActive)storySetup();
@@ -1057,9 +1064,9 @@ function toggleBattleMenu(){
 }
 function makeFighters(){
  const rivals=['#00acfc','#ffb522','#ae52ff'].map((paint,k)=>{
-  const b={...defaults(8),paint,helmet:paint,seat:paint,accent:'#151922',rim:paint,suit:paint};
-  const m=assemble(8,b);m.contact=pl().m.contact.clone();S.add(m.g,m.contact);
-  return {...pl(),m,i:9+k,pos:new THREE.Vector3(),d:{...factory[8],col:parseInt(paint.slice(1),16)}}
+  const id=8+(k+1)%(factory.length-8),b={...defaults(id),paint,helmet:paint,seat:paint,accent:'#151922',rim:paint,suit:paint};
+  const m=assemble(id,b);m.contact=pl().m.contact.clone();S.add(m.g,m.contact);
+  return {...pl(),m,i:factory.length+k,pos:new THREE.Vector3(),d:{...factory[id],col:parseInt(paint.slice(1),16)}}
  });
  const roster=[pl(),...rivals];
  const group=new THREE.Group();S.add(group);
@@ -1772,7 +1779,7 @@ if(wifi){
 let introOn=true,introT=0,introCar=-1;
 (function(){const el=$('intro'),box=el.querySelector('.streaks');
 for(let i=0;i<16;i++){const s=document.createElement('i');s.style.top=(10+Math.random()*80)+'%';s.style.width=(120+Math.random()*260)+'px';s.style.animationDuration=(.7+Math.random()*1.1)+'s';s.style.animationDelay=(-Math.random()*2)+'s';s.style.opacity=.25+Math.random()*.5;box.appendChild(s)}
-const tips=[['8 cars + superbike','Choose a supercar or a red-and-white racing motorcycle.'],['Drift for nitro','Hold Space through corners to charge, then hit Shift to blast off.'],[LAPS+' '+(LAPS===1?'lap':'laps')+' · 3 rivals','Beat the AI grid as the sun goes down.'],['Race your friends','Up to 4 players over the same Wi‑Fi. No servers needed.']];
+const tips=[['8 cars + 5 motorcycles','Choose a supercar or a red-and-white racing motorcycle.'],['Drift for nitro','Hold Space through corners to charge, then hit Shift to blast off.'],[LAPS+' '+(LAPS===1?'lap':'laps')+' · 3 rivals','Beat the AI grid as the sun goes down.'],['Race your friends','Up to 4 players over the same Wi‑Fi. No servers needed.']];
 let ti=0;const tt=$('itip');
 function tip(){tt.classList.remove('in');void tt.offsetWidth;tt.innerHTML='<b>'+tips[ti][0]+'</b><span>'+tips[ti][1]+'</span>';tt.classList.add('in');ti=(ti+1)%tips.length}
 setTimeout(tip,2400);setInterval(()=>{if(introOn)tip()},2800);
@@ -1871,7 +1878,7 @@ function renderControls(){
  }
 }
 function selectGarage(i){
- model=fightWanted()?8:(i+factory.length)%factory.length;drafts[model]??={...(saved[model]||defaults(model))};zoom=1;dirty=true;renderControls()
+ model=(i+factory.length)%factory.length;if(fightWanted()&&factory[model].type!=='bike')model=8;drafts[model]??={...(saved[model]||defaults(model))};zoom=1;dirty=true;renderControls()
 }
 function exitGarage(apply){
  if(apply){
@@ -1885,9 +1892,9 @@ function exitGarage(apply){
  if(preview)releaseModel(preview);preview=null;garageOpen=false;drag=null;
  $('garage').classList.add('hide');$('menu').classList.remove('hide');show(sel);$('openGarage').focus({preventScroll:true})
 }
-factory.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.n;$('modelList').appendChild(o)});
+for(const bike of [false,true]){const group=document.createElement('optgroup');group.label=bike?'Motorcycles':'Cars';factory.forEach((d,i)=>{if((d.type==='bike')!==bike)return;const o=document.createElement('option');o.value=i;o.textContent=d.n;group.appendChild(o)});$('modelList').appendChild(group)}
 $('openGarage').onclick=()=>{
- $('modelList').disabled=fightWanted();if(!studioScene)setupScene();garageOpen=true;drafts={};angle=.91;elevation=.29;tabIndex=0;setSpin(false);
+ $('modelList').disabled=false;for(const o of $('modelList').options)o.disabled=fightWanted()&&factory[+o.value].type!=='bike';if(!studioScene)setupScene();garageOpen=true;drafts={};angle=.91;elevation=.29;tabIndex=0;setSpin(false);
  $('menu').classList.add('hide');$('garage').classList.remove('hide');vb.style.display='none';selectGarage(sel);$('modelList').focus()
 };
 $('gPrev').onclick=()=>selectGarage(model-1);$('gNext').onclick=()=>selectGarage(model+1);
