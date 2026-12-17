@@ -161,6 +161,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="keys" style="margin:8px 0;color:#e8e8ed">SELECT VEHICLE · 8 CARS + SUPERBIKE</div><div id="cname"></div><div id="cdesc"></div>
 <div class="bar">Top speed<i><b id="b0"></b></i></div><div class="bar">Acceleration<i><b id="b1"></b></i></div><div class="bar">Handling<i><b id="b2"></b></i></div>
 <div class="row"><button id="prev" aria-label="Previous car">&lsaquo;</button><div id="chips"></div><button id="next" aria-label="Next car">&rsaquo;</button></div>
+<button id="bikePick" type="button" style="width:100%;margin:0 0 12px;background:linear-gradient(110deg,#d71924,#8d1018);color:#fff;border:1px solid #ff6b72;font-weight:800;letter-spacing:1px">🏍 SELECT SUPERBIKE · DUCATI CORSE V4</button>
 <button id="installApp" class="install-btn">↓ Install / Download App</button><button id="go">Start race</button>
 <div class="mprow"><button id="hostb">Host room</button><button id="joinb">Join room</button></div>
 <p class="keys">Multiplayer: race up to 4 players on the same Wi&#8209;Fi. AI rivals fill empty spots.</p>
@@ -737,6 +738,7 @@ function placeAt(c,idx,lat){c.slip=0;c.dr=c.nit=false;c.idx=idx;c.lat=lat;c.pos.
 function sync(c){const g=c.m.g;g.position.copy(c.pos);g.rotation.set(c.pit,c.h,c.roll)}
 CARS.forEach((d,i)=>{const b=document.createElement('button');b.className='chip';b.style.background='#'+d.col.toString(16).padStart(6,'0');b.setAttribute('aria-label',d.n);b.onclick=()=>show(i);$('chips').appendChild(b)});
 $('prev').onclick=()=>show((sel+CARS.length-1)%CARS.length);$('next').onclick=()=>show((sel+1)%CARS.length);
+$('bikePick').onclick=()=>{const bikeIndex=CARS.findIndex(c=>c.type==='bike');if(bikeIndex>=0)show(bikeIndex)};
 function startRace(grid){audio();cinemaCamReady=false;cinemaLookReady=false;mode='count';count=3.99;lastN=0;finN=0;rt=0;
 const slots=[2,0,3,1];
 if(grid){const me=grid.find(g=>g.owner==net.id);if(me)sel=me.car;cars=grid.map(g=>all[g.car]);
