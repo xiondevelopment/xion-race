@@ -2027,14 +2027,30 @@ function makeWalker(i,bald=false){
  return {g,combat:null,seated(bike){
  shadow.visible=aura.visible=shield.visible=false;
  g.scale.setScalar(bike?.86:.68);
- body.rotation.x=bike?.42:.06;
+ body.rotation.x=bike?.68:.06;
  // Anchor hips to the actual saddle, rather than the motorcycle origin.
  body.position.set(0,bike?.27:-.18,bike?-.87:-.50);
  if(bike){const hip=new THREE.Vector3(0,.925,0).applyEuler(body.rotation).multiplyScalar(.86);g.position.set(0,1.06-hip.y-body.position.y*.86,-.43-hip.z-body.position.z*.86)}
  else g.position.x=.3;
  for(const {leg,knee,side} of legs){leg.rotation.x=bike?-.82:-1.42;leg.rotation.z=side*(bike?.64:.12);knee.rotation.x=bike?1.68:1.35;knee.rotation.z=bike?-side*.35:0}
  for(const {arm,elbow,side} of arms){arm.rotation.x=bike?-1.48:-1.18;arm.rotation.z=side*(bike?.38:.22);elbow.rotation.x=bike?-.42:-.55}
- face.rotation.x=bike?-.42:0;
+ face.rotation.x=bike?-.68:0;
+ // Two-bone arm IK: solve each wrist against the actual grip in vehicle coordinates.
+ if(bike){
+  g.updateMatrixWorld(true);
+  for(const {arm,elbow,side} of arms){
+   const grip=new THREE.Vector3(side*.255,1.19,.635);
+   const target=body.worldToLocal(grip.clone()),origin=arm.position.clone(),delta=target.clone().sub(origin);
+   const l1=.297,l2=.292,dist=delta.length(),reach=Math.min(dist,l1+l2-.001),axis=delta.normalize();
+   const bend=new THREE.Vector3(side*.65,-1,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+   const along=(l1*l1-l2*l2+reach*reach)/(2*reach),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+   const joint=origin.clone().addScaledVector(axis,along).addScaledVector(bend,height);
+   arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),joint.clone().sub(origin).normalize());
+   elbow.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),target.clone().sub(joint).applyQuaternion(arm.quaternion.clone().invert()).normalize());
+   // Preserve the seated pose while allowing a small reach adjustment for different body sizes.
+   const extension=Math.max(1,dist/(l1+l2-.005));arm.scale.y=extension;
+  }
+ }
  },pose(t,speed,y,carry,powered,guard){
   const stride=Math.min(1,speed/4),beat=Math.sin(t)*stride;
   body.position.y=y+Math.abs(beat)*.035+Math.sin(t*.32)*.003;body.rotation.x=stride*.075;body.rotation.z=beat*.025;face.rotation.y=Math.sin(t*.5)*.035*(1-stride);
