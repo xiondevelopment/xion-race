@@ -1350,8 +1350,8 @@ if(battle?.cut||battle?.done){
  if(battle.cut)plasmaFilm(dt);
  tickFx(dt);sky.position.copy(C.position);R.render(S,C);return
 }
-if(mode=='menu'){C.clearViewOffset();if(introOn){introT+=dt;const k=Math.floor(introT/2.8)%CARS.length;if(k!=introCar){introCar=k;show(k)}const q=pl(),t=introT,ez=1-Math.pow(1-Math.min(1,t/3.2),3);camA=t*.45+.6;const rad=(q.d.type==='bike'?4.5:6.5)+2.5*Math.sin(t*.8)+(1-ez)*16,hg=.9+1.2*(.5+.5*Math.sin(t*.9+1))+(1-ez)*3;
-C.position.set(q.pos.x+Math.cos(camA)*rad,hg,q.pos.z+Math.sin(camA)*rad);C.lookAt(q.pos.x,.6,q.pos.z);C.fov=34+10*(.5+.5*Math.sin(t*.6))+(1-ez)*14;C.near=.5;C.updateProjectionMatrix();if(gn)gn.gain.value=0}
+if(mode=='menu'){C.clearViewOffset();if(introOn){introT+=dt;const k=equipped;if(k!=introCar){introCar=k;show(k)}const q=pl(),t=introT,ez=1-Math.pow(1-Math.min(1,t/3.2),3);camA=.65+Math.sin(t*.18)*.65;const rad=(q.d.type==='bike'?5.8:9.5)+(1-ez)*5,hg=1.35+(1-ez)*1.4;
+C.position.set(q.pos.x+Math.cos(camA)*rad,hg,q.pos.z+Math.sin(camA)*rad);C.lookAt(q.pos.x,1.6,q.pos.z);C.fov=43+(1-ez)*8;C.near=.5;C.updateProjectionMatrix();if(gn)gn.gain.value=0}
 else{camA+=dt*.25;const bike=p.d.type==='bike',portrait=innerWidth<=950&&innerHeight>innerWidth,rect=$('menu').querySelector('.panel').getBoundingClientRect(),space=portrait?innerWidth:innerWidth-rect.right,r=Math.max(bike?4.6:8.5,(bike?3.7:7.2)*innerHeight/Math.max(1,space),portrait?(bike?3:4.6)*innerHeight/Math.max(1,rect.top):0);C.position.set(p.pos.x+Math.cos(camA)*r,bike?1.75:2.8,p.pos.z+Math.sin(camA)*r);C.lookAt(p.pos.x,bike?.87:.65,p.pos.z);C.fov=42;C.near=.5;{const x=portrait?0:-Math.max(0,rect.right/2);const y=portrait?Math.max(0,(innerHeight-rect.top)/2):0;C.setViewOffset(innerWidth,innerHeight,x,y,innerWidth,innerHeight)}C.updateProjectionMatrix();if(gn)gn.gain.value=0}}
 else{
 if(mode=='count'){count-=dt;const n=Math.ceil(count);if(n!=lastN){lastN=n;$('cd').textContent=n>0?n:'GO';$('cd').classList.remove('pop');void $('cd').offsetWidth;$('cd').classList.add('pop')}if(count<=0){mode='race';setTimeout(()=>$('cd').textContent='',900)}}
@@ -1640,7 +1640,7 @@ let ti=0;const tt=$('itip');
 function tip(){tt.classList.remove('in');void tt.offsetWidth;tt.innerHTML='<b>'+tips[ti][0]+'</b><span>'+tips[ti][1]+'</span>';tt.classList.add('in');ti=(ti+1)%tips.length}
 setTimeout(tip,2400);setInterval(()=>{if(introOn)tip()},2800);
 el.addEventListener('click',()=>endIntro())})();
-function endIntro(){if(!introOn||(!wifi&&introT<1.2))return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');preFight=equipped;if(fightWanted())toggleBattleMenu();else show(equipped);if(wifi)wifiMenu()}
+function endIntro(){if(!introOn||(!wifi&&introT<.25))return;introOn=false;try{audio()}catch(e){}const el=$('intro');el.classList.add('out');setTimeout(()=>el.classList.add('hide'),900);$('menu').classList.remove('hide');$('menu').classList.add('menuin');preFight=equipped;if(fightWanted())toggleBattleMenu();else show(equipped);if(wifi)wifiMenu()}
 
 let garageOpen=false,studioScene,preview,model=0,drafts={},tabIndex=0,angle=.91,elevation=.29,zoom=1,spin=false,drag=null,dirty=false;
 const gc=new THREE.PerspectiveCamera(36,1,.04,85);
