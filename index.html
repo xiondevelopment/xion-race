@@ -146,7 +146,73 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-height:520px) and (orientation:landscape){.panel{max-height:80dvh;padding:9px 13px}.sub,.keys{margin:3px 0}#pos{font-size:38px}#lap{top:54px;font-size:15px}#spd{font-size:45px}#map{width:72px}.touch-steer,.touch-pedals{bottom:7px}#touchControls button{width:56px;height:56px}}
 @media(hover:none){button:hover{background:initial}}
 
-</style><link rel="stylesheet" href="./xion-crew.css"></head><body>
+</style><link rel="stylesheet" href="./xion-crew.css"><style>#menu,#preferences{--gold:#ffb54c;--edge:#ffffff20;--soft:#b9c3d2;color:#fafbfd;font:500 14px/1.35 'Saira',system-ui,sans-serif}
+#menu .panel,#preferences{background:linear-gradient(150deg,#1b2330fa,#0e121bf7 72%);border:1px solid #ffffff30;border-radius:19px;padding:22px;box-shadow:0 18px 54px #0006;width:min(408px,46vw);left:3.5vw;bottom:50%;translate:0 50%;max-height:94dvh;scrollbar-width:thin;box-sizing:border-box}
+#menu button,#preferences button{display:flex;justify-content:center;align-items:center;gap:7px;font:600 14px/1.2 'Saira',system-ui,sans-serif;padding:0 8px;min-height:0;height:38px;border:1px solid var(--edge);background:#ffffff08;color:inherit;letter-spacing:0;margin:0;border-radius:9px}
+#menu button:hover,#preferences button:hover{background:#ffffff17;outline:none}
+#menu button:focus-visible,#preferences button:focus-visible{outline:2px solid var(--gold)}
+#menu header,#menu .line,#preferences .line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#menu h1{font:italic 900 26px/1 Arial,sans-serif;letter-spacing:-1.3px;white-space:nowrap}
+#menu h1 em{color:var(--gold)}
+#menu h1 i{display:inline-block;background:var(--gold);width:6px;height:19px;transform:skew(-19deg);box-shadow:-8px 0 #fff;margin:0 7px 0 11px}
+#menu #options{max-width:45%;background:transparent;border:0;padding:0;color:var(--soft);font-size:13px}
+#driverName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu svg{flex-shrink:0}
+#menu nav{display:grid;grid-template-columns:1fr 1.36fr 1fr;padding:4px;background:#070b1299;border-radius:11px;margin:17px 0;gap:3px}
+#menu nav button{background:transparent;border:0;color:var(--soft);padding:0 2px;white-space:nowrap}
+#menu nav button[aria-pressed=true]{background:#363c46;color:var(--gold);box-shadow:inset 0 0 0 1px #ffffff24}
+#menu .setup{display:grid;grid-template-columns:1fr 1.08fr;gap:10px;align-items:center}
+#menu label,#preferences label,#menu strong{display:block;font:700 11px/1.3 system-ui,sans-serif;text-transform:uppercase;color:var(--soft);letter-spacing:1.4px;min-width:0}
+#menu select,#preferences input{box-sizing:border-box;font:600 13px system-ui,sans-serif;color:#fff!important;background:#212935!important;border:1px solid var(--edge)!important;height:42px;margin:7px 0 0!important;padding:0 6px!important;cursor:pointer}
+#modeInfo{font-size:12px;line-height:1.45;color:var(--soft);grid-column:1/-1}
+#menu .setup:has(#format.hide){grid-template-columns:1fr 1fr}
+#menu #format.hide+#modeInfo{grid-column:2}
+#menu .vehicle{border-top:1px solid var(--edge);margin:19px 0 21px;padding-top:14px}
+#menu #openGarage{width:auto;color:var(--gold);border:0;background:transparent;text-transform:none;height:31px;padding:0 3px}
+#menu .picker{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:6px;text-align:center;margin:9px 0 16px}
+#menu #cname{color:#fff;font:700 26px/1.2 'Saira Condensed','Arial Narrow',sans-serif;letter-spacing:-.5px}
+#menu #chips{gap:2px;margin-top:7px;flex-wrap:nowrap}
+#menu .chip{height:27px;flex:1;max-width:29px;min-width:0;border:0;padding:0;font-size:12px;color:#bac5d6;border-radius:5px}
+#menu #bikePick{flex:1.8;max-width:50px}
+#menu .chip.on{background:var(--gold);color:#18130c;transform:none}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;color:var(--soft);font-size:12px}
+.metrics i,.metrics b{display:block;background:#ffffff20;height:4px;margin-top:6px;border-radius:3px;overflow:hidden}
+.metrics b{background:var(--gold);margin:0;transition:width .22s}
+#menu footer button{width:100%;height:51px;color:#1b140e;background:linear-gradient(110deg,#ffc664,#ff9b36);font-size:17px;box-shadow:none;gap:12px}
+#menu footer button:hover{filter:brightness(1.1)}
+#preferences{inset:auto;translate:none;position:fixed;inset:0;margin:auto;width:min(390px,93vw);font-size:15px}
+#preferences::backdrop{background:#040913a6;backdrop-filter:blur(6px)}
+#preferences #closePrefs{width:36px;font-size:23px}
+#preferences label,#preferences details,#preferences #installApp{margin-top:18px}
+#preferences input{font-size:16px;cursor:text}
+#preferences summary{cursor:pointer}#preferences p{color:var(--soft);font-size:14px}
+@media(max-width:900px),(max-height:575px){
+#menu .panel{padding:14px;left:2vw;width:min(395px,51vw)}
+#menu nav{margin:9px 0}
+#menu .vehicle{margin:12px 0;padding-top:7px}#menu .picker{margin:4px 0 11px}
+#menu #cname{font-size:22px}#menu footer button{height:44px}
+#menu nav button,#menu select{font-size:12px}
+#menu h1{font-size:22px}
+}
+@media(max-width:950px) and (orientation:portrait){
+body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:auto;left:3vw;right:3vw;bottom:max(9px,env(safe-area-inset-bottom));max-height:68dvh;translate:none}
+#menu .chip{height:32px}
+}
+@media(max-width:365px),(max-height:510px){
+#menu .panel{padding:10px}
+#menu nav svg,#menu #options svg:first-child{display:none}
+#menu select{font-size:11px;padding:0 1px!important}
+#menu .setup{gap:5px}
+#menu .picker{grid-template-columns:30px 1fr 30px;gap:4px}
+#menu .metrics{gap:6px;font-size:11px}
+}
+@media(max-height:510px) and (orientation:landscape){
+#menu .panel{width:max(304px,48vw)}
+#menu nav{margin:4px 0}#menu nav button,#menu #options,#menu select{height:31px}
+#menu .vehicle{margin:6px 0;padding-top:3px}#menu .picker{margin:0 0 6px}#menu #chips{margin-top:3px}
+#menu footer button{height:37px}#menu .metrics{display:none}
+}
+</style></head><body>
 <canvas id="g"></canvas><div id="vig" class="ov"></div>
 <canvas id="lines" class="ov"></canvas><div id="cinema" aria-hidden="true"><i></i></div>
 <style>
@@ -254,17 +320,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="teleport" class="hide"><div>Choose a point on the circuit<canvas id="destination" width="520" height="360"></canvas><button id="cancelJump">Cancel</button></div></div>
 </section>
 
-<div id="menu" class="ov hide"><div class="panel"><h1>Xion Race</h1><p class="sub">Three laps against three rivals as the sun goes down.</p>
-<button id="openWorld"><b>XION WORLD</b><span>Free roam →</span></button><input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off">
-<div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="keys">MAP<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label class="keys">RACE MODE<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option></select></label></div>
-<div class="keys" style="margin:8px 0;color:#e8e8ed">SELECT VEHICLE · 8 CARS + SUPERBIKE</div><div id="cname"></div><div id="cdesc"></div>
-<div class="bar">Top speed<i><b id="b0"></b></i></div><div class="bar">Acceleration<i><b id="b1"></b></i></div><div class="bar">Handling<i><b id="b2"></b></i></div>
-<div class="row"><button id="prev" aria-label="Previous car">&lsaquo;</button><div id="chips"></div><button id="next" aria-label="Next car">&rsaquo;</button></div>
-<button id="openGarage"><span>Garage</span><span>Customize →</span></button><button id="bikePick" type="button" style="width:100%;margin:0 0 12px;background:linear-gradient(110deg,#d71924,#8d1018);color:#fff;border:1px solid #ff6b72;font-weight:800;letter-spacing:1px">🏍 SELECT SUPERBIKE · DUCATI CORSE V4</button>
-<button id="installApp" class="install-btn">↓ Install / Download App</button><button id="go">Start race</button>
-<button id="wifiBtn" style="margin-top:10px;width:100%;font-weight:700;border-color:#ffb04a;color:#ffbf6a">Wi-Fi multiplayer</button>
-<p class="keys">Multiplayer: race up to 4 players on the same Wi&#8209;Fi. AI rivals fill empty spots.</p>
-<p class="keys">Drive: W A S D or arrow keys. Drift: hold Space while turning. Nitro: Shift or N. Camera: C. Sound: M. Pause: Esc or P. Respawn: R.</p><p class="by2">Xion Race &middot; by Xiondevelopment</p></div></div>
+<div id="menu" class="ov hide"><main class="panel">
+<header><h1><i></i>XION <em>RACE</em></h1><button id="options" aria-label="Player name, controls and app settings"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span id="driverName">Player</span><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h7m4 0h7M3 17h11m4 0h3M10 4v6M17 14v6"/></svg></button></header>
+<nav aria-label="Play mode"><button id="raceTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0M4 9q4-3 8 0t8 0M9 3v10m6-8v10"/></svg> Race</button><button id="worldTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> Free roam</button><button id="wifiTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1"/></svg> Wi-Fi</button></nav>
+<section class="setup"><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option></select></label><div id="modeInfo"></div></section>
+<section class="vehicle"><div class="line"><strong>Vehicle</strong><button id="openGarage"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 19h18M3 19V8l9-5 9 5v11M7 19v-9h10v9M7 13h10M7 16h10"/></svg> Garage</button></div>
+<div class="picker"><button id="prev" aria-label="Previous vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="cname" aria-live="polite"></div><div id="chips"></div></div><button id="next" aria-label="Next vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="metrics"><div>Top speed<i><b id="b0"></b></i></div><div>Acceleration<i><b id="b1"></b></i></div><div>Handling<i><b id="b2"></b></i></div></div>
+</section>
+<footer><button id="go">Start race <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="openWorld">Choose character <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="wifiBtn">Wi-Fi multiplayer <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></footer>
+</main></div>
+<dialog id="preferences"><div class="line"><strong>Player settings</strong><button id="closePrefs" aria-label="Close">×</button></div>
+<label>Driver name<input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off"></label>
+<details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p></details>
+<details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles</p></details>
+<button id="installApp" class="install-btn">↓ Install app</button></dialog>
 <div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
 <div id="touchControls" class="hide"><div class="touch-steer"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
 <button id="pb" class="hide">Pause</button>
@@ -308,7 +378,7 @@ const CARS=[
 {n:'Pulse E',col:0x00c2d1,L:3.9,w:1.9,hh:1.1,sp:2,max:72,acc:36,hand:1.2,roof:1.12,wing:0,desc:'Small electric hatch. Quickest launch and sharpest turning.'},
 {n:'Phantom LM',col:0x14161c,L:4.95,w:2.1,hh:1,sp:2,max:92,acc:21,hand:.88,roof:.9,wing:2,stripe:1,desc:'Low endurance racer. Fastest of all, slow to get going.'},
 {n:'Ducati Corse V4',col:0xd71924,L:2.82,w:.88,hh:1.68,sp:2,max:104,acc:39,hand:1.42,type:'bike',desc:'Red-and-white superbike inspired by the Ducati Panigale racing design.'}];
-const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert'].includes(params.get('map'))?params.get('map'):'sunset';const RACE_MODE=['sprint','grandprix','endurance'].includes(params.get('mode'))?params.get('mode'):'grandprix';const LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3,W=18;
+const params=new URLSearchParams(location.search);const MAP_ID=['sunset','alpine','coast','desert'].includes(params.get('map'))?params.get('map'):'sunset';let RACE_MODE=['sprint','grandprix','endurance'].includes(params.get('mode'))?params.get('mode'):'grandprix';let LAPS=RACE_MODE==='sprint'?1:RACE_MODE==='endurance'?6:3;const W=18;
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true});
 const mobileMode=matchMedia('(max-width:700px),(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,mobileMode?1.15:1.6));R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.04;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
@@ -1323,13 +1393,12 @@ let mode='menu',sel=0,camA=0,camH=0,count=3,lastN=0,finN=0,rt=0,near=false,muted
 const keys={},pl=()=>all[sel];
 function stat(k,v){const a=CARS.map(c=>c[k]),lo=Math.min(...a);return 25+(v-lo)/(Math.max(...a)-lo)*75+'%'}
 function show(i){sel=i;if(!introOn)all.forEach(c=>applyTune(c,c.i===i&&!net));document.body.classList.toggle('bike-preview',CARS[i].type==='bike');all.forEach(c=>c.m.g.visible=c.i==i);const c=all[i],d=c.d;placeAt(c,N-14,0);
-$('cname').textContent=d.n;$('cdesc').textContent=d.desc;$('b0').style.width=stat('max',d.max);$('b1').style.width=stat('acc',d.acc);$('b2').style.width=stat('hand',d.hand);
-document.querySelectorAll('.chip').forEach((e,j)=>e.classList.toggle('on',j==i))}
+$('cname').textContent=d.n;$('cname').title=d.desc;$('b0').style.width=stat('max',d.max);$('b1').style.width=stat('acc',d.acc);$('b2').style.width=stat('hand',d.hand);
+document.querySelectorAll('.chip').forEach((e,j)=>{e.classList.toggle('on',j==i);e.setAttribute('aria-pressed',j==i)})}
 function placeAt(c,idx,lat){c.roll=c.pit=c.st=0;c.m.head.visible=true;c.m.tail.emissiveIntensity=1;for(const w of c.m.wh){w.pv.rotation.y=0;w.sp.rotation.x=0}c.slip=0;c.dr=c.nit=false;c.idx=idx;c.lat=lat;c.pos.copy(P[idx]).addScaledVector(Nm[idx],lat);c.h=HD[idx];c.v=0;sync(c)}
 function sync(c){c.m.contact.position.copy(c.pos).setY(.066);c.m.contact.rotation.y=c.h;const g=c.m.g;g.position.copy(c.pos);g.rotation.set(c.pit,c.h,c.roll);if(c.m.glow){const inv=c.m.glow.quaternion.copy(g.quaternion).invert();c.m.glow.position.set(0,.074,0).applyQuaternion(inv);inv.multiply(new THREE.Quaternion().setFromAxisAngle(UP,c.h))}}
-CARS.forEach((d,i)=>{const b=document.createElement('button');b.className='chip';b.style.background='#'+d.col.toString(16).padStart(6,'0');b.setAttribute('aria-label',d.n);b.onclick=()=>show(i);$('chips').appendChild(b)});
+CARS.forEach((d,i)=>{const b=document.createElement('button');b.className='chip';b.title=d.n;b.textContent=i===8?'Bike':i+1;if(i===8)b.id='bikePick';b.setAttribute('aria-label',d.n);b.onclick=()=>show(i);$('chips').appendChild(b)});
 $('prev').onclick=()=>show((sel+CARS.length-1)%CARS.length);$('next').onclick=()=>show((sel+1)%CARS.length);
-$('bikePick').onclick=()=>{const bikeIndex=CARS.findIndex(c=>c.type==='bike');if(bikeIndex>=0)show(bikeIndex)};
 function applyTune(c,solo){
  const b=saved[c.i]||defaults(c.i),base=factory[c.i],k=solo?1:0;
  for(const [stat,key,factor] of [['max','speed',.024],['acc','power',.04],['hand','turn',.03]])c.d[stat]=base[stat]*(1+k*b[key]*factor);
@@ -1345,11 +1414,32 @@ cars.forEach(c=>{applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;
 cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
 $('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('touchControls').classList.toggle('hide',!matchMedia('(max-width:700px),(pointer:coarse)').matches)}
-$('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;function applyRaceSetup(){const u=new URL(location.href);u.searchParams.set('map',$('mapPick').value);u.searchParams.set('mode',$('modePick').value);location.href=u.toString()}$('mapPick').onchange=applyRaceSetup;$('modePick').onchange=applyRaceSetup;$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
-addEventListener('keydown',e=>{if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
+$('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;
+const menuModes=['race','world','wifi'];let selectedMode='race';
+function pickMode(m){
+ selectedMode=m;
+ menuModes.forEach((v,i)=>{$(v+'Tab').setAttribute('aria-pressed',v===m);$(['go','openWorld','wifiBtn'][i]).classList.toggle('hide',v!==m)});
+ $('format').classList.toggle('hide',m==='world');
+ $('modeInfo').classList.toggle('hide',m==='race');
+ $('modeInfo').textContent=m==='world'?'XION WORLD · Explore solo with four characters.':'2–4 players on the same Wi-Fi. AI fills empty slots.';
+}
+menuModes.forEach(v=>$(v+'Tab').onclick=()=>pickMode(v));pickMode('race');
+$('options').onclick=()=>$('preferences').showModal();
+$('closePrefs').onclick=()=>$('preferences').close();
+$('modePick').onchange=()=>{
+ RACE_MODE=$('modePick').value;LAPS={sprint:1,grandprix:3,endurance:6}[RACE_MODE];
+ const u=new URL(location.href);u.searchParams.set('mode',RACE_MODE);history.replaceState(null,'',u)
+};
+$('mapPick').onchange=()=>{
+ const u=new URL(location.href);u.searchParams.set('map',$('mapPick').value);u.searchParams.set('mode',RACE_MODE);
+ try{sessionStorage.setItem('xionReturn',JSON.stringify([u.href,selectedMode,sel]))}catch{}
+ location.href=u.href
+};
+$('go').onclick=()=>startRace();$('again').onclick=()=>{$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
+addEventListener('keydown',e=>{if($('preferences').open)return;if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
 if(paused)return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
-if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')startRace()}
+if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')$({race:'go',world:'openWorld',wifi:'wifiBtn'}[selectedMode]).click()}
 if(e.code=='Space')e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
 let SF,sndNoise,last={n:0,g:0,v:0,fin:0,hit:0};
@@ -1399,8 +1489,8 @@ function speedLines(k){const w=sl2.width=innerWidth,h=sl2.height=innerHeight;if(
 // username and pause
 let paused=false,user='';
 try{user=localStorage.getItem('xionName')||''}catch(e){}
-$('uname').value=user;
-$('uname').oninput=()=>{user=$('uname').value.trim();try{localStorage.setItem('xionName',user)}catch(e){}};
+$('uname').value=user;$('driverName').textContent=user||'Player';
+$('uname').oninput=()=>{user=$('uname').value.trim();$('driverName').textContent=user||'Player';try{localStorage.setItem('xionName',user)}catch(e){}};
 const who=()=>user||'Player';
 function setPause(on){if(on&&mode!='race'&&mode!='count')return;paused=on;for(const k in keys)keys[k]=0;$('pause').classList.toggle('hide',!on);$('pn').textContent=net?'The race keeps running for everyone.':who()+', take a break.';$('pause').querySelector('h1').textContent=net?'Menu':'Paused';$('rst').classList.toggle('hide',!!net);$('quit').textContent=net?'Leave room':'Main menu';if(AC&&!net)on?AC.suspend():AC.resume();if(on)$('res').focus();else document.activeElement.blur()}
 function toMenu(){setPause(false);mode='menu';$('touchControls').classList.add('hide');$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)}
@@ -1444,7 +1534,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){R.render(S,C);return}
 if(mode=='menu'){C.clearViewOffset();if(introOn){introT+=dt;const k=Math.floor(introT/2.8)%CARS.length;if(k!=introCar){introCar=k;show(k)}const q=pl(),t=introT,ez=1-Math.pow(1-Math.min(1,t/3.2),3);camA=t*.45+.6;const rad=(q.d.type==='bike'?4.5:6.5)+2.5*Math.sin(t*.8)+(1-ez)*16,hg=.9+1.2*(.5+.5*Math.sin(t*.9+1))+(1-ez)*3;
 C.position.set(q.pos.x+Math.cos(camA)*rad,hg,q.pos.z+Math.sin(camA)*rad);C.lookAt(q.pos.x,.6,q.pos.z);C.fov=34+10*(.5+.5*Math.sin(t*.6))+(1-ez)*14;C.near=.5;C.updateProjectionMatrix();if(gn)gn.gain.value=0}
-else{camA+=dt*.25;const bike=p.d.type==='bike',portrait=innerWidth<=700&&innerHeight>innerWidth,r=bike?(portrait?6:4.6):8.5;C.position.set(p.pos.x+Math.cos(camA)*r,bike?1.75:2.8,p.pos.z+Math.sin(camA)*r);C.lookAt(p.pos.x,bike?.87:.65,p.pos.z);C.fov=42;C.near=.5;if(bike){const rect=$('menu').querySelector('.panel').getBoundingClientRect();const x=portrait?0:-Math.max(0,rect.right/2);const y=portrait?Math.max(0,(innerHeight-rect.top)/2):0;C.setViewOffset(innerWidth,innerHeight,x,y,innerWidth,innerHeight)}C.updateProjectionMatrix();if(gn)gn.gain.value=0}}
+else{camA+=dt*.25;const bike=p.d.type==='bike',portrait=innerWidth<=950&&innerHeight>innerWidth,rect=$('menu').querySelector('.panel').getBoundingClientRect(),space=portrait?innerWidth:innerWidth-rect.right,r=Math.max(bike?4.6:8.5,(bike?3.7:7.2)*innerHeight/Math.max(1,space),portrait?(bike?3:4.6)*innerHeight/Math.max(1,rect.top):0);C.position.set(p.pos.x+Math.cos(camA)*r,bike?1.75:2.8,p.pos.z+Math.sin(camA)*r);C.lookAt(p.pos.x,bike?.87:.65,p.pos.z);C.fov=42;C.near=.5;{const x=portrait?0:-Math.max(0,rect.right/2);const y=portrait?Math.max(0,(innerHeight-rect.top)/2):0;C.setViewOffset(innerWidth,innerHeight,x,y,innerWidth,innerHeight)}C.updateProjectionMatrix();if(gn)gn.gain.value=0}}
 else{
 if(mode=='count'){count-=dt;const n=Math.ceil(count);if(n!=lastN){lastN=n;$('cd').textContent=n>0?n:'GO';$('cd').classList.remove('pop');void $('cd').offsetWidth;$('cd').classList.add('pop')}if(count<=0){mode='race';setTimeout(()=>$('cd').textContent='',900)}}
 else rt+=dt;
@@ -1722,7 +1812,7 @@ if(wifi){
 let introOn=true,introT=0,introCar=-1;
 (function(){const el=$('intro'),box=el.querySelector('.streaks');
 for(let i=0;i<16;i++){const s=document.createElement('i');s.style.top=(10+Math.random()*80)+'%';s.style.width=(120+Math.random()*260)+'px';s.style.animationDuration=(.7+Math.random()*1.1)+'s';s.style.animationDelay=(-Math.random()*2)+'s';s.style.opacity=.25+Math.random()*.5;box.appendChild(s)}
-const tips=[['8 cars + superbike','Choose a supercar or a red-and-white racing motorcycle.'],['Drift for nitro','Hold Space through corners to charge, then hit Shift to blast off.'],['3 laps · 3 rivals','Beat the AI grid as the sun goes down.'],['Race your friends','Up to 4 players over the same Wi‑Fi. No servers needed.']];
+const tips=[['8 cars + superbike','Choose a supercar or a red-and-white racing motorcycle.'],['Drift for nitro','Hold Space through corners to charge, then hit Shift to blast off.'],[LAPS+' '+(LAPS===1?'lap':'laps')+' · 3 rivals','Beat the AI grid as the sun goes down.'],['Race your friends','Up to 4 players over the same Wi‑Fi. No servers needed.']];
 let ti=0;const tt=$('itip');
 function tip(){tt.classList.remove('in');void tt.offsetWidth;tt.innerHTML='<b>'+tips[ti][0]+'</b><span>'+tips[ti][1]+'</span>';tt.classList.add('in');ti=(ti+1)%tips.length}
 setTimeout(tip,2400);setInterval(()=>{if(introOn)tip()},2800);
@@ -1827,7 +1917,7 @@ function exitGarage(apply){
  if(apply){
   for(const [key,b] of Object.entries(drafts)){
    const i=+key,c=all[i];saved[i]={...b};const next=assemble(i,b);next.contact=c.m.contact;releaseModel(c.m);c.m=next;S.add(next.g);
-   c.d.col=parseInt(b.paint.slice(1),16);document.querySelectorAll('.chip')[i].style.background=b.paint
+   c.d.col=parseInt(b.paint.slice(1),16);
   }
   equipped=model;sel=model;
   try{localStorage.setItem(storageKey,JSON.stringify({index:model,builds:saved}));toast('Garage saved · '+factory[model].n+' equipped')}catch{toast('Equipped for this session. Browser storage unavailable.')}
@@ -2134,7 +2224,15 @@ function roamTick(dt){
  R.render(S,C)
 }
 
-show(0);frame();
+show(0);
+if(!wifi){
+ let back;
+ try{back=JSON.parse(sessionStorage.getItem('xionReturn'));sessionStorage.removeItem('xionReturn')}catch{}
+ if(back&&back[0]===location.href&&menuModes.includes(back[1])&&Number.isInteger(back[2])&&CARS[back[2]]){
+ introT=4;endIntro();$('intro').classList.add('hide');pickMode(back[1]);show(back[2])
+ }
+}
+frame();
 
 const touchKeys=new Map();
 document.querySelectorAll('#touchControls [data-key]').forEach(btn=>{const key=btn.dataset.key;
