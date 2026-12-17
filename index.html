@@ -543,7 +543,7 @@ function makeBike(d){
  const rings=[],indices=[],segments=48,steps=34;
  for(let j=0;j<=steps;j++){
   const t=j/steps,z=-.72+t*1.55;
-  const w=.22+.18*Math.sin(Math.PI*t)**.7+.055*Math.exp(-((t-.78)/.2)**2);
+  const w=.22+.18*Math.sin(Math.PI*t)**.7+.055*Math.exp(-(((t-.78)/.2)**2));
   const h=.16+.18*Math.sin(Math.PI*t)**.8;
   const cy=.88+.08*Math.sin(Math.PI*t);
   for(let k=0;k<=segments;k++){const a=k/segments*Math.PI*2;rings.push(Math.cos(a)*w,cy+Math.sin(a)*h,z)}
