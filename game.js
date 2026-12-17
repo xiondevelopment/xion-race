@@ -1042,7 +1042,7 @@ if(grid){const me=grid.find(g=>g.owner==net.id);if(me)sel=me.car;cars=grid.map(g
 else{const rivals=fightWanted()?makeFighters():all.filter(c=>c.i!=sel).sort(()=>Math.random()-.5).slice(0,3);cars=[pl(),...rivals];cars.forEach(c=>{c.owner=-1;c.remote=false;c.ai=c!==pl();c.pname=null;c.net=null})}
 all.forEach(c=>c.m.g.visible=cars.includes(c));marks.count=0;mi=0;fx.forEach(q=>{q.t=0;q.s.visible=false});
 cars.forEach(c=>{if(c.i<all.length)applyTune(c,!grid&&c===pl());c.n=.25;c.lap=-1;c.prog=0;c.fin=0;c.fsent=0;c.ftime=0;c.u=null;c.skill=.93+Math.random()*.06;c.lane=(Math.random()-.5)*8;c.roll=c.pit=0;c.st=0});
-cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;
+cars.forEach((c,k)=>placeAt(c,N-Math.round((10+slots[k]*9)/SP),(slots[k]%2?-4.2:4.2)));camH=pl().h;if(storyActive)storySetup();
 $('board').textContent='';$('again').textContent=net?'Back to lobby':'Race again';$('pb').textContent=net?'Menu':'Pause';
 $('menu').classList.add('hide');$('mp').classList.add('hide');$('end').classList.add('hide');$('hud').classList.remove('hide');$('touchControls').classList.toggle('hide',!matchMedia('(max-width:700px),(pointer:coarse)').matches)}
 $('mapPick').value=MAP_ID;$('modePick').value=RACE_MODE;
@@ -1141,7 +1141,7 @@ function endBattle(winner,reason){
  $('et').textContent=reason+' · '+fmt(rt);
  $('board').textContent='Your eliminations · '+pl().kills+' / 3';
  $('again').textContent='Back to menu';$('end').classList.remove('hide');
- if(gn)gn.gain.value=0
+ if(storyActive)storyResult(winner===pl());if(gn)gn.gain.value=0
 }
 function launchPlasma(v,source=pl()){
  const a=source.mount.localToWorld(new THREE.Vector3(0,0,.72)),b=v.pos.clone();b.y+=1;
@@ -1251,26 +1251,45 @@ $('mapPick').onchange=()=>{
 };
 $('go').onclick=()=>startRace();$('again').onclick=()=>{clearBattle();$('touchControls').classList.add('hide');if(net?.lan){if(net.host)wake(net,'lobby');return}if(net){goLobby();return}mode='menu';$('hud').classList.add('hide');$('end').classList.add('hide');$('menu').classList.remove('hide');show(sel)};
 
- // Story campaign: chapter one uses the existing race engine.
- let storyActive=false,storyPrevious=null,storyWon=false;
- let storyProgress=0;try{storyProgress=localStorage.getItem('xion.story.chapter1')==='won'?1:0}catch{}
- const storyChapters=['Midnight Rivals','The Secret Cargo','The Awakening','No Way Out','Operation Ghost','Breaking Point','The Last Driver','The Betrayal','City of Chaos','XION Unleashed'];
- const storyButton=document.createElement('button');storyButton.textContent='STORY MODE';storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';
- $('go').parentElement.appendChild(storyButton);
- const storyDialog=document.createElement('dialog');storyDialog.style.cssText='width:min(560px,90vw);max-height:85vh;overflow:auto;background:#11141c;color:#fff;border:1px solid #a63b46;border-radius:16px;padding:24px;box-shadow:0 0 70px #000';document.body.appendChild(storyDialog);
- function storyMenu(){
- storyDialog.innerHTML='<div style="color:#ff7272;letter-spacing:3px">XION RACE / CAMPAIGN</div><h1>THE AWAKENING</h1><p>Four friends. One city. Unlimited power.</p><p>Antagonist: BALDMAN — The Shadow King</p><div id="storyList"></div><p id="storyBrief" style="line-height:1.6">Faiz: Tonight we make our name. Candy: Win this race. The city is watching.</p><button id="storyLaunch" style="padding:12px;margin-right:10px">Start Chapter 1</button><button id="storyClose" style="padding:12px">Back</button>';
- storyChapters.forEach((name,i)=>{const el=document.createElement('div');el.style.cssText='padding:8px;border-bottom:1px solid #ffffff22;opacity:'+(i?'.5':'1');el.textContent=String(i+1).padStart(2,'0')+' / '+name+' — '+(i?'Coming soon':storyProgress?'Completed / Replay':'Available');storyDialog.querySelector('#storyList').appendChild(el)});
- storyDialog.querySelector('#storyClose').onclick=()=>storyDialog.close();
- storyDialog.querySelector('#storyLaunch').onclick=()=>{storyDialog.close();storyPrevious={mode:RACE_MODE,laps:LAPS};pickMode('race');$('modePick').value='sprint';$('modePick').onchange();storyActive=true;storyWon=false;startRace();toast('CHAPTER 01 — MIDNIGHT RIVALS · Finish first');};
- storyDialog.showModal();
- }
- storyButton.onclick=storyMenu;
- const storyAgain=$('again').onclick;
- $('again').onclick=()=>{const was=storyActive;storyActive=false;if(was&&storyPrevious){$('modePick').value=storyPrevious.mode;$('modePick').onchange();LAPS=storyPrevious.laps;storyPrevious=null}storyAgain();if(was)storyMenu()};
+ // Story campaign: sequential missions, route travel and combat.
+let storyActive=false,storyPrevious=null,storyWon=false,storyIndex=0,storyDifficulty='normal',storyScore=0,storyEnergy=0,storyBoost=0,storyLoading=false;
+let storyProgress=0;try{storyProgress=Math.min(10,Math.max(0,Number(localStorage.getItem('xion.story.progress'))|| (localStorage.getItem('xion.story.chapter1')==='won'?1:0)))}catch{}
+const storyChapters=[
+['Midnight Rivals','sunset','sprint','Faiz','Tonight we make our name. Win the race.'],
+['The Secret Cargo','desert','fight','Candy','Baldman has sent armed riders. Intercept them.'],
+['The Awakening','alpine','sprint','Faiz','The Core is awake. Charge your energy through stunts.'],
+['No Way Out','coast','fight','Faiz','Escape the Black Empire pursuit.'],
+['Operation Ghost','sunset','fight','Candy','Break through the enemy convoy.'],
+['Breaking Point','desert','fight','Sujal','Take down the Black Empire riders.'],
+['The Last Driver','alpine','grandprix','Prasad','Win the mountain endurance challenge.'],
+['The Betrayal','coast','fight','Faiz','Our location is compromised. Fight back.'],
+['City of Chaos','sunset','grandprix','XION','The city is under siege. Lead the crew to victory.'],
+['XION Unleashed','desert','fight','Baldman','You were given power, Faiz. I was born to control it.']
+];
+const storyButton=document.createElement('button');storyButton.textContent='STORY MODE';storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';$('go').parentElement.appendChild(storyButton);
+const storyDialog=document.createElement('dialog');storyDialog.style.cssText='width:min(620px,90vw);max-height:85vh;overflow:auto;background:#11141c;color:#fff;border:1px solid #a63b46;border-radius:16px;padding:24px;box-shadow:0 0 70px #000';document.body.appendChild(storyDialog);
+const storyHUD=document.createElement('div');storyHUD.style.cssText='display:none;position:fixed;top:22%;left:12px;z-index:20;background:#101421df;color:white;padding:10px;border:1px solid #5cdcff;border-radius:8px;width:150px;font:12px sans-serif';storyHUD.innerHTML='<b id="storyObjective"></b><p id="storyPoints"></p><progress id="storyMeter" max="100" value="0" style="width:100%"></progress><button id="storyPower" style="width:100%;padding:7px;margin-top:5px">X · Core boost</button>';document.body.appendChild(storyHUD);
+function storyPower(){if(!storyActive||storyEnergy<100||mode!=='race'||pl().fin)return;storyEnergy=0;storyBoost=5;pl().n=1;if(battle)pl().shield=5;toast('XION CORE · Energy surge')}
+storyHUD.querySelector('#storyPower').onclick=storyPower;
+function storyTick(dt){if(!storyActive||mode!=='race'||pl().fin)return;const p=pl();if(p.dr||p.nit){storyScore+=dt*(p.dr?120:45);storyEnergy=Math.min(100,storyEnergy+dt*(p.dr?18:9))}if(storyBoost>0){storyBoost-=dt;p.n=1;p.v=Math.min(p.d.max+20,p.v+dt*15);if(battle)p.shield=Math.max(p.shield,.2)}storyHUD.querySelector('#storyPoints').textContent='STUNT '+Math.floor(storyScore)+' · '+Math.floor(storyEnergy)+'%';storyHUD.querySelector('#storyMeter').value=storyEnergy;storyHUD.querySelector('#storyPower').disabled=storyEnergy<100}
+function storyResult(won){storyWon=won;if(won){storyProgress=Math.max(storyProgress,storyIndex+1);try{localStorage.setItem('xion.story.progress',String(storyProgress))}catch{}}storyHUD.style.display='none';$('eh').textContent=won?'MISSION COMPLETE':'MISSION FAILED';$('et').textContent=storyChapters[storyIndex][0]+' · '+(won?'Chapter cleared':'Try again')+' · Stunt '+Math.floor(storyScore);$('again').textContent='Back to story'}
+function storyMenu(){
+ storyDialog.innerHTML='<div style="color:#ff7272;letter-spacing:3px">XION RACE / CAMPAIGN</div><h1>THE AWAKENING</h1><p>BALDMAN — The Shadow King</p><label>Difficulty <select id="storyDifficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label><div id="storyList" style="display:grid;gap:5px;margin:15px 0"></div><button id="storyClose">Back</button>';
+ const diff=storyDialog.querySelector('#storyDifficulty');diff.value=storyDifficulty;diff.onchange=()=>storyDifficulty=diff.value;
+ storyChapters.forEach((ch,i)=>{const el=document.createElement('button');el.style.cssText='padding:10px;text-align:left;color:white;background:#252b38;border:1px solid #444;border-radius:6px';el.disabled=i>storyProgress;el.textContent=String(i+1).padStart(2,'0')+' / '+ch[0]+' · '+ch[1]+' · '+(i<storyProgress?'Replay':i===storyProgress?'Play':'Locked');el.onclick=()=>storyTravel(i);storyDialog.querySelector('#storyList').appendChild(el)});
+ storyDialog.querySelector('#storyClose').onclick=()=>storyDialog.close();if(!storyDialog.open)storyDialog.showModal();
+}
+function storyTravel(i){if(storyLoading)return;storyIndex=i;const ch=storyChapters[i];if(ch[1]!==MAP_ID){try{sessionStorage.setItem('xion.story.travel',JSON.stringify([i,storyDifficulty]))}catch{toast('Route switching requires session storage');return}const u=new URL(location.href);u.searchParams.set('map',ch[1]);location.href=u.href;return}storyIntro(i)}
+function storyIntro(i){storyLoading=true;storyIndex=i;const ch=storyChapters[i];storyDialog.innerHTML='<div style="text-align:center;min-height:260px;padding:30px 5px;background:linear-gradient(145deg,#101421,'+(['#5e2631','#513d24','#24485e','#18515a'][i%4])+')"><p>CHAPTER '+String(i+1).padStart(2,'0')+'</p><h1>'+ch[0]+'</h1><p>'+ch[3]+' — '+ch[4]+'</p><p>LOADING / '+ch[1].toUpperCase()+'</p><progress max="100" value="0" style="width:90%"></progress></div>';if(!storyDialog.open)storyDialog.showModal();const panel=storyDialog.firstElementChild;panel.animate?.([{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'scale(1)'}],{duration:900,fill:'both'});const t=performance.now();function load(){const n=Math.min(100,(performance.now()-t)/32);panel.querySelector('progress').value=n;if(n<100){requestAnimationFrame(load);return}storyLoading=false;storyDialog.close();storyPrevious={mode:RACE_MODE,laps:LAPS};pickMode('race');$('modePick').value=ch[2];$('modePick').onchange();storyActive=true;storyWon=false;startRace();}requestAnimationFrame(load)}
+storyDialog.addEventListener('cancel',e=>{if(storyLoading)e.preventDefault()});
+storyButton.onclick=storyMenu;
+function storySetup(){storyScore=storyEnergy=storyBoost=0;storyHUD.style.display='block';storyHUD.querySelector('#storyObjective').textContent=storyChapters[storyIndex][0];const f={easy:.78,normal:.95,hard:1.08}[storyDifficulty]||.95;cars.forEach(c=>{if(c!==pl())c.skill=f});if(battle&&storyIndex===9){const boss=cars[1];if(boss){boss.tag='Baldman';boss.hp=100;boss.plasma=2;boss.skill=f+.08}}}
+function storyExit(){storyActive=false;storyHUD.style.display='none';if(storyPrevious){$('modePick').value=storyPrevious.mode;$('modePick').onchange();LAPS=storyPrevious.laps;storyPrevious=null}}
+const storyAgain=$('again').onclick;$('again').onclick=()=>{const was=storyActive;storyAgain();if(was){storyExit();storyMenu()}};
+const storyQuit=$('quit').onclick;$('quit').onclick=()=>{const was=storyActive;storyQuit();if(was){storyExit();storyMenu()}};
 addEventListener('keydown',e=>{if(storyDialog.open||$('preferences').open)return;if(roam||choosing){walkKey(e);return}if(garageOpen){if(e.code==='Escape')exitGarage(false);return}if(introOn){if(!e.repeat)endIntro();e.preventDefault();return}if(e.target.matches&&e.target.matches('input,textarea,select'))return;if(mode==='menu'&&e.target.matches?.('button,summary,a')&&e.code==='Enter')return;if(e.code==='Enter'&&e.target===$('openGarage'))return;
 if((e.code=='Escape'||e.code=='KeyP')&&!e.repeat){setPause(!paused);return}
-if(paused||battle?.done)return;if(battle?.cut&&['KeyR','KeyC'].includes(e.code))return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
+if(paused||battle?.done)return;if(storyActive&&e.code==='KeyX'&&!e.repeat){storyPower();return}if(battle?.cut&&['KeyR','KeyC'].includes(e.code))return;keys[e.code]=1;if(e.code=='KeyM')$('snb').click();if(e.code=='KeyC'&&!e.repeat)nextView();if(e.code=='KeyR'&&mode=='race')placeAt(pl(),pl().idx,0);
 if(mode=='menu'&&!net&&MP.classList.contains('hide')){if(e.code=='ArrowLeft')show((sel+CARS.length-1)%CARS.length);if(e.code=='ArrowRight')show((sel+1)%CARS.length);if(e.code=='Enter')$({race:'go',world:'openWorld',wifi:'wifiBtn'}[selectedMode]).click()}
 if(e.code=='Space')e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=0);
@@ -1398,6 +1417,7 @@ else rt+=dt;
 const tg=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0);
 p.st+=(tg-p.st)*Math.min(1,dt*8);
 const pu=p.ai?ai(p):{thr:keys.ArrowUp||keys.KeyW?1:0,brk:keys.ArrowDown||keys.KeyS?1:0,steer:p.st,hb:keys.Space?1:0,nit:keys.ShiftLeft||keys.ShiftRight||keys.KeyN};
+if(storyActive)storyTick(dt);
 if(mode==='race'&&battle){
  const winner=ranking().find(c=>c.lap>=LAPS);
  if(winner){endBattle(winner,winner.tag+' finished first');return}
@@ -1554,7 +1574,7 @@ function goLobby(){setPause(false);$('touchControls').classList.add('hide');mode
 function finishCar(c,pos,time){c.fin=pos;c.ftime=time;
  if(c===pl()){c.ai=true;$('end').classList.remove('hide');$('eh').textContent=(pos==1?'You win, ':'P'+pos+', ')+who();$('end').querySelector('h1').style.fontSize='40px';
   $('et').textContent=`Finished in ${fmt(time)}. `+(net?'Waiting for the others to finish.':'Choose another car or race again.')}
- if(c===pl()&&storyActive){storyWon=pos===1;if(storyWon){storyProgress=1;try{localStorage.setItem('xion.story.chapter1','won')}catch{}}$('eh').textContent=storyWon?'MISSION COMPLETE':'MISSION FAILED';$('et').textContent=storyWon?'Midnight Rivals complete. Baldman is watching.':'Finish first to complete Midnight Rivals.';$('again').textContent='Back to story'}
+ if(c===pl()&&storyActive)storyResult(pos===1);
  if(net)updBoard()}
 function updBoard(){const b=$('board');b.textContent='';cars.filter(c=>c.fin).sort((x,y)=>x.fin-y.fin).forEach(c=>{const d=document.createElement('div');d.textContent=`${c.fin}. ${c.pname||c.d.n+' (AI)'} · ${fmt(c.ftime)}`;b.appendChild(d)})}
 function lapDone(c){if(net?.lan){c.fsent=1;c.ai=true;net.finished.push([c.i,rt]);return}if(!net){finishCar(c,++finN,rt);return}
@@ -2100,6 +2120,7 @@ if(!wifi){
  introT=4;endIntro();$('intro').classList.add('hide');pickMode(back[1]);show(back[2])
  }
 }
+if(!wifi){try{const pending=JSON.parse(sessionStorage.getItem('xion.story.travel'));sessionStorage.removeItem('xion.story.travel');if(pending&&Number.isInteger(pending[0])&&pending[0]>=0&&pending[0]<10&&pending[0]<=storyProgress&&storyChapters[pending[0]][1]===MAP_ID){introT=4;endIntro();$('intro').classList.add('hide');storyDifficulty=pending[1];storyIntro(pending[0])}}catch{}}
 frame();
 
 const touchKeys=new Map();
