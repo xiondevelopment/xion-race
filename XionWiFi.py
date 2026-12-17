@@ -5,6 +5,7 @@ The embedded game, Three.js and QR generator are served as static browser assets
 import base64, gzip, ipaddress, json, math, secrets, socket, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+from pathlib import Path
 
 ASSETS = {} # bundled below
 PIN = str(secrets.randbelow(900000)+100000)
@@ -112,7 +113,8 @@ class Handler(BaseHTTPRequestHandler):
         if not asset:
             cfg={'links':links if self.server.local else [],'host':self.server.local}
             data=data.replace(b'/*LAN_SETUP*/null',json.dumps(cfg).encode())
-        self.send_data(data,'text/javascript' if asset else 'text/html; charset=utf-8')
+        mime = {'game.js':'text/javascript','three.js':'text/javascript','qr.js':'text/javascript','xion-crew.css':'text/css','icon.svg':'image/svg+xml','manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript'}
+        self.send_data(data,mime.get(asset,'text/html; charset=utf-8'))
     def do_POST(self):
         if not self.valid() or self.path!=ROOT+'play' or self.headers.get('Origin')!='http://'+self.server.endpoint: return self.send_error(403)
         try:
@@ -125,6 +127,18 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global links
+    root = Path(__file__).resolve().parent
+    if (root/'index.html').is_file() and (root/'game.js').is_file():
+        html = (root/'index.html').read_bytes()
+        html = html.replace(b'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', b'./three.js')
+        html = html.replace(b'<script src="./game.js">', b'<script src="./qr.js"></script><script src="./game.js">')
+        ASSETS[''] = html
+        for name in ('game.js','xion-crew.css','icon.svg','manifest.webmanifest','sw.js'):
+            file = root/name
+            if file.is_file(): ASSETS[name] = file.read_bytes()
+        print('Using current repository game files.', flush=True)
+    else:
+        print('Using bundled legacy game. Download the full repository for current features.', flush=True)
     private=[ipaddress.ip_network(x) for x in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
     addresses=list(dict.fromkeys(ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if any(ipaddress.ip_address(ip) in n for n in private)))
     if not addresses:
