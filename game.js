@@ -23,7 +23,7 @@ if(mobileMode)$('phoneLayout').media='all';
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'});
 function renderCap(){
  if(!mobileMode)return clamp(devicePixelRatio,1,2);
- const budget=navigator.deviceMemory<=3 ? 810000 : 1250000;
+ const budget=navigator.deviceMemory<=3 ? 1000000 : 1800000;
  return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
 }
 let renderScale=renderCap(),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
