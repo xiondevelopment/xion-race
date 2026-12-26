@@ -2434,7 +2434,7 @@ function applyRaceCrew(c,id){
  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#141820';x.fillRect(0,0,256,96);x.fillStyle='#ffffff';x.font='bold 45px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(info[0].toUpperCase(),128,48);const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
  const mark=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true}));mark.scale.set(.34,.125,1);mark.position.set(bike?0:.3,bike?1.59:1.09,bike?.2:-.48);m.driver.add(mark);m.crewMark=mark;
 }
-const raceCrewBar=document.createElement('div');raceCrewBar.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin:8px 0';$('chips').after(raceCrewBar);
+const raceCrewBar=document.createElement('div');raceCrewBar.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin:8px 0';const riderDetails=document.createElement('details');riderDetails.id='riderOptions';const riderSummary=document.createElement('summary');riderSummary.textContent='Rider & outfit';riderDetails.append(riderSummary,raceCrewBar);$('menu').querySelector('.vehicle').appendChild(riderDetails);
 const raceCrewButtons=crew.map((info,id)=>{const b=document.createElement('button');b.textContent=info[0];b.style.cssText='flex:1;padding:7px 4px;background:#17202c;color:white;border:1px solid #657489;border-radius:5px;font-weight:700';b.onclick=()=>{raceCrew=id;try{localStorage.setItem('xion.raceCrew',id)}catch{}refreshRaceCrew();applyRaceCrew(pl(),id)};raceCrewBar.appendChild(b);return b});
 function refreshRaceCrew(){raceCrewButtons.forEach((b,i)=>{b.style.borderColor=i===raceCrew?'#ff943c':'#657489';b.setAttribute('aria-pressed',i===raceCrew)})}
 refreshRaceCrew();
