@@ -21,13 +21,15 @@ const mobileMode=navigator.userAgentData?.mobile===true||
  (/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
 if(mobileMode)$('phoneLayout').media='all';
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'});
+let mobileQuality='normal';
+try{const savedQuality=localStorage.getItem('xion.mobileQuality');if(['ultra','normal','low'].includes(savedQuality))mobileQuality=savedQuality}catch{}
 function renderCap(){
  if(!mobileMode)return clamp(devicePixelRatio,1,2);
- const budget=navigator.deviceMemory<=3 ? 1000000 : 1800000;
- return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
+ const budget=mobileQuality==='ultra'?3000000:mobileQuality==='low'?650000:(navigator.deviceMemory<=3?1000000:1800000);
+ return Math.min(devicePixelRatio,mobileQuality==='ultra'?2.5:mobileQuality==='low'?1:2,Math.sqrt(budget/(innerWidth*innerHeight)))
 }
 let renderScale=renderCap(),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.03;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
+R.shadowMap.enabled=!mobileMode||mobileQuality==='ultra';R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.03;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
 const S=new THREE.Scene();const MAP_THEME={sunset:{fog:0xe6b396,ground:0xc5c5b0},alpine:{fog:0x9db9c7,ground:0x9ca99f},coast:{fog:0xb8dce5,ground:0xb2b39e},desert:{fog:0xd7a078,ground:0xb5a080},metro:{fog:0x43516d,ground:0x626879},fortress:{fog:0x997b75,ground:0x81736b}}[MAP_ID];S.fog=new THREE.FogExp2(MAP_THEME.fog,MAP_ID==='alpine'?.00105:.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 // Build one panoramic sky for the camera and the filtered reflections on paint and glass.
@@ -1650,6 +1652,14 @@ function pickMode(m){
  $('modeInfo').textContent=m==='world'?'XION WORLD · Explore solo with four characters.':'2–4 players on the same Wi-Fi. AI fills empty slots.';
 }
 menuModes.forEach(v=>$(v+'Tab').onclick=()=>pickMode(v));pickMode('race');
+if(mobileMode){
+ const label=document.createElement('label');label.textContent='Mobile graphics';
+ const select=document.createElement('select');select.setAttribute('aria-label','Mobile graphics quality');
+ select.style.cssText='width:100%;padding:10px;background:#17202c;color:white;border:1px solid #657489;border-radius:6px';
+ for(const quality of ['ultra','normal','low']){const option=document.createElement('option');option.value=quality;option.textContent=quality[0].toUpperCase()+quality.slice(1);select.appendChild(option)}
+ select.value=mobileQuality;label.appendChild(select);$('uname').parentElement.after(label);
+ select.onchange=()=>{mobileQuality=select.value;try{localStorage.setItem('xion.mobileQuality',mobileQuality)}catch{}R.shadowMap.enabled=mobileQuality==='ultra';renderScale=renderCap();perfFrames=0;perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)};
+}
 $('options').onclick=()=>$('preferences').showModal();
 $('closePrefs').onclick=()=>$('preferences').close();
 $('modePick').onchange=()=>{
