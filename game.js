@@ -20,10 +20,11 @@ const mobileMode=navigator.userAgentData?.mobile===true||
  /Android|iPhone|iPad|iPod|Mobile/i.test(ua)||
  (/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
 if(mobileMode)$('phoneLayout').media='all';
-const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:!mobileMode,powerPreference:'high-performance'});
+const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'});
 function renderCap(){
  if(!mobileMode)return clamp(devicePixelRatio,1,2);
- return Math.min(devicePixelRatio,1.3,Math.sqrt(490000/(innerWidth*innerHeight)))
+ const budget=navigator.deviceMemory<=3 ? 1000000 : 1800000;
+ return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
 }
 let renderScale=renderCap(),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
 R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.03;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;
@@ -80,7 +81,7 @@ const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=tru
 const fill=new THREE.DirectionalLight(0xc0d5ff,.75);fill.position.set(-180,100,-120);S.add(fill);
 Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:400});S.add(sun,sun.target);
 // textures
-function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?4:16,R.capabilities.getMaxAnisotropy());return t}
+function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?8:16,R.capabilities.getMaxAnisotropy());return t}
 const noise=(x,w,h,a,n)=>{for(let i=0;i<n;i++){const v=Math.random()*255|0;x.fillStyle=`rgba(${v},${v},${v},${a})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}};
 // Weathered asphalt: fine aggregate, tonal variation, old repairs and faint rubber.
 const roadT=cv(1024,1024,(x,w,h)=>{
@@ -399,7 +400,7 @@ const TN=MAP_ID==='desert'?34:mobileMode?155:440,SN=MAP_ID==='desert'?80:mobileM
 const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:.45,roughness:1});
 const trI=new THREE.InstancedMesh(trunkG,barkM,TN),brI=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.09,1,6,2).translate(0,.5,0),barkM,TN*5);
 const leafI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:leafM,alphaMap:leafA,alphaTest:.4,side:THREE.DoubleSide,roughness:.8,envMapIntensity:.35,emissive:0x0e1a08,emissiveMap:leafM}),TN*72+SN*16);
-const pineI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshStandardMaterial({map:pineM,alphaMap:pineA,alphaTest:.4,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.3,emissive:0x0a1407,emissiveMap:pineM}),TN*240);
+const pineI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshStandardMaterial({map:pineM,alphaMap:pineA,alphaTest:.4,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.3,emissive:0x0a1407,emissiveMap:pineM}),TN*(mobileMode?180:240));
 const D2=new THREE.Object3D(),V=new THREE.Vector3(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),ZA=new THREE.Vector3(0,0,1),MX=new THREE.Matrix4(),tc=new THREE.Color();
 let nT=0,nB=0,nL=0,nP=0;const setI=(im,i,c)=>{D2.updateMatrix();im.setMatrixAt(i,D2.matrix);im.setColorAt(i,c)};
 for(let t=0;t<12000&&nT<TN;t++){
@@ -409,14 +410,14 @@ for(let t=0;t<12000&&nT<TN;t++){
  if(!pine){
   const R=(3+Math.random()*1.8)*sc*.95,cy=H*.74,hu=[.88+Math.random()*.2,.92+Math.random()*.16,.7+Math.random()*.3];
   for(let b=0;b<5;b++){const a=b/5*6.283+Math.random(),sy=H*(.42+Math.random()*.25),len=R*(.75+Math.random()*.3);V.set(Math.cos(a)*len,len*.55,Math.sin(a)*len);const l=V.length();Q.setFromUnitVectors(UP,V.normalize());D2.position.set(x,sy,z);D2.quaternion.copy(Q);D2.scale.set(sc,l,sc);setI(brI,nB++,tc.setRGB(.55+Math.random()*.2,.5,.45))}
-  for(let j=0;j<72;j++){
+  for(let j=0;j<(mobileMode?54:72);j++){
    const dv=new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1);if(dv.lengthSq()>1||dv.lengthSq()<.01)continue;dv.normalize();
    const rad=R*(.45+.55*Math.cbrt(Math.random()));D2.position.set(x+dv.x*rad,cy+dv.y*rad*.78,z+dv.z*rad);if(D2.position.y<H*.42)continue;
    V.copy(dv).add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.1)).normalize();Q.setFromUnitVectors(ZA,V);
    D2.quaternion.copy(Q).multiply(new THREE.Quaternion().setFromAxisAngle(ZA,Math.random()*6.283));
-   const s=(2.1+Math.random()*1.5)*(.85+sc*.2);D2.scale.set(s,s,1);const lt=.62+.5*(dv.y*.5+.5)+Math.random()*.14;setI(leafI,nL++,tc.setRGB(hu[0]*lt,hu[1]*lt,hu[2]*lt))}
+   const s=(2.1+Math.random()*1.5)*(.85+sc*.2)*(mobileMode?1.08:1);D2.scale.set(s,s,1);const lt=.62+.5*(dv.y*.5+.5)+Math.random()*.14;setI(leafI,nL++,tc.setRGB(hu[0]*lt,hu[1]*lt,hu[2]*lt))}
  }else{
-  const nW=14+(Math.random()*2|0),Rm=H*.19;
+  const nW=(mobileMode?10:14)+(Math.random()*2|0),Rm=H*.19;
   for(let w_=0;w_<nW;w_++){const tt=w_/(nW-1),y=H*(.15+.81*tt),rr=Rm*Math.pow(1-tt,.85)+.5,cnt=Math.round(8-tt*3.5)+(Math.random()<.5?1:0),off=Math.random()*6.283;
    for(let f=0;f<cnt;f++){const a=off+f/cnt*6.283+(Math.random()-.5)*.5,droop=-.42+tt*.45+(Math.random()-.5)*.2,d=new THREE.Vector3(Math.cos(a),droop,Math.sin(a)).normalize(),len=rr*(.9+Math.random()*.4)+.9;
     const xa=new THREE.Vector3().crossVectors(UP,d).normalize(),za=new THREE.Vector3().crossVectors(xa,d).normalize();MX.makeBasis(xa,d,za);
@@ -673,6 +674,13 @@ function finishBuild(m,d,b){
  const [rough,metal,coat]=[[.22,.28,1],[.71,.05,.04],[.29,.84,.66],[.105,.97,1]][b.finish];
  Object.assign(parts.paint,{roughness:rough,metalness:metal,clearcoat:coat});
  for(const key of ['accent','trim','rim','brake','helmet','suit','seat','fork','visor'])if(parts[key])parts[key].color.copy(linearColor(b[key]));
+ if(mobileMode&&!bike){
+  // Preserve the selected finish, soften clipped sky highlights on glossy paint.
+  Object.assign(parts.paint,{envMapIntensity:1.24,clearcoatRoughness:.14});
+  if(!b.finish)Object.assign(parts.paint,{metalness:.48,roughness:.25});
+  Object.assign(parts.glass,{envMapIntensity:1.12,roughness:.085});
+  parts.led.emissiveIntensity=1.35;
+ }
  parts.glass.opacity=b.glass/100;
  parts.led.color.copy(linearColor(b.headlight));parts.led.emissive.copy(parts.led.color);
  m.tail.emissive.copy(linearColor(b.rear));m.tail.color.copy(m.tail.emissive).multiplyScalar(.3);
@@ -1292,6 +1300,17 @@ pv.add(sp);g.add(pv);wh.push({pv,sp,f:sz>0})}
 g.rotation.order='YXZ';return{g,wh,tail}}
 // Ambient contact remains visible on phones with shadow maps disabled.
 const shadeTexture=cv(128,128,(x,w,h)=>{
+ if(mobileMode){
+  // Rounded underbody occlusion and four tighter tyre contact patches.
+  const image=x.createImageData(w,h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const u=Math.abs((i+.5)/w-.5),v=Math.abs((j+.5)/h-.5);
+   const body=Math.max(0,u-.175)**2/.012+Math.max(0,v-.22)**2/.016;
+   const tyre=(u-.236)**2/.0025+(v-.216)**2/.0018;
+   image.data[4*(j*w+i)+3]=Math.min(255,218*Math.exp(-body)+145*Math.exp(-tyre))
+  }
+  x.putImageData(image,0,0);return
+ }
  const falloff=x.createRadialGradient(64,64,0,64,64,63);
  falloff.addColorStop(0,'rgba(0,0,0,.94)');falloff.addColorStop(.55,'rgba(0,0,0,.72)');falloff.addColorStop(1,'rgba(0,0,0,0)');
  x.fillStyle=falloff;x.fillRect(0,0,w,h)
@@ -1664,7 +1683,7 @@ const storyChapters=[
 ['City of Chaos','metro','foot','Faiz','Protect the city. Survive the Black Empire assault.'],
 ['XION Unleashed','fortress','foot','Baldman','You were given power, Faiz. I was born to control it.']
 ];
-const STORY_ENABLED=false;const storyButton=document.createElement('button');storyButton.textContent=STORY_ENABLED?'STORY MODE':'STORY MODE · LOCKED / COMING SOON';storyButton.disabled=!STORY_ENABLED;storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';$('go').parentElement.appendChild(storyButton);
+const STORY_ENABLED=false;const storyButton=document.createElement('button');storyButton.textContent=STORY_ENABLED?'STORY MODE':'STORY MODE · LOCKED / COMING SOON';storyButton.disabled=!STORY_ENABLED;storyButton.style.cssText='width:100%;margin:8px 0;padding:12px;background:#741e2d;color:white;border:1px solid #f56b65;border-radius:8px;font-weight:800;letter-spacing:2px';if(STORY_ENABLED)$('go').parentElement.appendChild(storyButton);
 const storyDialog=document.createElement('dialog');storyDialog.style.cssText='width:min(620px,90vw);max-height:85vh;overflow:auto;background:#11141c;color:#fff;border:1px solid #a63b46;border-radius:16px;padding:24px;box-shadow:0 0 70px #000';document.body.appendChild(storyDialog);
 const storyHUD=document.createElement('div');storyHUD.style.cssText='display:none;position:fixed;top:22%;left:12px;z-index:20;background:#101421df;color:white;padding:10px;border:1px solid #5cdcff;border-radius:8px;width:150px;font:12px sans-serif';storyHUD.innerHTML='<b id="storyObjective"></b><p id="storyPoints"></p><progress id="storyMeter" max="100" value="0" style="width:100%"></progress><button id="storyPower" style="width:100%;padding:7px;margin-top:5px">X · Core boost</button>';document.body.appendChild(storyHUD);
 function storyPower(){if(!storyActive||storyEnergy<100||mode!=='race'||pl().fin)return;storyEnergy=0;storyBoost=5;pl().n=1;if(battle)pl().shield=5;toast('XION CORE · Energy surge')}
@@ -1896,7 +1915,7 @@ S.add(posts,reflectors);
 const rainCount=mobileMode?350:1000,rainArray=new Float32Array(rainCount*6),rainSeeds=Array.from({length:rainCount},()=>[detailRng()*70-35,detailRng()*28,detailRng()*70-35]);
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainArray,3).setUsage(THREE.DynamicDrawUsage));
 const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xb9d9ef,transparent:true,opacity:.32,depthWrite:false}));rainMesh.frustumCulled=false;S.add(rainMesh);
-const weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.style.cssText='position:fixed;top:12px;right:12px;z-index:20;background:#101a29dd;color:white;border:1px solid #9bb5c877;border-radius:8px;padding:8px 12px;font:600 12px sans-serif;cursor:pointer';weatherButton.style.display='none';document.body.appendChild(weatherButton);
+const weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.style.cssText='position:fixed;top:12px;right:12px;z-index:20;background:#101a29dd;color:white;border:1px solid #9bb5c877;border-radius:8px;padding:8px 12px;font:600 12px sans-serif;cursor:pointer';weatherButton.style.display='none';if(mobileMode){weatherButton.style.cssText='width:100%;margin:14px 0 8px';$('screenMode').before(weatherButton)}else document.body.appendChild(weatherButton);
 function applyVisualWeather(){const rain=visualWeather===1,mist=visualWeather===2;roadMat.roughness=rain?.38:.94;roadMat.envMapIntensity=rain?1.55:.8;S.fog.density=mist?.004:rain?.0021:MAP_ID==='alpine'?.00105:.00082;sun.intensity=lighting[6]*(rain?.55:mist?.72:1);rainMesh.visible=rain;weatherButton.textContent='Weather: '+visualModes[visualWeather].toUpperCase();try{localStorage.setItem('xion.weather',visualModes[visualWeather])}catch{}}
 weatherButton.onclick=()=>{visualWeather=(visualWeather+1)%visualModes.length;applyVisualWeather()};applyVisualWeather();
 function updateVisualWeather(dt){weatherButton.style.display=mode==='menu'&&!introOn&&!garageOpen&&!roam&&!net?'':'none';if(!rainMesh.visible)return;for(let i=0;i<rainCount;i++){const q=rainSeeds[i];q[1]-=dt*21;if(q[1]<0)q[1]+=28;const j=i*6,x=C.position.x+q[0],y=C.position.y+q[1]-5,z=C.position.z+q[2];rainArray[j]=x;rainArray[j+1]=y;rainArray[j+2]=z;rainArray[j+3]=x+.14;rainArray[j+4]=y+.8;rainArray[j+5]=z+.08}rainGeo.attributes.position.needsUpdate=true}
@@ -1934,8 +1953,8 @@ function adjustPhoneResolution(now){
  if(now-perfStart<=2500)return;
  const fps=perfFrames*1000/(now-perfStart),cap=renderCap();
  let next=renderScale;
- if(fps<29)next=Math.max(Math.min(cap,.64),renderScale-.12);
- else if(fps>53)next=Math.min(cap,renderScale+.05);
+ if(fps<27)next=Math.max(Math.min(cap,Math.max(1,cap*.66)),renderScale-.12);
+ else if(fps>42)next=Math.min(cap,renderScale+.05);
  if(Math.abs(next-renderScale)>.01){
   renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)
  }
@@ -1949,7 +1968,15 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();
  }
  if(mobileMode&&mode==='menu'&&!introOn&&!garageOpen&&now-lastDraw<31)return;
  lastDraw=now;
- if(mobileMode)adjustPhoneResolution(now);
+ if(mobileMode){
+  if(mode==='race'&&!paused&&!garageOpen&&!document.hidden)adjustPhoneResolution(now);
+  else{
+   perfFrames=0;perfStart=now;
+   if((mode==='menu'||garageOpen)&&renderScale!==renderCap()){
+    renderScale=renderCap();R.setPixelRatio(renderScale)
+   }
+  }
+ }
  const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){weatherButton.style.display='none';drawGarage(dt);return}if(roam){weatherButton.style.display='none';roamTick(dt);return}
 $('pb').classList.toggle('hide',mode=='menu'||!!p.fin);if(paused&&!net){if(!mobileMode||now-pauseDraw>500){R.render(S,C);pauseDraw=now}return}
 if(battle?.cut||battle?.done){
@@ -2842,7 +2869,39 @@ function installHint(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);a
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;installButton.textContent='↓ Install Xion Race'});
 installButton.addEventListener('click',async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;installButton.textContent='Install option used'}else installHint()});
 addEventListener('appinstalled',()=>{installButton.textContent='Xion Race installed ✓'});
-if(!wifi&&'serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline support unavailable',e))}
+if(!wifi&&'serviceWorker' in navigator&&isSecureContext&&location.protocol!=='file:'){
+ const offline=$('offlineGame');
+ const register=()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+ register().catch(()=>{});
+ if(offline&&mobileMode){
+  offline.hidden=false;
+  const hint=$('offlineHint');
+  async function prepare(){
+   offline.disabled=true;offline.textContent='Saving game…';
+   hint.textContent='Keep this page open.';
+   let timer,channel;
+   try{
+    navigator.storage?.persist?.().catch(()=>{});
+    const task=async()=>{
+     if(!await navigator.serviceWorker.getRegistration())await register();
+     const worker=(await navigator.serviceWorker.ready).active;
+     channel=new MessageChannel();
+     return new Promise((resolve,reject)=>{
+      channel.port1.onmessage=e=>e.data===true?resolve():reject();
+      worker.postMessage('SAVE_GAME',[channel.port2])
+     })
+    };
+    await Promise.race([task(),new Promise((_,reject)=>{timer=setTimeout(reject,30000)})]);
+    offline.textContent='✓ Ready offline';
+    hint.textContent='Open this page or the installed app to race solo.';
+   }catch{
+    offline.disabled=false;offline.textContent='Retry download';
+    hint.textContent='Check your connection and free space, then try again.'
+   }finally{clearTimeout(timer);channel?.port1.close()}
+  }
+  offline.onclick=prepare
+ }
+}
 
 
 frame();
