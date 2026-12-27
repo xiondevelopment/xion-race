@@ -289,6 +289,7 @@ const minD=(x,z)=>{let m=cutDist(x,z);for(let i=0;i<N;i+=3)m=Math.min(m,Math.hyp
   }
  }
  const pieces=[],lit=[],dummy=new THREE.Object3D();
+ const concreteT=cv(512,512,(ctx,w,h)=>{const rand=mulb(927);ctx.fillStyle='#a3a29d';ctx.fillRect(0,0,w,h);for(let j=0;j<24000;j++){const v=70+rand()*120|0;ctx.fillStyle='rgba('+v+','+v+','+v+',.12)';ctx.fillRect(rand()*w,rand()*h,1+rand()*4,1+rand()*3)}for(let j=0;j<12;j++){const x=rand()*w;const g=ctx.createLinearGradient(x,0,x+18,0);g.addColorStop(0,'#55555500');g.addColorStop(.5,'#55555522');g.addColorStop(1,'#55555500');ctx.fillStyle=g;ctx.fillRect(x,0,18,h)}ctx.fillStyle='#777772';ctx.fillRect(0,0,w,2);ctx.fillRect(0,0,2,h)});
  function block(i,lat,h,w,height,length,color,glow=false,slope=0){
   dummy.position.copy(P[i]).addScaledVector(Nm[i],lat);dummy.position.y+=h;
   dummy.rotation.set(-Math.atan(slope),HD[i],0,'YXZ');dummy.scale.set(w,height,length);dummy.updateMatrix();
@@ -300,10 +301,18 @@ const minD=(x,z)=>{let m=cutDist(x,z);for(let i=0;i<N;i+=3)m=Math.min(m,Math.hyp
  for(let i=0;i<N;i++){
   const h=P[i].y;
   if(h>.02||sand&&i>=140&&i<=149){
-   if(i<jumpStart||i>jumpStart+3)block(i,0,-1.02,27.4,1.44,SP*1.45,steel,false,grade[i]);
+   if(i<jumpStart||i>jumpStart+3){
+    block(i,0,-.72,27.4,.85,SP*1.45,0xb0b0aa,false,grade[i]);
+    for(const s of [-1,1]){
+     block(i,s*9,-1.42,1.3,.95,SP*1.45,0x777b7d,false,grade[i]);
+     block(i,s*13.35,.38,.42,.78,SP*1.45,0xb9b9b2,false,grade[i]);
+     block(i,s*13.35,.88,.18,.14,SP*1.45,0x777f85,false,grade[i]);
+     if(i%2===0)block(i,s*13.35,.78,.16,.65,.18,0x777f85);
+    }
+   }
    if(h>1&&i%5===0&&clearUnder(i)){
-    block(i,0,-h/2-.48,castle?17:city?19:5,h,city?SP*5.2:4,castle?0x615448:0x738089);
-    block(i,0,-1.55,24,1.2,3.9,steel)
+    for(const s of [-1,1])block(i,s*6,-h/2-.48,3.1,h,3.8,0xa5a5a0);
+    block(i,0,-1.65,24,1.05,3.9,0x93948f)
    }
   }
   if(inTube(i)){
@@ -361,7 +370,7 @@ const minD=(x,z)=>{let m=cutDist(x,z);for(let i=0;i<N;i+=3)m=Math.min(m,Math.hyp
   items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new THREE.Color(color).convertSRGBToLinear())});
   mesh.receiveShadow=true;S.add(mesh)
  }
- batch(pieces,new THREE.MeshStandardMaterial({roughness:.84}));batch(lit,new THREE.MeshBasicMaterial());
+ batch(pieces,new THREE.MeshStandardMaterial({map:concreteT,bumpMap:concreteT,bumpScale:.045,roughness:.88}));batch(lit,new THREE.MeshBasicMaterial());
  function sign(i,title,sub){
   const canvas=cv(768,160,(x,w,h)=>{
    x.fillStyle='#101c2a';x.fillRect(0,0,w,h);x.fillStyle='#ffbd44';x.fillRect(0,0,14,h);x.textAlign='center';x.font='900 70px sans-serif';x.fillText(title,w/2,80);
@@ -1888,7 +1897,7 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
    ctx.fillStyle='#172b3b';ctx.fillRect(x,y,2,32);ctx.fillRect(x,y,32,2);
    ctx.fillStyle='rgba(190,218,235,.22)';ctx.fillRect(x+2,y+2,1,29);
   }
-  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=mobileMode?2:8;facades.push(new THREE.MeshStandardMaterial({map:tex,roughness:.32,metalness:.32,envMapIntensity:.8}));
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=mobileMode?2:8;facades.push(new THREE.MeshStandardMaterial({map:tex,roughness:.46,metalness:.18,envMapIntensity:.48}));
  }
  const roof=new THREE.MeshStandardMaterial({color:0x303b45,roughness:.85}),trim=new THREE.MeshStandardMaterial({color:0x53606a,roughness:.55,metalness:.35}),base=new THREE.MeshStandardMaterial({color:0x666d70,roughness:.85}),glass=new THREE.MeshStandardMaterial({color:0x243b50,roughness:.28,metalness:.35});
  const unit=new THREE.BoxGeometry(1,1,1);
@@ -1907,7 +1916,7 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
   if(MAP_ID==='sunset'||metro){
    const plaza=new THREE.Mesh(unit,base);plaza.scale.set(w*1.55,.12,d*1.55);plaza.position.y=.06;plaza.receiveShadow=true;g.add(plaza);
    if(k%3===0){box(g,w*.65,h*.45,d*.64,w*.53,h*.225,-d*.24,skin);box(g,w*.69,.35,d*.68,w*.53,h*.45+.175,-d*.24,trim)}
-   if(!mobileMode){for(let floor=1;floor<=3;floor++){const y=pod*floor/4;box(g,w*1.18,.13,d*1.17,0,y,0,trim)}}
+   if(!mobileMode){for(let floor=1;floor<=3;floor++){const y=pod*floor/4;box(g,w*1.18,.13,d*1.17,0,y,0,trim)}for(const side of [-1,1]){box(g,.22,h-pod,d*.86,side*w*.415-w*.07,(h+pod)/2,-d*.05,trim);box(g,w*.84,.22,d*.86,-w*.07,pod+(h-pod)*.55,-d*.05,trim)}box(g,w*.48,3.4,d*.15,0,1.7,d*.59,glass);box(g,w*.6,.22,2.1,0,3.5,d*.65,trim)}
   }
   S.add(g);
  }
