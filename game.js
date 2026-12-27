@@ -1883,6 +1883,10 @@ const visualModes=['clear','rain','mist'];let visualWeather=0;
 try{visualWeather=Math.max(0,visualModes.indexOf(localStorage.getItem('xion.weather')))}catch{}
 if(['metro','fortress','sunset'].includes(MAP_ID)){
  const rng=mulb(781),metro=MAP_ID==='metro';
+ const modelFiles=['abandoned-hospital-building.glb','art-deco-skyscraper.glb','modern-apartment-building.glb'];
+ const slots=[[],[],[]];
+ const buildingLoader=typeof THREE.GLTFLoader==='function'?new THREE.GLTFLoader():null;
+
  // Glass curtain-wall towers, shared procedural textures and geometry.
  const facades=[];
  for(let variant=0;variant<4;variant++){
@@ -1919,7 +1923,26 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
    if(!mobileMode){for(let floor=1;floor<=3;floor++){const y=pod*floor/4;box(g,w*1.18,.13,d*1.17,0,y,0,trim)}for(const side of [-1,1]){box(g,.22,h-pod,d*.86,side*w*.415-w*.07,(h+pod)/2,-d*.05,trim);box(g,w*.84,.22,d*.86,-w*.07,pod+(h-pod)*.55,-d*.05,trim)}box(g,w*.48,3.4,d*.15,0,1.7,d*.59,glass);box(g,w*.6,.22,2.1,0,3.5,d*.65,trim)}
   }
   S.add(g);
+  const type=metro?(Math.floor(k/16)+(side>0?1:0))%3:MAP_ID==='fortress'?0:(Math.floor(k/16)+(side>0?2:0))%3;
+  slots[type].push({g,w,h,d});
  }
+ if(buildingLoader)modelFiles.forEach((file,type)=>{
+  if(!slots[type].length)return;
+  buildingLoader.load('./'+file,asset=>{
+   const source=asset.scene;source.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   if(!Number.isFinite(size.y)||size.y<.001||size.x<.001||size.z<.001)return;
+   source.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.map)m.map.anisotropy=Math.min(R.capabilities.getMaxAnisotropy(),mobileMode?2:8)}});
+   slots[type].forEach(({g,w,h,d},index)=>{
+    const scale=Math.min(h/size.y,w*1.5/size.x,d*1.5/size.z);
+    const detail=new THREE.Group(),model=source.clone(true);
+    model.position.sub(center);model.position.y+=size.y/2;detail.add(model);detail.scale.setScalar(scale);
+    const lod=new THREE.LOD();lod.position.copy(g.position);lod.rotation.copy(g.rotation);
+    g.position.set(0,0,0);g.rotation.set(0,0,0);S.remove(g);
+    lod.addLevel(detail,0);lod.addLevel(g,mobileMode?85:210);S.add(lod);
+   });
+  },undefined,error=>console.warn('Building asset fallback:',file,error));
+ });
 }
 // Low-cost layered roadside vegetation: irregular tufts with natural seasonal variation.
 const vergeRng=mulb(3821),vergeGeo=new THREE.BufferGeometry(),vp=[],vi=[];
