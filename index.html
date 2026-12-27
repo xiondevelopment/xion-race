@@ -360,9 +360,9 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <div class="ic"><div class="eyebrow">XION DEVELOPMENT PRESENTS</div>
 <div class="lw"><div class="l1"><span style="--i:0">X</span><span style="--i:1">I</span><span style="--i:2">O</span><span style="--i:3">N</span></div><div class="shine"></div></div>
 <div class="l2">RACE</div>
-<div class="by"><b>BEYOND THE FINISH LINE</b></div>
+<div class="by"><b>DEVELOPED BY XION DEVELOPMENT</b></div>
 <div id="itip"></div><div class="ld"><b></b></div></div>
-<div class="press">ENTER THE WORLD &nbsp; / &nbsp; PRESS ANY KEY OR TAP</div></div>
+<div class="press">PRESS ANY KEY OR TAP TO CONTINUE</div></div>
 <style>
 #openWorld{width:100%;border-color:#67dfff65;background:linear-gradient(110deg,#0a3449,#16253c);padding:11px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;color:#90e9ff;letter-spacing:.8px}
 #crewScreen,#roam{position:fixed;inset:0;z-index:33;color:#f7faff;font:15px Saira,system-ui;box-sizing:border-box}
@@ -552,6 +552,25 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 @media(prefers-reduced-motion:reduce){#rotatePhone i{animation:none;transform:rotate(90deg)}}
 </style>
 <div id="rotatePhone"><div><i></i><small>XION RACE</small><h2>Rotate your phone</h2><p id="turnHelp">Hold your phone sideways to drive. Enable auto-rotate if your screen stays upright.</p><button id="turnFull">Enter fullscreen</button></div></div>
+<style>
+#intro{z-index:60;background:#000!important;justify-content:center;isolation:isolate}
+#intro .ic{inset:0;justify-content:center;gap:12px}
+#intro .eyebrow{letter-spacing:.48em;color:#9299a4}
+#intro .l1 span{font-size:clamp(70px,16vw,190px);text-shadow:none;animation:xionMetal 1.5s calc(var(--i)*.12s) both}
+#intro .l2{color:#f5b35e;letter-spacing:.85em;animation:xionMetal 1.3s .65s both}
+#intro .by{display:block!important;color:#c2c5cc;letter-spacing:.24em;animation:xionMetal 1s 1.3s both}
+#intro .press{background:transparent;border:0;border-top:1px solid #555;color:#aaa;animation:xionMetal 1s 1.8s both}
+#intro .shine{animation:shine 1.5s .8s both}
+@keyframes xionMetal{from{opacity:0;filter:blur(9px);translate:0 12px}to{opacity:1;filter:blur(0);translate:0 0}}
+#menu .panel{background:linear-gradient(145deg,#10151fee,#080b12f5);border:1px solid #ffffff24;border-radius:16px;box-shadow:0 20px 70px #0009}
+#menu nav{gap:5px}
+#menu .setup,#menu .vehicle{border:1px solid #ffffff15;border-radius:10px;padding:10px;background:#ffffff05}
+#menu footer{display:grid;gap:6px}
+#menu footer button{border-radius:9px}
+#menu footer button:not(#go){background:#182433;color:#e5edf5;border:1px solid #ffffff24}
+@media(max-height:500px){#intro .l1 span{font-size:clamp(48px,22vh,100px)}#intro .ic{gap:4px}#intro .press{bottom:4vh}#menu .setup,#menu .vehicle{padding:4px}}
+@media(prefers-reduced-motion:reduce){#intro *,#intro{animation:none!important;filter:none!important;translate:none!important}}
+</style>
 <script src="./three.js"></script>
 <script>window.XION_LAN_CONFIG=/*LAN_SETUP*/null;</script>
 <script>
