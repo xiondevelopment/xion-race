@@ -75,6 +75,16 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,48,24),new THREE.ShaderMa
  fragmentShader:`uniform sampler2D panorama;varying vec3 dir;
  void main(){vec3 d=normalize(dir);vec2 uv=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);gl_FragColor=texture2D(panorama,uv);}`
 }));sky.renderOrder=5;S.add(sky);
+ // Free Poly Haven HDR panorama, with procedural sky retained on network failure.
+ if(THREE.RGBELoader){
+  const hdrName=MAP_ID==='sunset'?'venice_sunset':'kloppenheim_06';
+  new THREE.RGBELoader().setDataType(THREE.HalfFloatType).load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/'+hdrName+'_1k.hdr',hdr=>{
+   const gen=new THREE.PMREMGenerator(R);const filtered=gen.fromEquirectangular(hdr);S.environment=filtered.texture;gen.dispose();
+   // Keep the authored sky for map identity; use HDR for material lighting.
+   hdr.dispose();
+  },undefined,()=>console.warn('HDR unavailable; using local sky'));
+ }
+
 S.add(new THREE.HemisphereLight(0xdbe8ff,0x9b8c76,.72));
 const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(mobileMode?1024:3072,mobileMode?1024:3072);sun.shadow.radius=3;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
 
@@ -199,6 +209,20 @@ const pavement=cv(512,512,(x,w,h)=>{
 });pavement.encoding=THREE.LinearEncoding;
 const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.065,roughnessMap:pavement,roughness:.93,metalness:0,envMapIntensity:.55});
 ribbon(-W/2,W/2,.03,roadMat,Math.round(LEN/22));
+ // Photographic asphalt PBR maps; local generated textures remain a fallback.
+ const asphaltRoot='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/';
+ const asphaltLoader=new THREE.TextureLoader();
+ function asphaltMap(suffix,color,apply){
+  asphaltLoader.load(asphaltRoot+'asphalt_02_'+suffix+'_1k.jpg',tex=>{
+   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(6,7);
+   tex.encoding=color?THREE.sRGBEncoding:THREE.LinearEncoding;
+   tex.anisotropy=Math.min(mobileMode?4:16,R.capabilities.getMaxAnisotropy());apply(tex);roadMat.needsUpdate=true;
+  },undefined,()=>console.warn('Asphalt map unavailable:',suffix));
+ }
+ asphaltMap('diff',true,t=>roadMat.map=t);
+ asphaltMap('nor_gl',false,t=>{roadMat.normalMap=t;roadMat.normalScale.set(.65,.65);roadMat.bumpMap=null});
+ asphaltMap('rough',false,t=>roadMat.roughnessMap=t);
+
 // Narrow worn concrete edge strips and loose gravel verges blend the asphalt into the landscape.
 const kerb=cv(128,512,(x,w,h)=>{
  x.drawImage(curbT.image,0,0,w,h);
@@ -1885,6 +1909,8 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
  const rng=mulb(781),metro=MAP_ID==='metro';
  const modelFiles=['abandoned-hospital-building.glb','art-deco-skyscraper.glb','modern-apartment-building.glb'];
  const slots=[[],[],[]];
+ const contactTex=cv(128,128,(ctx,w,h)=>{const grad=ctx.createRadialGradient(w/2,h/2,w*.15,w/2,h/2,w*.5);grad.addColorStop(0,'rgba(0,0,0,.45)');grad.addColorStop(.55,'rgba(0,0,0,.24)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h)});
+ const buildingContactMaterial=new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  const buildingLoader=typeof THREE.GLTFLoader==='function'?new THREE.GLTFLoader():null;
 
  // Glass curtain-wall towers, shared procedural textures and geometry.
@@ -1939,6 +1965,9 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
     model.position.sub(center);model.position.y+=size.y/2;detail.add(model);detail.scale.setScalar(scale);
     const lod=new THREE.LOD();lod.position.copy(g.position);lod.rotation.copy(g.rotation);
     g.position.set(0,0,0);g.rotation.set(0,0,0);S.remove(g);
+    // Soft baked-style contact occlusion at the building footprint.
+    const contact=new THREE.Mesh(new THREE.PlaneGeometry(w*2,d*2).rotateX(-Math.PI/2),buildingContactMaterial);
+    contact.position.y=.085;lod.add(contact);
     lod.addLevel(detail,0);lod.addLevel(g,mobileMode?105:300);S.add(lod);
    });
   },undefined,error=>console.warn('Building asset fallback:',file,error));
