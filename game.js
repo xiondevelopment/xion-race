@@ -2835,23 +2835,42 @@ if(mobileMode){
   tiltButton.textContent='Tilt steering';tiltButton.setAttribute('aria-pressed','false');
   if(message)toast(message)
  }
- addEventListener('deviceorientation',e=>{
-  if(!tiltEnabled||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
-  clearTimeout(tiltTimeout);
-  const a=(screen.orientation?.angle??window.orientation??90)*Math.PI/180;
-  const beta=e.beta*Math.PI/180,gamma=e.gamma*Math.PI/180;
-  const lean=Math.asin(clamp(Math.sin(gamma)*Math.cos(beta)*Math.cos(a)-Math.sin(beta)*Math.sin(a),-1,1))*180/Math.PI;
+ let lastOrientation=0,lastSensor=0;
+ function applyLean(lean){
+  if(!tiltEnabled||!Number.isFinite(lean))return;
+  lastSensor=performance.now();clearTimeout(tiltTimeout);
   if(tiltCenter===null){tiltCenter=lean;tiltButton.textContent='Tilt on · Tap to stop'}
-  const d=lean-tiltCenter;
-  tiltValue=.65*tiltValue+.35*Math.sign(d)*clamp((Math.abs(d)-2.2)/19,0,1)
+  const d=((lean-tiltCenter+540)%360)-180;
+  tiltValue=.45*tiltValue+.55*Math.sign(d)*clamp((Math.abs(d)-1.4)/15,0,1)
+ }
+ function screenAngle(){return (screen.orientation?.angle??window.orientation??(innerWidth>innerHeight?90:0))*Math.PI/180}
+ function orientationInput(e){
+  if(!tiltEnabled||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
+  lastOrientation=performance.now();
+  const a=screenAngle(),b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;
+  const lean=Math.asin(clamp(Math.sin(g)*Math.cos(b)*Math.cos(a)-Math.sin(b)*Math.sin(a),-1,1))*180/Math.PI;
+  applyLean(lean)
+ }
+ addEventListener('deviceorientation',orientationInput);
+ addEventListener('deviceorientationabsolute',e=>{if(performance.now()-lastOrientation>500)orientationInput(e)});
+ addEventListener('devicemotion',e=>{
+  if(!tiltEnabled||(lastOrientation&&performance.now()-lastOrientation<500))return;
+  const g=e.accelerationIncludingGravity;
+  if(!g||!Number.isFinite(g.x)||!Number.isFinite(g.y)||!Number.isFinite(g.z))return;
+  const a=screenAngle(),mag=Math.hypot(g.x,g.y,g.z);
+  if(mag<1)return;
+  applyLean(Math.asin(clamp((g.x*Math.cos(a)-g.y*Math.sin(a))/mag,-1,1))*180/Math.PI)
  });
+ setInterval(()=>{if(tiltEnabled&&lastSensor&&performance.now()-lastSensor>1500){tiltValue=0;tiltCenter=null;tiltButton.textContent='Hold level…'}},500);
  tiltButton.onclick=async()=>{
   if(tiltEnabled){tiltOff();return}
   try{
-   const sensor=window.DeviceOrientationEvent;
-   if(!sensor||sensor.requestPermission&&await sensor.requestPermission()!=='granted')return tiltOff('Motion unavailable · Use arrows');
-   tiltEnabled=true;tiltCenter=null;tiltButton.textContent='Hold level…';tiltButton.setAttribute('aria-pressed','true');
-   tiltTimeout=setTimeout(()=>tiltOff('No motion detected · Use arrows'),2600)
+   const sensors=[window.DeviceOrientationEvent,window.DeviceMotionEvent].filter(Boolean);
+   if(!sensors.length)return tiltOff('Motion unavailable · Use arrows');
+   const permissions=await Promise.all(sensors.map(s=>typeof s.requestPermission==='function'?s.requestPermission().catch(()=> 'denied'):Promise.resolve('granted')));
+   if(!permissions.includes('granted'))return tiltOff('Allow motion access · Use arrows');
+   tiltEnabled=true;tiltCenter=null;lastOrientation=0;lastSensor=0;tiltButton.textContent='Hold level…';tiltButton.setAttribute('aria-pressed','true');
+   tiltTimeout=setTimeout(()=>tiltOff('No motion detected · Check browser sensor permissions or use arrows'),6000)
   }catch{tiltOff('Use touch steering on this device')}
  }
 }
