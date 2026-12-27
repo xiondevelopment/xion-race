@@ -27,7 +27,7 @@ function renderCap(){
  return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
 }
 let renderScale=renderCap(),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.03;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;if(!mobileMode&&window.XionFX)XionFX.install(THREE,R);
+R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;if(window.XionFX&&(!mobileMode||params.get('fx')==='1'))XionFX.install(THREE,R,mobileMode);
 const S=new THREE.Scene();const MAP_THEME={sunset:{fog:0xe6b396,ground:0xc5c5b0},alpine:{fog:0x9db9c7,ground:0x9ca99f},coast:{fog:0xb8dce5,ground:0xb2b39e},desert:{fog:0xd7a078,ground:0xb5a080},metro:{fog:0x43516d,ground:0x626879},fortress:{fog:0x997b75,ground:0x81736b}}[MAP_ID];S.fog=new THREE.FogExp2(MAP_THEME.fog,MAP_ID==='alpine'?.00105:.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 // Build one panoramic sky for the camera and the filtered reflections on paint and glass.
@@ -75,10 +75,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,48,24),new THREE.ShaderMa
  fragmentShader:`uniform sampler2D panorama;varying vec3 dir;
  void main(){vec3 d=normalize(dir);vec2 uv=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);gl_FragColor=texture2D(panorama,uv);}`
 }));sky.renderOrder=5;S.add(sky);
-S.add(new THREE.HemisphereLight(0xd2e3ff,0x81715c,1.15));
-const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(mobileMode?1024:3072,mobileMode?1024:3072);sun.shadow.radius=2.5;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
+S.add(new THREE.HemisphereLight(0xdbe8ff,0x9b8c76,1.25));
+const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(mobileMode?1024:3072,mobileMode?1024:3072);sun.shadow.radius=3;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
 
-const fill=new THREE.DirectionalLight(0xc0d5ff,.75);fill.position.set(-180,100,-120);S.add(fill);
+const fill=new THREE.DirectionalLight(0xd1e1ff,.38);fill.position.set(-180,100,-120);S.add(fill);
 Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:400});S.add(sun,sun.target);
 // textures
 function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?8:16,R.capabilities.getMaxAnisotropy());return t}
@@ -197,7 +197,7 @@ const pavement=cv(512,512,(x,w,h)=>{
   data.data.set([255*r,255*r,255*r,255],(j*w+i)*4)
  }x.putImageData(data,0,0)
 });pavement.encoding=THREE.LinearEncoding;
-const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.085,roughnessMap:pavement,roughness:.94,metalness:0,envMapIntensity:.8});
+const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.065,roughnessMap:pavement,roughness:.88,metalness:0,envMapIntensity:.9});
 ribbon(-W/2,W/2,.03,roadMat,Math.round(LEN/22));
 // Narrow worn concrete edge strips and loose gravel verges blend the asphalt into the landscape.
 const kerb=cv(128,512,(x,w,h)=>{
@@ -1927,7 +1927,7 @@ const rainCount=mobileMode?350:1000,rainArray=new Float32Array(rainCount*6),rain
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainArray,3).setUsage(THREE.DynamicDrawUsage));
 const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xb9d9ef,transparent:true,opacity:.32,depthWrite:false}));rainMesh.frustumCulled=false;S.add(rainMesh);
 const weatherButton=document.createElement('button');weatherButton.type='button';weatherButton.style.cssText='position:fixed;top:12px;right:12px;z-index:20;background:#101a29dd;color:white;border:1px solid #9bb5c877;border-radius:8px;padding:8px 12px;font:600 12px sans-serif;cursor:pointer';weatherButton.style.display='none';if(mobileMode){weatherButton.style.cssText='width:100%;margin:14px 0 8px';$('screenMode').before(weatherButton)}else document.body.appendChild(weatherButton);
-function applyVisualWeather(){const rain=visualWeather===1,mist=visualWeather===2;roadMat.roughness=rain?.38:.94;roadMat.envMapIntensity=rain?1.55:.8;S.fog.density=mist?.004:rain?.0021:MAP_ID==='alpine'?.00105:.00082;sun.intensity=lighting[6]*(rain?.55:mist?.72:1);rainMesh.visible=rain;weatherButton.textContent='Weather: '+visualModes[visualWeather].toUpperCase();try{localStorage.setItem('xion.weather',visualModes[visualWeather])}catch{}}
+function applyVisualWeather(){const rain=visualWeather===1,mist=visualWeather===2;roadMat.roughness=rain?.38:.88;roadMat.envMapIntensity=rain?1.55:.8;S.fog.density=mist?.004:rain?.0021:MAP_ID==='alpine'?.00105:.00082;sun.intensity=lighting[6]*(rain?.55:mist?.72:1);rainMesh.visible=rain;weatherButton.textContent='Weather: '+visualModes[visualWeather].toUpperCase();try{localStorage.setItem('xion.weather',visualModes[visualWeather])}catch{}}
 weatherButton.onclick=()=>{visualWeather=(visualWeather+1)%visualModes.length;applyVisualWeather()};applyVisualWeather();
 function updateVisualWeather(dt){weatherButton.style.display=mode==='menu'&&!introOn&&!garageOpen&&!roam&&!net?'':'none';if(!rainMesh.visible)return;for(let i=0;i<rainCount;i++){const q=rainSeeds[i];q[1]-=dt*21;if(q[1]<0)q[1]+=28;const j=i*6,x=C.position.x+q[0],y=C.position.y+q[1]-5,z=C.position.z+q[2];rainArray[j]=x;rainArray[j+1]=y;rainArray[j+2]=z;rainArray[j+3]=x+.14;rainArray[j+4]=y+.8;rainArray[j+5]=z+.08}rainGeo.attributes.position.needsUpdate=true}
 
