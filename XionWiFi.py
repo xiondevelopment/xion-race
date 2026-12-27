@@ -113,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
         if not asset:
             cfg={'links':links if self.server.local else [],'host':self.server.local}
             data=data.replace(b'/*LAN_SETUP*/null',json.dumps(cfg).encode())
-        mime = {'game.js':'text/javascript','three.js':'text/javascript','qr.js':'text/javascript','xion-crew.css':'text/css','icon.svg':'image/svg+xml','manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript'}
+        mime = {'game.js':'text/javascript','postfx.js':'text/javascript','three.js':'text/javascript','qr.js':'text/javascript','xion-crew.css':'text/css','icon.svg':'image/svg+xml','manifest.webmanifest':'application/manifest+json','sw.js':'text/javascript'}
         self.send_data(data,mime.get(asset,'text/html; charset=utf-8'))
     def do_POST(self):
         if not self.valid() or self.path!=ROOT+'play' or self.headers.get('Origin')!='http://'+self.server.endpoint: return self.send_error(403)
@@ -133,7 +133,7 @@ def main():
         html = html.replace(b'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', b'./three.js')
         html = html.replace(b'<script src="./three.js">', b'<script src="./qr.js"></script><script src="./three.js">')
         ASSETS[''] = html
-        for name in ('game.js','xion-crew.css','icon.svg','manifest.webmanifest','sw.js'):
+        for name in ('game.js','postfx.js','xion-crew.css','icon.svg','manifest.webmanifest','sw.js'):
             file = root/name
             if file.is_file(): ASSETS[name] = file.read_bytes()
         print('Using current repository game files.', flush=True)
