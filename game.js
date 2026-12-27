@@ -413,8 +413,8 @@ const minD=(x,z)=>{let m=cutDist(x,z);for(let i=0;i<N;i+=3)m=Math.min(m,Math.hyp
 
 // Realistic woodland: bark-textured trunks, leaf-card broadleaf crowns, whorled pines, shrubs.
 function leafShape(x,cx,cy,len,wid,rot){x.save();x.translate(cx,cy);x.rotate(rot);x.beginPath();x.moveTo(0,0);x.bezierCurveTo(wid,-len*.2,wid*.9,-len*.7,0,-len);x.bezierCurveTo(-wid*.9,-len*.7,-wid,-len*.2,0,0);x.restore()}
-const drawLeaf=(x,al)=>{const R=mulb(7);x.fillStyle=al?'#000':'#1f3014';x.fillRect(0,0,256,256);const L=[];
- for(let i=0;i<190;i++){const a=R()*6.283,d=Math.sqrt(R())*98,cx=128+Math.cos(a)*d,cy=135+Math.sin(a)*d*.9;L.push([cx,cy,14+R()*13,4+R()*4,Math.atan2(cx-128,-(cy-250))+(R()-.5)*1.1,R()])}
+const drawLeaf=(x,al)=>{const R=mulb(7);x.fillStyle=al?'#000':'#26351d';x.fillRect(0,0,256,256);const L=[];
+ for(let i=0;i<320;i++){const a=R()*6.283,d=Math.sqrt(R())*98,cx=128+Math.cos(a)*d,cy=135+Math.sin(a)*d*.9;L.push([cx,cy,9+R()*9,2.8+R()*3,Math.atan2(cx-128,-(cy-250))+(R()-.5)*1.1,R()])}
  x.lineCap='round';for(const l of L.slice(0,16)){x.strokeStyle=al?'#fff':'#4a3523';x.lineWidth=al?3:2;x.beginPath();x.moveTo(128,252);x.lineTo(l[0],l[1]);x.stroke()}
  for(const l of L){leafShape(x,l[0],l[1],l[2],l[3],l[4]);
   if(al){x.fillStyle='#fff';x.fill();x.strokeStyle='#fff';x.lineWidth=1.5;x.stroke()}
@@ -423,17 +423,17 @@ const drawLeaf=(x,al)=>{const R=mulb(7);x.fillStyle=al?'#000':'#1f3014';x.fillRe
 const drawPine=(x,al)=>{const R=mulb(11);x.fillStyle=al?'#000':'#16240f';x.fillRect(0,0,128,256);x.lineCap='round';
  x.strokeStyle=al?'#fff':'#4b3a28';x.lineWidth=al?3.4:2.4;x.beginPath();x.moveTo(64,256);x.lineTo(64,6);x.stroke();
  for(let y=250;y>8;y-=2.6){const t=1-y/256,len=(30-t*14)*(.8+R()*.4)*(y<30?.5:1);for(const s of[-1,1]){const a=.95+R()*.35,ex=64+s*Math.sin(a)*len,ey=y-Math.cos(a)*len*.7;x.strokeStyle=al?'#fff':`hsl(${112+R()*22},${34+R()*12}%,${16+R()*14}%)`;x.lineWidth=al?2.6:1.5;x.beginPath();x.moveTo(64,y);x.lineTo(ex,ey);x.stroke()}}};
-const [leafM,leafA]=cv2(256,256,drawLeaf),[pineM,pineA]=cv2(128,256,drawPine);
+const [leafM,leafA]=cv2(512,512,(x,a)=>{x.scale(2,2);drawLeaf(x,a)}),[pineM,pineA]=cv2(128,256,drawPine);
 const barkT=cv(256,512,(x,w,h)=>{const R=mulb(3);x.fillStyle='#6b5a4a';x.fillRect(0,0,w,h);
  for(let i=0;i<520;i++){const px=R()*w,v=R(),st=v<.55?`rgba(25,18,12,${.25+R()*.4})`:`rgba(150,130,108,${.12+R()*.25})`,lw=1+R()*3.5,seg=[];let y=R()*h*.2-30,xx=0;while(y<h+20){y+=14+R()*30;xx+=(R()-.5)*7;seg.push([xx,y])}
   for(const ox of[-w,0,w]){x.strokeStyle=st;x.lineWidth=lw;x.beginPath();x.moveTo(px+ox,seg[0][1]-20);for(const s of seg)x.lineTo(px+ox+s[0],s[1]);x.stroke()}}
  for(let i=0;i<2600;i++){const v=R()*255|0;x.fillStyle=`rgba(${v},${v},${v},.06)`;x.fillRect(R()*w,R()*h,2+R()*3,3+R()*9)}});barkT.repeat.set(2,3);
 const trunkG=new THREE.CylinderGeometry(.085,.2,1,12,10);{const p=trunkG.attributes.position;for(let i=0;i<p.count;i++){const f=1+Math.max(0,-.28-p.getY(i))*1.8;p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}}
 const TN=MAP_ID==='desert'?34:mobileMode?155:440,SN=MAP_ID==='desert'?80:mobileMode?110:235;
-const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:.45,roughness:1});
+const barkM=new THREE.MeshStandardMaterial({map:barkT,bumpMap:barkT,bumpScale:.075,roughness:1});
 const trI=new THREE.InstancedMesh(trunkG,barkM,TN),brI=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.09,1,6,2).translate(0,.5,0),barkM,TN*5);
 const leafI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:leafM,alphaMap:leafA,alphaTest:.4,side:THREE.DoubleSide,roughness:.8,envMapIntensity:.35,emissive:0x050903,emissiveMap:leafM}),TN*72+SN*16);
-const pineI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshStandardMaterial({map:pineM,alphaMap:pineA,alphaTest:.4,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.3,emissive:0x0a1407,emissiveMap:pineM}),TN*(mobileMode?180:240));
+const pineI=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0),new THREE.MeshStandardMaterial({map:pineM,alphaMap:pineA,alphaTest:.4,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.3,emissive:0x020502,emissiveMap:pineM}),TN*(mobileMode?240:320));
 const D2=new THREE.Object3D(),V=new THREE.Vector3(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),ZA=new THREE.Vector3(0,0,1),MX=new THREE.Matrix4(),tc=new THREE.Color();
 let nT=0,nB=0,nL=0,nP=0;const setI=(im,i,c)=>{D2.updateMatrix();im.setMatrixAt(i,D2.matrix);im.setColorAt(i,c)};
 for(let t=0;t<12000&&nT<TN;t++){
@@ -441,14 +441,14 @@ for(let t=0;t<12000&&nT<TN;t++){
  const pine=Math.random()<(MAP_ID==="alpine"?.88:.38),sc=.8+Math.random()*.8,H=pine?(11+Math.random()*8)*sc:(7.5+Math.random()*4.5)*sc,lean=(Math.random()-.5)*.06,lx=Math.random()*6.28,tw=pine?.55:1;
  D2.position.set(x,H*.43,z);D2.quaternion.setFromEuler(new THREE.Euler(lean*Math.cos(lx),0,lean*Math.sin(lx)));D2.scale.set(sc*tw*(.9+Math.random()*.3)*1.3,H,sc*tw*(.9+Math.random()*.3)*1.3);setI(trI,nT++,tc.setRGB(.7+Math.random()*.3,.7+Math.random()*.28,.68+Math.random()*.25));
  if(!pine){
-  const R=(3+Math.random()*1.8)*sc*.95,cy=H*.74,hu=[.88+Math.random()*.2,.92+Math.random()*.16,.7+Math.random()*.3];
+  const R=(2.4+Math.random()*2.1)*sc,cy=H*.74,hu=[.88+Math.random()*.2,.92+Math.random()*.16,.7+Math.random()*.3];
   for(let b=0;b<5;b++){const a=b/5*6.283+Math.random(),sy=H*(.42+Math.random()*.25),len=R*(.75+Math.random()*.3);V.set(Math.cos(a)*len,len*.55,Math.sin(a)*len);const l=V.length();Q.setFromUnitVectors(UP,V.normalize());D2.position.set(x,sy,z);D2.quaternion.copy(Q);D2.scale.set(sc,l,sc);setI(brI,nB++,tc.setRGB(.55+Math.random()*.2,.5,.45))}
   for(let j=0;j<(mobileMode?54:72);j++){
    const dv=new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1);if(dv.lengthSq()>1||dv.lengthSq()<.01)continue;dv.normalize();
-   const rad=R*(.45+.55*Math.cbrt(Math.random()));D2.position.set(x+dv.x*rad,cy+dv.y*rad*.78,z+dv.z*rad);if(D2.position.y<H*.42)continue;
+   const rad=R*(.35+.65*Math.cbrt(Math.random())),lobes=.82+.22*Math.sin(Math.atan2(dv.z,dv.x)*5+lx);D2.position.set(x+dv.x*rad*lobes,cy+dv.y*rad*(.75+.2*Math.sin(lx)),z+dv.z*rad*lobes);if(D2.position.y<H*.42)continue;
    V.copy(dv).add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.1)).normalize();Q.setFromUnitVectors(ZA,V);
    D2.quaternion.copy(Q).multiply(new THREE.Quaternion().setFromAxisAngle(ZA,Math.random()*6.283));
-   const s=(2.4+Math.random()*1.25)*(.85+sc*.2)*(mobileMode?1.08:1);D2.scale.set(s,s,1);const lt=.62+.5*(dv.y*.5+.5)+Math.random()*.14;setI(leafI,nL++,tc.setRGB(hu[0]*lt,hu[1]*lt,hu[2]*lt))}
+   const s=(1.65+Math.random()*1.4)*(.85+sc*.2)*(mobileMode?1.08:1);D2.scale.set(s,s,1);const lt=.72+.34*(dv.y*.5+.5)+Math.random()*.12;setI(leafI,nL++,tc.setRGB(hu[0]*lt,hu[1]*lt,hu[2]*lt))}
  }else{
   const nW=(mobileMode?10:14)+(Math.random()*2|0),Rm=H*.19;
   for(let w_=0;w_<nW;w_++){const tt=w_/(nW-1),y=H*(.15+.81*tt),rr=Rm*Math.pow(1-tt,.85)+.5,cnt=Math.round(8-tt*3.5)+(Math.random()<.5?1:0),off=Math.random()*6.283;
