@@ -1874,25 +1874,36 @@ const visualModes=['clear','rain','mist'];let visualWeather=0;
 try{visualWeather=Math.max(0,visualModes.indexOf(localStorage.getItem('xion.weather')))}catch{}
 if(['metro','fortress','sunset'].includes(MAP_ID)){
  const rng=mulb(781),metro=MAP_ID==='metro';
- // Shared facade textures keep the city detailed without thousands of window meshes.
+ // Glass curtain-wall towers, shared procedural textures and geometry.
  const facades=[];
  for(let variant=0;variant<4;variant++){
   const cv=document.createElement('canvas');cv.width=512;cv.height=1024;const ctx=cv.getContext('2d');
-  const wall=['#777a7b','#9a9285','#555d64','#a4a09a'][variant];ctx.fillStyle=wall;ctx.fillRect(0,0,512,1024);
-  for(let j=0;j<18000;j++){ctx.fillStyle=rng()<.5?'rgba(0,0,0,.055)':'rgba(255,255,255,.06)';ctx.fillRect(rng()*512,rng()*1024,1+rng()*3,1+rng()*3)}
-  for(let y=24;y<990;y+=128){ctx.fillStyle='#343b40';ctx.fillRect(0,y+112,512,8);ctx.fillStyle='#c2bcb0';ctx.fillRect(0,y+120,512,5);
-   for(let x=22;x<480;x+=122){ctx.fillStyle='#24282b';ctx.fillRect(x-5,y-5,102,100);const lit=rng()<.22;const g=ctx.createLinearGradient(x,y,x+85,y+90);g.addColorStop(0,lit?'#e5c697':'#6b8493');g.addColorStop(.45,lit?'#9d805d':'#344c60');g.addColorStop(1,lit?'#b59a70':'#17242e');ctx.fillStyle=g;ctx.fillRect(x,y,92,90);ctx.fillStyle='#9ca2a2';ctx.fillRect(x+44,y,4,90);ctx.fillRect(x,y+44,92,3);ctx.fillStyle='rgba(255,255,255,.13)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+92,y);ctx.lineTo(x,y+60);ctx.fill()}
+  const colors=['#294b69','#365d79','#243d55','#526b79'];
+  ctx.fillStyle=colors[variant];ctx.fillRect(0,0,512,1024);
+  const sky=ctx.createLinearGradient(0,0,0,1024);sky.addColorStop(0,'#7ba4c6');sky.addColorStop(.48,colors[variant]);sky.addColorStop(1,'#101e2c');ctx.fillStyle=sky;ctx.fillRect(0,0,512,1024);
+  // Soft reflected cloud bands, broken up by curtain-wall mullions.
+  for(let j=0;j<18;j++){const x=rng()*512,y=rng()*650,r=35+rng()*100;const cloud=ctx.createRadialGradient(x,y,0,x,y,r);cloud.addColorStop(0,'rgba(220,235,248,.13)');cloud.addColorStop(1,'rgba(220,235,248,0)');ctx.fillStyle=cloud;ctx.fillRect(x-r,y-r,r*2,r*2)}
+  for(let y=0;y<1024;y+=32)for(let x=0;x<512;x+=32){
+   ctx.fillStyle=rng()<.045?'rgba(231,203,149,.55)':rng()<.5?'rgba(0,12,25,.19)':'rgba(155,200,230,.09)';ctx.fillRect(x+2,y+2,29,29);
+   ctx.fillStyle='#172b3b';ctx.fillRect(x,y,2,32);ctx.fillRect(x,y,32,2);
+   ctx.fillStyle='rgba(190,218,235,.22)';ctx.fillRect(x+2,y+2,1,29);
   }
-  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;facades.push(new THREE.MeshStandardMaterial({map:tex,roughness:.78,metalness:.06}));
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=mobileMode?2:8;facades.push(new THREE.MeshStandardMaterial({map:tex,roughness:.32,metalness:.32,envMapIntensity:.8}));
  }
- const roof=new THREE.MeshStandardMaterial({color:0x45494b,roughness:.94}),trim=new THREE.MeshStandardMaterial({color:0x777a7c,roughness:.8}),base=new THREE.MeshStandardMaterial({color:0x65696b,roughness:.92}),glass=new THREE.MeshStandardMaterial({color:0x263c4c,roughness:.24,metalness:.4});
- const box=(g,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;g.add(o);return o};
+ const roof=new THREE.MeshStandardMaterial({color:0x303b45,roughness:.85}),trim=new THREE.MeshStandardMaterial({color:0x53606a,roughness:.55,metalness:.35}),base=new THREE.MeshStandardMaterial({color:0x666d70,roughness:.85}),glass=new THREE.MeshStandardMaterial({color:0x243b50,roughness:.28,metalness:.35});
+ const unit=new THREE.BoxGeometry(1,1,1);
+ const box=(g,w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.receiveShadow=true;g.add(o);return o};
  for(let k=0;k<N;k+=mobileMode?24:16)for(const side of [-1,1]){
-  const h=metro?14+rng()*36:MAP_ID==="sunset"?10+rng()*28:8+rng()*14,w=9+rng()*5,d=8+rng()*6,pos=P[k].clone().addScaledVector(Nm[k],side*(MAP_ID==="sunset"?44+rng()*18:27+rng()*13));if(minD(pos.x,pos.z)<23)continue;
-  const g=new THREE.Group();g.position.copy(pos).setY(0);g.rotation.y=HD[k]+Math.PI/2;const f=facades[Math.floor(rng()*4)];
-  box(g,w,h,d,0,h/2,0,[f,f,roof,base,f,f]);box(g,w+.5,.5,d+.5,0,h+.25,0,trim);box(g,w+.7,.45,d+.7,0,.225,0,base);
-  box(g,w*.35,1.5,d*.35,0,h+1,0,roof);box(g,w*.22,2.6,.12,0,1.4,d/2+.08,glass);box(g,w*.36,.22,1.5,0,2.9,d/2+.55,trim);
-  if(rng()<.45)box(g,.13,2.4,.13,w*.3,h+1.5,0,trim);
+  const h=metro?30+rng()*65:MAP_ID==="sunset"?20+rng()*45:12+rng()*24,w=10+rng()*7,d=9+rng()*7,pos=P[k].clone().addScaledVector(Nm[k],side*(MAP_ID==="sunset"?44+rng()*18:30+rng()*13));if(minD(pos.x,pos.z)<25)continue;
+  const g=new THREE.Group();g.position.copy(pos).setY(0);g.rotation.y=HD[k]+Math.PI/2;const f=facades[Math.floor(rng()*4)],skin=[f,f,roof,base,f,f],pod=h*.24;
+  box(g,w*1.16,pod,d*1.15,0,pod/2,0,skin);
+  box(g,w*.83,h-pod,d*.84,-w*.07,(h+pod)/2,-d*.05,skin);
+  box(g,w*.88,.45,d*.89,-w*.07,h+.225,-d*.05,trim);
+  box(g,w*.42,h*.28,d*.72,w*.42,h*.14,d*.13,skin);
+  box(g,w*.48,.38,d*.77,w*.42,h*.28+.19,d*.13,trim);
+  box(g,w*1.2,.42,d*1.19,0,pod+.21,0,trim);
+  box(g,w*.28,1.6,d*.28,-w*.07,h+.8,-d*.05,roof);
+  if(!mobileMode){box(g,w*.46,3.1,.16,0,1.55,d*.58,glass);box(g,w*.55,.25,1.3,0,3.3,d*.61,trim)}
   S.add(g);
  }
 }
