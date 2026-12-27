@@ -1,4 +1,4 @@
-const CACHE='xion-race-mobile-13';
+const CACHE='xion-race-mobile-14';
 const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','xion-crew.css','GLTFLoader.js']
  .map(file=>new URL(file,self.registration.scope).href);
 const MODELS=['abandoned-hospital-building.glb','art-deco-skyscraper.glb','modern-apartment-building.glb'].map(file=>new URL(file,self.registration.scope).href);
