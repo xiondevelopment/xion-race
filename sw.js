@@ -1,6 +1,7 @@
-const CACHE='xion-race-mobile-11';
-const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','xion-crew.css']
+const CACHE='xion-race-mobile-12';
+const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','xion-crew.css','GLTFLoader.js']
  .map(file=>new URL(file,self.registration.scope).href);
+const MODELS=['abandoned-hospital-building.glb','art-deco-skyscraper.glb','modern-apartment-building.glb'].map(file=>new URL(file,self.registration.scope).href);
 async function saveGame(){
  const cache=await caches.open(CACHE);
  const missing=[];
@@ -17,14 +18,14 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  await self.clients.claim()
 })()));
 self.addEventListener('message',event=>{
- if(event.data==='SAVE_GAME'&&event.ports[0])event.waitUntil(saveGame().catch(()=>false).then(ok=>event.ports[0].postMessage(ok)))
+ if(event.data==='SAVE_GAME'&&event.ports[0])event.waitUntil(saveGame().then(async ok=>{if(!ok)return false;const cache=await caches.open(CACHE);await Promise.all(MODELS.map(async url=>{if(!(await cache.match(url))?.ok)await cache.add(url)}));return true}).catch(()=>false).then(ok=>event.ports[0].postMessage(ok)))
 });
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET')return;
  const url=new URL(req.url);url.search='';url.hash='';
  const key=url.href===self.registration.scope?CORE[0]:url.href;
- if(!CORE.includes(key))return;
+ if(!CORE.includes(key)&&!MODELS.includes(key))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
   const saved=await cache.match(key);
