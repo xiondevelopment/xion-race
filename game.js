@@ -27,12 +27,12 @@ function renderCap(){
  return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
 }
 let renderScale=renderCap(),perfFrames=0,perfStart=performance.now();R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight);
-R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;if(window.XionFX&&(!mobileMode||params.get('fx')==='1'))XionFX.install(THREE,R,mobileMode);
+R.shadowMap.enabled=!mobileMode;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.96;R.outputEncoding=THREE.sRGBEncoding;R.physicallyCorrectLights=true;if(window.XionFX&&(!mobileMode||params.get('fx')==='1'))XionFX.install(THREE,R,mobileMode);
 const S=new THREE.Scene();const MAP_THEME={sunset:{fog:0xe6b396,ground:0xc5c5b0},alpine:{fog:0x9db9c7,ground:0x9ca99f},coast:{fog:0xb8dce5,ground:0xb2b39e},desert:{fog:0xd7a078,ground:0xb5a080},metro:{fog:0x43516d,ground:0x626879},fortress:{fog:0x997b75,ground:0x81736b}}[MAP_ID];S.fog=new THREE.FogExp2(MAP_THEME.fog,MAP_ID==='alpine'?.00105:MAP_ID==='sunset'?.00125:.00082);
 const C=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,3000);
 // Build one panoramic sky for the camera and the filtered reflections on paint and glass.
 const lighting={
- sunset:['#233f66','#7992ad','#f3b59a','#ffdb9d',.185,0xffc28c,3.65],
+ sunset:['#38516d','#8b9eaf','#d8b6a0','#ffe5c3',.24,0xffdfbb,3.1],
  alpine:['#214e83','#73a5cb','#c4d6e4','#fff4d7',.48,0xffefd9,4.0],
  coast:['#17527c','#52a5cf','#b8dce5','#fff5d4',.355,0xffedcd,4.3],
  desert:['#334c71','#829db0','#f8c798','#ffdf9b',.235,0xffd49b,4.1],metro:['#111a35','#384a70','#7d7191','#b9c8ff',.18,0xaacaff,2.5],fortress:['#302a36','#76616a','#c58f78','#ffbb88',.22,0xffa47c,3.1]
@@ -75,10 +75,10 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(2200,48,24),new THREE.ShaderMa
  fragmentShader:`uniform sampler2D panorama;varying vec3 dir;
  void main(){vec3 d=normalize(dir);vec2 uv=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);gl_FragColor=texture2D(panorama,uv);}`
 }));sky.renderOrder=5;S.add(sky);
-S.add(new THREE.HemisphereLight(0xdbe8ff,0x9b8c76,1.25));
+S.add(new THREE.HemisphereLight(0xdbe8ff,0x9b8c76,.72));
 const sun=new THREE.DirectionalLight(lighting[5],lighting[6]);sun.castShadow=true;sun.shadow.mapSize.set(mobileMode?1024:3072,mobileMode?1024:3072);sun.shadow.radius=3;sun.shadow.bias=-.00018;sun.shadow.normalBias=.019;
 
-const fill=new THREE.DirectionalLight(0xd1e1ff,.38);fill.position.set(-180,100,-120);S.add(fill);
+const fill=new THREE.DirectionalLight(0xd1e1ff,.18);fill.position.set(-180,100,-120);S.add(fill);
 Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:1,far:400});S.add(sun,sun.target);
 // textures
 function cv(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(mobileMode?8:16,R.capabilities.getMaxAnisotropy());return t}
@@ -197,7 +197,7 @@ const pavement=cv(512,512,(x,w,h)=>{
   data.data.set([255*r,255*r,255*r,255],(j*w+i)*4)
  }x.putImageData(data,0,0)
 });pavement.encoding=THREE.LinearEncoding;
-const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.065,roughnessMap:pavement,roughness:.88,metalness:0,envMapIntensity:.9});
+const roadMat=new THREE.MeshStandardMaterial({map:roadT,bumpMap:roadBump,bumpScale:.065,roughnessMap:pavement,roughness:.93,metalness:0,envMapIntensity:.55});
 ribbon(-W/2,W/2,.03,roadMat,Math.round(LEN/22));
 // Narrow worn concrete edge strips and loose gravel verges blend the asphalt into the landscape.
 const kerb=cv(128,512,(x,w,h)=>{
@@ -1932,14 +1932,14 @@ if(['metro','fortress','sunset'].includes(MAP_ID)){
    const source=asset.scene;source.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
    if(!Number.isFinite(size.y)||size.y<.001||size.x<.001||size.z<.001)return;
-   source.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.map)m.map.anisotropy=Math.min(R.capabilities.getMaxAnisotropy(),mobileMode?2:8)}});
+   source.traverse(o=>{if(o.isMesh){o.castShadow=!mobileMode;o.receiveShadow=true;for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m?.map)m.map.anisotropy=Math.min(R.capabilities.getMaxAnisotropy(),mobileMode?2:8)}});
    slots[type].forEach(({g,w,h,d},index)=>{
     const scale=Math.min(h/size.y,w*1.5/size.x,d*1.5/size.z);
     const detail=new THREE.Group(),model=source.clone(true);
     model.position.sub(center);model.position.y+=size.y/2;detail.add(model);detail.scale.setScalar(scale);
     const lod=new THREE.LOD();lod.position.copy(g.position);lod.rotation.copy(g.rotation);
     g.position.set(0,0,0);g.rotation.set(0,0,0);S.remove(g);
-    lod.addLevel(detail,0);lod.addLevel(g,mobileMode?85:210);S.add(lod);
+    lod.addLevel(detail,0);lod.addLevel(g,mobileMode?105:300);S.add(lod);
    });
   },undefined,error=>console.warn('Building asset fallback:',file,error));
  });
