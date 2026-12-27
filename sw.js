@@ -1,4 +1,4 @@
-const CACHE='xion-race-mobile-10';
+const CACHE='xion-race-mobile-11';
 const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','xion-crew.css']
  .map(file=>new URL(file,self.registration.scope).href);
 async function saveGame(){
