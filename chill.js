@@ -69,30 +69,37 @@ function createChillDrive(){
     }
    }
   }else{
+   // A compact silhouette for passing riders. Retain the same three
+   // instanced draws per traffic class, including the lights.
    for(const z of [-.827,.835]){
-    add(trim,new THREE.TorusGeometry(.276,.089,7,20).rotateY(Math.PI/2),0,.37,z,black);
-    add(trim,new THREE.CylinderGeometry(.172,.172,.105,18).rotateZ(Math.PI/2),0,.37,z,steel);
-    for(let a=0;a<3;a++)add(trim,new THREE.BoxGeometry(.075,.461,.033).rotateX(a*Math.PI/3),0,.37,z,dark)
+    const rear=z<0;
+    add(trim,new THREE.TorusGeometry(.275,.088,7,22).scale(1,1,rear?1.34:.93).rotateY(Math.PI/2),0,.37,z,black);
+    add(trim,new THREE.CylinderGeometry(.133,.133,.105,16).rotateZ(Math.PI/2),0,.37,z,steel);
+    for(let a=0;a<4;a++)add(trim,new THREE.BoxGeometry(.074,.468,.024).rotateX(a*Math.PI/4),0,.37,z,dark)
    }
-   oval(trim,0,.53,0,.229,.269,.475,dark);
-   oval(paint,0,.858,.246,.285,.216,.436);
-   oval(paint,0,.868,-.571,.18,.082,.359);
-   oval(trim,0,1.081,.699,.185,.175,.131,glass);
-   oval(paint,0,.927,.73,.222,.154,.157);
-   oval(lights,0,.953,.862,.154,.055,.042,0xc0faff);
-   box(lights,0,.872,-.914,.214,.058,.042,0xff1b39);
-   oval(trim,0,1.139,-.168,.208,.324,.228,dark);
-   oval(paint,0,1.478,-.018,.154,.165,.174);
-   oval(trim,0,1.491,.059,.151,.091,.144,glass);
+   shell(trim,[[-.54,.42,.71,.15,.11],[-.182,.256,.91,.204,.17],[.191,.244,.941,.23,.204],[.397,.42,.89,.196,.177]],dark);
+   shell(paint,[[-.278,.301,.428,.171,.159],[.177,.24,.68,.264,.245],[.401,.446,.954,.302,.272],[.511,.763,1.02,.23,.21]]);
+   shell(paint,[[-.971,1.001,1.091,.086,.068],[-.744,.93,1.080,.164,.141],[-.382,.792,.938,.148,.128],[-.127,.729,.887,.175,.15]]);
+   shell(trim,[[-.704,.968,1.034,.166,.14],[-.505,.905,.967,.177,.155],[-.173,.868,.958,.144,.131]],black);
+   shell(paint,[[-.29,.802,.976,.106,.09],[-.061,.816,1.138,.183,.15],[.154,.861,1.171,.211,.141],[.394,.881,1.024,.154,.091]]);
+   shell(paint,[[.17,.766,.922,.23,.206],[.41,.809,1.03,.307,.257],[.72,.866,1.103,.297,.236],[.961,.938,1.028,.194,.12],[1.056,.965,1.013,.083,.065]]);
+   shell(trim,[[.5,1.022,1.296,.165,.079],[.753,1.029,1.223,.166,.115],[.954,1.005,1.074,.097,.068]],glass);
+   shell(trim,[[-.562,.944,1.136,.156,.124],[-.346,.964,1.212,.174,.126],[-.107,1.097,1.373,.198,.128],[.082,1.191,1.389,.154,.118]],dark);
+   oval(paint,0,1.476,.146,.148,.159,.173);
+   oval(trim,0,1.492,.201,.153,.079,.142,glass);
    for(const side of [-1,1]){
-    rod(trim,[[side*.093,.37,.835],[side*.115,1.056,.434]],.037,steel);
-    rod(trim,[[side*.087,.372,-.818],[side*.128,.434,-.126]],.043,steel);
-    rod(trim,[[side*.14,1.26,-.089],[side*.32,1.05,.127]],.077,dark);
-    oval(paint,side*.175,1.24,-.084,.079,.09,.092);
-    rod(trim,[[side*.319,1.05,.127],[side*.269,1.106,.401]],.059,dark);
-    rod(trim,[[side*.093,.96,-.344],[side*.269,.761,.059]],.108,dark);
-    rod(trim,[[side*.269,.761,.059],[side*.245,.435,-.257]],.083,dark);
-    oval(trim,side*.247,.425,-.205,.066,.069,.124,black)
+    rod(trim,[[side*.102,.37,.835],[side*.115,1.132,.51]],.034,0xb59765);
+    rod(trim,[[side*.115,.372,-.818],[side*.156,.509,-.17]],.05,steel);
+    rod(trim,[[side*.155,1.294,-.028],[side*.31,1.063,.104]],.081,dark);
+    oval(paint,side*.194,1.285,-.032,.084,.09,.098);
+    rod(trim,[[side*.308,1.058,.106],[side*.293,1.173,.349]],.064,dark);
+    rod(trim,[[side*.093,1.018,-.354],[side*.278,.753,.013]],.107,dark);
+    rod(trim,[[side*.278,.753,.013],[side*.263,.496,-.299]],.079,dark);
+    oval(trim,side*.262,.497,-.25,.066,.069,.124,black);
+    rod(trim,[[side*.186,.313,-.327],[side*.235,.496,-.721]],.065,steel);
+    rod(trim,[[side*.236,.493,-.715],[side*.24,.507,-.744]],.061,black);
+    rod(lights,[[side*.03,.979,1.062],[side*.223,1.007,.95]],.018,0xc0faff);
+    rod(lights,[[0,1.023,-.982],[side*.101,1.057,-.968]],.02,0xff1b39)
    }
   }
   const pieces=[];
@@ -197,7 +204,7 @@ function createChillDrive(){
    const bike=c.kind===2,base=c.kind===1?1.02:.84;
    for(let i=0;i<(bike?2:4);i++){
     const head=i%2===0;
-    part.position.set(bike?0:i<2?-.593:.593,bike?(head?.953:.872):base-(head?.361:.158),bike?(head?.92:-.96):head?2.29:-2.32);
+    part.position.set(bike?0:i<2?-.593:.593,bike?(head?.987:1.038):base-(head?.361:.158),bike?(head?1.065:-.985):head?2.29:-2.32);
     part.rotation.y=head?0:Math.PI;part.scale.setScalar(1);
     part.updateMatrix();part.matrix.premultiply(root.matrix);
     glints.setColorAt(glints.count,head?headGlow:tailGlow);

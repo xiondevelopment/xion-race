@@ -122,16 +122,17 @@ const XionCrew=(()=>{
   const shape=[[base,.164,.124],[base+.018,.167,.125],[base+.046,.17,.127,-.005,0,.005],[base+.061,.167,.123,0,0,.007],[base+.076,.17,.13,0,0,.008],[1.184,waist,.119,-.006,0,.008],[1.201,waist+.006,.123,-.005,0,.006],[1.22,waist,.118,-.003,0,.009],[1.265,waist+.011,.128,-.001,0,.006],[1.328,bust-.016,.135,0],[1.378,bust,.141,.001],[1.421,armX+.003,.123,-.006],[1.461,armX+.019,.106,-.01],[1.485,armX-.005,.09,-.01],[1.507,.118,.083,-.002],[1.522,.078,.077]];
   form(coat,torso,shape,0,.0045,small?26:38,.91);
   // V-shaped shirt opening, double zipper tape, yoke and collar.
-  const opening=y=>suit?.003:blend(id===0?.042:big?.052:.029,big?.094:.05,ramp(y,base,1.48));
+  // The wide jacket opening tapers where the collar narrows.
+  const opening=(y,r)=>Math.min(r*.96,suit?.003:blend(id===0?.042:big?.052:.029,big?.094:.05,ramp(y,base,1.48)));
   add(panel(10,shape.length-1,(u,v,j)=>{
-   const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y);
+   const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y,rx);
    return [x,y,cz+rz*sqrt(1-(x/rx)**2)+.006]
   },false),shirt,torso);
   form(coat,collar,[[1.473,.128,.109,-.008],[1.517,.111,.102,-.015],[1.547,.104,.093,-.017],[1.55,.099,.089,-.017]],0,.001);
   form(rubber,collar,[[1.546,.105,.094,-.017],[1.553,.101,.092,-.017]]);
   const hardware=0x93959a,thread=id===3?0xb7a990:big?0x757354:0x46464b;
   for(const s of [-1,1]){
-   const edge=shape.slice(0,-1).map(([y,r,d,z=0])=>[s*opening(y),y,z+d*sqrt(1-(opening(y)/r)**2)+.006]);
+   const edge=shape.slice(0,-1).map(([y,r,d,z=0])=>[s*opening(y,r),y,z+d*sqrt(1-(opening(y,r)/r)**2)+.006]);
    line(big?coat:rubber,torso,edge,big?.009:.006,22);
    if(!big)line(hardware,torso,edge.map(([x,y,z])=>[x-s*.002,y,z+.005]),.0017,22);
    if(big){
