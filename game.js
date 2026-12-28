@@ -1032,7 +1032,7 @@ crowdT.value=t;vb.style.display=mode=='menu'?'none':'';fans.forEach((m,i)=>m.pos
  heli.visible=airborne;heli.position.lerp(target,.055);heli.rotation.y=Math.atan2(p.pos.x-heli.position.x,p.pos.z-heli.position.z);heliRotor.rotation.y=t*23;heliTailRotor.rotation.x=t*34;
  heliGunner.rotation.y=Math.sin(t*1.8)*.18;heliGunner.rotation.x=.12+Math.sin(t*2.3)*.035;
  for(let i=0;i<tracers.length;i++){const active=mode==='race'&&heli.visible&&(t%(0.72+i*.09))<.085;tracers[i].visible=active;if(active){const a=heli.localToWorld(new THREE.Vector3(1.45,-.16,.95+i*.08)),b=p.pos.clone().addScaledVector(forward,13+i*3);b.y+=.35;tracers[i].geometry.setFromPoints([a,b]);tracers[i].geometry.attributes.position.needsUpdate=true}}
- cars.forEach(c=>{if(c.d.type!=='bike')c.m.sw.rotation.z=-c.st*1.6;c.m.head.visible=!(c===p&&view==2&&mode!='menu')})}
+ cars.forEach(c=>{if(c.d.type!=='bike')c.m.sw.rotation.z=-c.st*1.6;const showFace=!(c===p&&view===2&&!roam&&mode!=='menu');c.m.head.visible=showFace&&!c.m.originalCrew;c.m.originalCrew?.look(showFace,c.st||0)})}
 // cars
 // Garage builds are plain data. Factory specifications stay immutable for multiplayer.
 const neonTexture=cv(128,128,x=>{
@@ -1212,7 +1212,7 @@ function assemble(i,b){
  const m=finishBuild(makeCar2(d),d,b);fitCoupe(m,d,b,i);return m
 }
 function releaseModel(m){
- m.retired=true;
+ m.retired=true;m.skeleton?.dispose();
  m.g.removeFromParent?.();if(m.g.parent)m.g.parent.remove(m.g);
  const materials=new Set();m.g.traverse(o=>{if(o.isMesh){if(!o.geometry.userData.sharedCoupe)o.geometry.dispose();materials.add(o.material)}});materials.forEach(mat=>mat.dispose())
 }
@@ -2309,7 +2309,7 @@ function pickMode(m){
 }
 function modeUrl(){
  const url=new URL(location.href);
- url.searchParams.set('mode',selectedMode==='chill'?'chill':RACE_MODE);
+ url.searchParams.set('mode',selectedMode==='chill'?'chill':selectedMode==='world'?'world':RACE_MODE);
  url.searchParams.set('map',MAP_ID);
  return url
 }
@@ -2321,7 +2321,7 @@ menuModes.forEach(v=>$(v+'Tab').onclick=()=>{
  }
  history.replaceState(null,'',modeUrl())
 });
-pickMode(chillLink?'chill':'race');
+pickMode(chillLink?'chill':params.get('mode')==='world'?'world':'race');
 $('options').onclick=()=>$('preferences').showModal();
 $('closePrefs').onclick=()=>$('preferences').close();
 $('modePick').onchange=()=>{
@@ -3282,7 +3282,7 @@ function applyRaceCrew(c,id){
  const info=crew[id],m=c.m,p=m.parts,bike=c.d.type==='bike';
  c.crewId=id;
  if(m.originalCrew){releaseModel(m.originalCrew);m.originalCrew=null}
- m.driver.visible=!raceOutfit;
+ m.driver.visible=m.head.visible=!raceOutfit;
  if(raceOutfit){const avatar=makeWalker(id);avatar.seated(bike);if(m.coupe)avatar.g.position.add(m.driver.position);m.g.add(avatar.g);m.originalCrew=avatar;}
  p.suit.color.copy(linearColor(info[3]));p.helmet.color.copy(linearColor(info[4]));if(m.crewAccent)m.crewAccent.color.copy(linearColor(info[4]));
  // Character-specific helmet identification, keeping protective racing equipment.
@@ -3298,132 +3298,7 @@ refreshRaceCrew();
 const outfitBar=document.createElement('div');outfitBar.style.cssText='display:flex;gap:6px;margin:6px 0';raceCrewBar.after(outfitBar);
 const outfitButtons=['Racing suit','Without suit'].map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='flex:1;padding:7px;background:#17202c;color:white;border:1px solid #657489;border-radius:5px';b.onclick=()=>{raceOutfit=!!i;try{localStorage.setItem('xion.raceOutfit',raceOutfit?'original':'suit')}catch{}refreshOutfit();applyRaceCrew(pl(),raceCrew)};outfitBar.appendChild(b);return b});
 function refreshOutfit(){outfitButtons.forEach((b,i)=>{b.style.borderColor=!!i===raceOutfit?'#ff943c':'#657489';b.setAttribute('aria-pressed',!!i===raceOutfit)})}refreshOutfit();
-function makeWalker(i,bald=false,suited=false){
- const g=new THREE.Group(),body=new THREE.Group(),arms=[],legs=[],eyes=[],female=i===1,broad=i===2;
- g.add(body);
- const mat=(c,r=.78)=>new THREE.MeshStandardMaterial({color:linearColor(c),roughness:r});
- const jacket=mat(bald?0x141018:crew[i][3],i===0?.41:.78),piping=mat(bald?0xb91c35:crew[i][4]),denim=mat(crew[i][5]),skin=mat(crew[i][6]),hair=mat(0x191517),boot=mat(i===3?0xededed:broad?0x64462e:0x241f1e),tee=mat(i===0?0xeae3d8:0x171c24),silver=mat(0xb8b8b9,.24);
- const group=(to,x,y,z)=>{const m=new THREE.Group();m.position.set(x,y,z);to.add(m);return m};
- const mesh=(to,geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;to.add(m);return m};
- function oval(to,m,x,y,z,w,h,d){const o=mesh(to,new THREE.SphereGeometry(1,24,18),m,x,y,z);o.scale.set(w,h,d);return o}
- function taper(to,m,x,y,z,w1,w2,h,depth){const o=mesh(to,new THREE.CylinderGeometry(w1,w2,h,24),m,x,y,z);o.scale.z=depth;return o}
- function seam(to,m,pts,r){mesh(to,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),12,r,6),m,0,0,0)}
- const wide=broad?.238:female?.18:.21;
- const stitch=mat(0x77736b),zip=mat(0x33363b,.42);
- oval(body,denim,0,.925,0,.181,.14,.126);
- taper(body,tee,0,1.2,0,wide*.88,.138,.48,.7);
- taper(body,jacket,0,1.245,-.015,wide,.153,female?.375:.49,.68);
- oval(body,jacket,0,1.423,-.012,wide*1.06,.093,.13);
- taper(body,skin,0,1.53,0,.071,.078,.17,.97);
- taper(body,jacket,0,1.48,-.009,.12,.107,.078,1);
- seam(body,zip,[[0,1.46,.137],[0,1.25,.126],[0,1.04,.105]],.006);
- for(const side of [-1,1]){seam(body,stitch,[[side*.075,1.17,.116],[side*.12,1.15,.10],[side*.15,1.13,.08]],.003);}
- const face=group(body,0,1.677,.01);
- oval(face,skin,0,0,0,.107,.143,.114);
- oval(face,skin,0,-.049,.018,.091,.099,.094);
- const lip=mat(i===1?0x99504b:0x925b50),iris=mat(i===1?0x59412c:0x34291f),white=mat(0xe6ded3),pupil=mat(0x100e0d),glint=mat(0xffffff,.2);
- for(const side of [-1,1]){oval(face,skin,side*.057,-.035,.071,.047,.038,.043);oval(face,skin,side*.019,-.043,.115,.013,.013,.012)}
- oval(face,skin,0,-.032,.118,.018,.031,.021);
- oval(face,lip,0,-.078,.112,.032,.007,.009);oval(face,skin,0,-.091,.106,.027,.009,.009);
- if(!bald)oval(face,hair,0,.065,-.029,.115,broad?.091:.116,.121);
- if(!bald)oval(face,hair,0,.005,-.078,.095,.107,.053);
- if(!bald&&(i===0||broad))oval(face,hair,0,-.106,.034,.088,.06,.085);
- if(!bald&&!broad&&!female)for(let k=0;k<22;k++){const a=k*2.4;oval(face,hair,.085*Math.cos(a),.129+.018*Math.sin(k),.072*Math.sin(a),.039,i===3?.058:.041,.051)}
- if(female){oval(face,hair,0,.099,-.132,.061,.057,.07);oval(face,hair,0,-.053,-.19,.052,.185,.065).rotation.x=.34}
- for(const side of [-1,1]){
-  oval(face,skin,side*.104,-.01,0,.017,.035,.019);oval(face,lip,side*.115,-.01,.004,.006,.019,.009);
-  const eyeMat=mat(0x1d1715);eyes.push(eyeMat);
-  oval(face,white,side*.042,.002,.104,.023,.011,.009);oval(face,iris,side*.042,.002,.113,.010,.010,.004);oval(face,eyeMat,side*.042,.002,.117,.005,.006,.002);oval(face,glint,side*.042-.003,.006,.119,.002,.002,.001);oval(face,skin,side*.042,.013,.107,.024,.005,.008);
-  oval(face,hair,side*.043,.024,.105,.03,.005,.007).rotation.z=side*.1;
-  seam(body,piping,[[side*.052,1.45,.113],[side*.052,1.26,.116],[side*.049,female?1.06:1.01,.088]],.009);
-  seam(body,jacket,[[side*.067,1.44,.091],[side*.09,1.25,.08],[side*.081,female?1.08:1.036,.058]],.044);
-  const arm=group(body,side*wide,1.408,0),elbow=group(arm,0,-.297,0);arms.push({arm,elbow,side});
-  oval(arm,jacket,0,-.035,0,.081,.092,.093);
-  taper(arm,broad?skin:jacket,0,-.16,0,.079,.059,.30,1.04);
-  if(broad)taper(arm,jacket,0,-.093,0,.082,.09,.18,1);
-  else seam(arm,piping,[[side*.073,-.03,0],[side*.071,-.16,0],[side*.055,-.3,0]],.012);
-  oval(elbow,broad?skin:jacket,0,0,0,.061,.063,.065);
-  taper(elbow,broad?skin:jacket,0,-.124,0,.062,.042,.25,1);
-  taper(elbow,broad?silver:piping,0,-.238,0,.047,.045,.039,1);
-  oval(elbow,skin,0,-.292,0,.039,.047,.026);for(let f=0;f<4;f++){const finger=oval(elbow,skin,(f-1.5)*.018,-.342+(f===0||f===3?.009:0),.008,.010,.039,.013);finger.rotation.x=-.16;}
-  oval(elbow,skin,-side*.026,-.306,.034,.018,.044,.02);
-  const leg=group(body,side*.095,.92,0),knee=group(leg,0,-.43,0);legs.push({leg,knee,side});
-  taper(leg,denim,0,-.207,0,.093,.072,.435,1.18);
-  if(broad||female)mesh(leg,new THREE.BoxGeometry(.04,.144,.116),denim,side*.076,-.277,0);
-  oval(knee,denim,0,0,0,.073,.079,.089);
-  taper(knee,denim,0,-.19,0,.075,.056,.38,1.17);
-  taper(knee,boot,0,-.367,0,.064,.069,.101,1.07);
-  oval(knee,boot,0,-.423,.04,.072,.062,.145);
-  oval(knee,i===1?silver:boot,0,-.462,.043,.073,.021,.146);
- }
- body.scale.set(female?.94:1,female?.947:broad?1.04:1,1);
- if(suited){
-  face.clear();oval(face,piping,0,0,0,.166,.176,.184);oval(face,zip,0,.01,.125,.155,.09,.09);
-  denim.color.copy(jacket.color);skin.color.copy(jacket.color)
- }
- const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.69).rotateX(-Math.PI/2),bikeShade.clone());shadow.position.y=.013;g.add(shadow);
- const aura=new THREE.Group();body.add(aura);
- const energy=new THREE.MeshBasicMaterial({color:0x50dfff,transparent:true,opacity:.86,blending:THREE.AdditiveBlending,depthWrite:false});
- for(let j=0;j<5;j++){const pts=[];for(let k=0;k<17;k++){let a=j*1.257+k*.16,r=.36+.09*Math.sin(k*51+j);pts.push([r*Math.cos(a),.12+k*.108,r*Math.sin(a)])}seam(aura,energy,pts,.009)}
- const shield=new THREE.Mesh(new THREE.SphereGeometry(1.13,24,18),new THREE.MeshBasicMaterial({color:0x42cfff,transparent:true,opacity:.19,depthWrite:false,blending:THREE.AdditiveBlending}));shield.position.y=.94;body.add(shield);
- return {g,combat:null,recover(flat,air,kneel,lift,seat,s){
-  shadow.visible=flat+air+seat<.01;
-  body.rotation.x+=-flat*Math.PI/2+.45*kneel+.32*lift+.36*seat;
-  body.position.y-=.24*kneel;
-  body.position.z=-.925*body.scale.y*Math.sin(body.rotation.x);
-  for(const {arm,elbow,side} of arms){
-   arm.rotation.z+=side*(air+.28*flat+.2*lift);
-   arm.rotation.x-=.8*air+.85*kneel+1.35*lift;elbow.rotation.x-=.56*kneel+.38*lift
-  }
-  for(const {leg,knee,side} of legs){
-   const swing=side===-s?Math.sin(Math.PI*seat):0;
-   leg.rotation.z=side*(.21*air+.13*flat+.6*seat+.85*swing);
-   leg.rotation.x-=.35*air+1.17*kneel+.82*seat;
-   knee.rotation.x+=.52*air+1.56*kneel+1.58*seat
-  }
- },seated(bike){
- shadow.visible=aura.visible=shield.visible=false;
- g.scale.setScalar(bike?.86:.68);
- body.rotation.x=bike?.68:.06;
- // Anchor hips to the actual saddle, rather than the motorcycle origin.
- body.position.set(0,bike?.27:-.18,bike?-.87:-.50);
- if(bike){const hip=new THREE.Vector3(0,.925*body.scale.y,0).applyEuler(body.rotation).multiplyScalar(.86);g.position.set(0,1.06-hip.y-body.position.y*.86,-.43-hip.z-body.position.z*.86)}
- else g.position.x=.3;
- for(const {leg,knee,side} of legs){leg.rotation.x=bike?-.82:-1.42;leg.rotation.z=side*(bike?.64:.12);knee.rotation.x=bike?1.68:1.35;knee.rotation.z=bike?-side*.35:0}
- for(const {arm,elbow,side} of arms){arm.rotation.x=bike?-1.48:-1.18;arm.rotation.z=side*(bike?.38:.22);elbow.rotation.x=bike?-.42:-.55}
- face.rotation.x=bike?-.68:0;
- // Two-bone arm IK: solve each wrist against the actual grip in vehicle coordinates.
- if(bike){
-  g.updateMatrixWorld(true);
-  for(const {arm,elbow,side} of arms){
-   const grip=bikeGrip(side);
-   const target=body.worldToLocal(grip.clone()),origin=arm.position.clone(),delta=target.clone().sub(origin);
-   const dist=delta.length(),extension=Math.max(1,dist/.58),l1=.297*extension,l2=.292*extension,reach=dist,axis=delta.normalize();
-   const bend=new THREE.Vector3(side*.65,-1,0);bend.addScaledVector(axis,-bend.dot(axis)).normalize();
-   const along=(l1*l1-l2*l2+reach*reach)/(2*reach),height=Math.sqrt(Math.max(0,l1*l1-along*along));
-   const joint=origin.clone().addScaledVector(axis,along).addScaledVector(bend,height);
-   arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),joint.clone().sub(origin).normalize());
-   body.add(elbow);elbow.position.copy(joint);
-   elbow.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),target.clone().sub(joint).normalize());
-   arm.scale.y=elbow.scale.y=extension;
-   // Replace the open walking hand with a closed grip in the bike's reference frame.
-   for(const child of elbow.children)if(child.position.y<-.27)child.visible=false;
-   const fist=group(g,0,0,0);fist.position.copy(g.worldToLocal(grip));
-   oval(fist,skin,0,.024,-.019,.056,.036,.044);
-   for(let k=0;k<4;k++)oval(fist,skin,(k-1.5)*.025,0,.029,.014,.042,.019);
-   oval(fist,skin,-side*.042,-.022,-.015,.022,.019,.041);
-  }
- }
- },pose(t,speed,y,carry,powered,guard){
-  const stride=Math.min(1,speed/4),beat=Math.sin(t)*stride;
-  body.position.y=y+Math.abs(beat)*.035+Math.sin(t*.32)*.003;body.rotation.x=stride*.075;body.rotation.z=beat*.025;face.rotation.y=Math.sin(t*.5)*.035*(1-stride);
-  for(const {leg,knee,side} of legs){leg.rotation.x=side*beat*.65-(y>0?.42:0);knee.rotation.x=.07+.7*Math.max(0,-side*Math.cos(t))*stride+(y>0?.45:0)}
-  for(const {arm,elbow,side} of arms){arm.rotation.z=side*(carry?.33:.115);arm.rotation.x=carry?-2.83:-side*beat*.6;elbow.rotation.x=carry?-.22:-.18-stride*.48}
-  if(this.combat){const q=this.combat,p=q.p||0,hit=Math.sin(Math.PI*p),wind=Math.sin(Math.PI*Math.min(1,p*2));body.rotation.y=0;body.rotation.x=.12;for(const {arm,elbow,side} of arms){arm.rotation.x=-1.15;arm.rotation.z=side*.23;elbow.rotation.x=-1.75}for(const {leg,knee,side} of legs){leg.rotation.x=side*.22;knee.rotation.x=.3}if(q.kind==='hit'){body.rotation.x=-.45*hit;body.rotation.z=.28*hit}else if(q.kind==='kick'){legs[0].leg.rotation.x=-1.65*hit;legs[0].knee.rotation.x=.2;body.rotation.x=-.25*hit}else if(q.kind==='blast'){for(const {arm,elbow} of arms){arm.rotation.x=-1.65;elbow.rotation.x=-.15}body.rotation.x=-.13*hit}else if(q.kind==='dodge'){body.position.y-=.45*hit;body.rotation.z=.5*hit}else if(q.kind==='punch'){const a=arms[q.side||0];a.arm.rotation.x=-1.2-.65*wind;a.elbow.rotation.x=-1.7+1.6*hit;body.rotation.y=(q.side?1:-1)*.55*hit;body.position.y-=.08*hit}}else body.rotation.y=0;shield.visible=guard;aura.visible=powered;aura.rotation.y=t*1.3;
-  for(const m of eyes)m.emissive.setHex(powered?0x39daff:0)
- }}
-}
-
+function makeWalker(i,bald=false,suited=false){return XionCrew.create(i,bald,suited)}
 const abilities=['Super speed','Freeze time','Shield','Teleport','Lift vehicle'];
 let roam=null,choosing=false,pickCrew=0;
 function chooseCrew(i){
@@ -3453,12 +3328,12 @@ function startWorld(){
  if(!storyActive)startBikeGuns(cars.filter(c=>c.d.type==='bike'),true);
  switchHero(pickCrew);C.clearViewOffset();C.near=.08;marks.count=0;fx.forEach(q=>{q.s.visible=false;q.t=0});
 }
-function setDriver(c,on){c.m.driver.visible=on&&!c.m.originalCrew;c.m.head.visible=on;if(c.m.originalCrew)c.m.originalCrew.g.visible=on}
+function setDriver(c,on){c.m.driver.visible=on&&!c.m.originalCrew;c.m.head.visible=on&&!c.m.originalCrew;if(c.m.originalCrew)c.m.originalCrew.g.visible=on}
 function switchHero(i){
  const a=roam;if(!a)return;
  if(a.held)throwCar(false);
  if(a.avatar)releaseModel(a.avatar);
- a.id=i;a.avatar=makeWalker(i);S.add(a.avatar.g);a.avatar.g.visible=!a.car;
+ a.action=null;a.travel=0;a.turn=0;a.land=0;a.id=i;a.avatar=makeWalker(i);S.add(a.avatar.g);a.avatar.g.visible=!a.car;
  a.freeze=a.speed=a.guard=a.ult=a.drone=a.active=0;a.orbit=0;
  Array.from($('crewKeys').children).forEach((el,j)=>el.classList.toggle('selected',i===j));
  $('cyclePower').classList.toggle('hide',!!i);$('ultimate').classList.toggle('hide',!!i);
@@ -3466,6 +3341,7 @@ function switchHero(i){
  $('teleport').classList.add('hide');a.map=false
 }
 function driverColors(c,id){
+ applyRaceCrew(c,id);
  const p=c.m.parts;p.helmet.color.copy(linearColor(crew[id][3]));p.suit.color.copy(linearColor(crew[id][3]));
  if(c.d.type==='bike')p.seat.color.copy(linearColor(crew[id][4]))
 }
@@ -3490,7 +3366,7 @@ function interact(){
   a.heading=c.h;a.idx=c.idx;a.pos.copy(c.pos).addScaledVector(Nm[c.idx],c.lat>0?-2:2);a.orbit=0;if(gn)gn.gain.value=0;return
  }
  const c=nearestRide();if(!c||a.pos.distanceTo(c.pos)>4.3){toast('Move closer or press Recall.');return}
- a.car=c;a.avatar.g.visible=false;setDriver(c,true);driverColors(c,a.id);a.orbit=0;a.drone=0;c.n=1;c.st=0
+ a.action=null;a.travel=0;a.car=c;a.avatar.g.visible=false;setDriver(c,true);driverColors(c,a.id);a.orbit=0;a.drone=0;c.n=1;c.st=0
 }
 function recall(){
  const a=roam;if(storyFoot||a.held||a.car||a.flying.length)return;
@@ -3501,24 +3377,30 @@ function throwCar(launch){
  const a=roam,c=a.held;if(!c)return;
  a.held=null;const dir=new THREE.Vector3(Math.sin(a.heading),0,Math.cos(a.heading));
  if(!launch){placeAt(c,(a.idx+2)%N,5);return}
- a.flying.push({c,t:0,dir,origin:a.pos.clone()})
+ gesture(a,'throw',.54);a.flying.push({c,t:0,dir,origin:a.pos.clone()})
+}
+function gesture(a,kind,duration){
+ if(!a.car)a.action={kind,duration,p:0}
+}
+function groundStrike(a){
+ for(const c of cars)if(!c.fall&&c.pos.distanceTo(a.pos)<14&&!a.flying.some(f=>f.c===c)){
+  if(a.park.includes(c))a.flying.push({c,t:0,origin:c.pos.clone(),dir:c.pos.clone().sub(a.pos).normalize(),push:true});
+  else c.route=(c.route+9)%N
+ }
+ for(let k=0;k<36;k++)emit(a.pos.x,a.pos.y+.15,a.pos.z,Math.sin(k)*12,1,Math.cos(k)*12,0xffbc64,.21,.42,.25,true)
 }
 function useSkill(){
  const a=roam;if(a.map)return;
- if(a.id===1){a.drone=a.drone?0:12;return}
+ if(a.id===1){gesture(a,'drone',.82);a.drone=a.drone?0:12;return}
  if(a.id===2){
   if(a.car)return toast('Exit to use ground strike.');
-  for(const c of cars)if(!c.fall&&c.pos.distanceTo(a.pos)<14&&!a.flying.some(f=>f.c===c)){
-   if(a.park.includes(c))a.flying.push({c,t:0,origin:c.pos.clone(),dir:c.pos.clone().sub(a.pos).normalize(),push:true});
-   else c.route=(c.route+9)%N
-  }
-  for(let k=0;k<36;k++)emit(a.pos.x,.3,a.pos.z,Math.sin(k)*12,1,Math.cos(k)*12,0xffbc64,.36,.55,.25,true);return
+  if(!a.action||a.action.kind!=='strike')gesture(a,'strike',.85);return
  }
  if(a.id===3){if(!a.car)return toast('Enter a vehicle to use precision driving.');a.focus=!a.focus;return}
  if(a.held){throwCar(true);return}
- if(a.active===0)a.speed=8;
- if(a.active===1)a.freeze=10;
- if(a.active===2)a.guard=10;
+ if(a.active===0){gesture(a,'ultimate',.5);a.speed=8}
+ if(a.active===1){gesture(a,'blast',.63);a.freeze=10}
+ if(a.active===2){gesture(a,'blast',.84);a.guard=10}
  if(a.active===3){
   if(a.car)return toast('Exit to teleport.');
   a.map=true;resetKeys();$('teleport').classList.remove('hide');
@@ -3528,7 +3410,7 @@ function useSkill(){
  }
  if(a.active===4){
   const c=nearestRide();if(a.car||!c||a.pos.distanceTo(c.pos)>5)return toast('Stand beside your parked car or bike.');
-  a.held=c
+  a.held=c;gesture(a,'lift',.74);a.liftOrigin=c.pos.clone()
  }
 }
 const mapXY=p=>[252+p.x*.62,97+p.z*.56];
@@ -3536,11 +3418,11 @@ $('destination').onclick=e=>{
  const a=roam,r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*520/r.width,y=(e.clientY-r.top)*360/r.height;
  let dist=Infinity;a.shortcut=false;
  for(const line of [P,cut])line.forEach((p,i)=>{const [u,v]=mapXY(p),q=Math.hypot(x-u,y-v);if(q<dist){dist=q;a.shortcut=line===cut;a.idx=i+(a.shortcut?fork:0)}});
- a.pos.copy(a.shortcut?cut[a.idx-fork]:P[a.idx]).addScaledVector(Nm[a.idx],2);a.heading=HD[a.idx];a.orbit=0;a.y=a.vy=0;$('cancelJump').click()
+ a.pos.copy(a.shortcut?cut[a.idx-fork]:P[a.idx]).addScaledVector(Nm[a.idx],2);a.heading=HD[a.idx];a.orbit=0;a.y=a.vy=0;gesture(a,'teleport',.67);$('cancelJump').click()
 };
 $('cancelJump').onclick=()=>{roam.map=false;$('teleport').classList.add('hide')};
 function ultimate(){
- const a=roam;if(a.id||a.cool>0)return;a.ult=20;a.cool=50;a.stun=0;
+ const a=roam;if(a.id||a.cool>0)return;gesture(a,'ultimate',1.04);a.ult=20;a.cool=50;a.stun=0;
  toast('XION Mode · Q selects teleport or lift. F uses it.')
 }
 function cyclePower(){if(!roam.held)roam.active=(roam.active+1)%5}
@@ -3575,7 +3457,18 @@ function roamTick(dt){
  const fast=a.speed||a.ult,frozen=a.freeze||a.ult,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
  const steer=(+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)))||(c?tiltValue:0),forward=+(!!(keys.KeyW||keys.ArrowUp)),back=+(!!(keys.KeyS||keys.ArrowDown)),run=keys.ShiftLeft||keys.ShiftRight;
- const speed=a.stun?0:(forward-back)*(storyFoot?.fly?16:fast?39:run?7.5:3.8);
+ if(a.action){
+  const q=a.action,old=q.p;
+  q.p=Math.min(1,q.p+dt/q.duration);
+  if(q.kind==='strike'&&old<.41&&q.p>=.41)groundStrike(a);
+  if(q.p===1)a.action=null
+ }
+ const goal=a.stun||a.action?.kind==='strike'?0:(forward-back)*(storyFoot?.fly?16:fast?39:run?7.5:1.92);
+ const accel=Math.abs(goal)>Math.abs(a.travel)?9:15;
+ a.travel+=(goal-a.travel)*(1-Math.exp(-dt*accel));
+ a.turn+=(steer-a.turn)*(1-Math.exp(-dt*12));
+ if(Math.abs(a.travel)<.026&&!goal)a.travel=0;
+ const speed=a.travel;
  if(steer||forward||back)a.orbit*=Math.exp(-dt*6);
  if(c){
   const u={thr:a.stun?0:forward,brk:back,steer,hb:keys.Space,nit:run||fast};
@@ -3587,21 +3480,26 @@ function roamTick(dt){
   a.pos.copy(c.pos);a.idx=c.idx;a.heading=c.h;
   if(gn){to(gn.gain,muted?0:.48);to(SF.eg.gain,.18);SF.eng.forEach(([osc,m])=>to(osc.frequency,(57+Math.abs(c.v)*2.1)*m))}
  }else{
-  a.heading+=steer*dt*2.45;a.pos.x+=Math.sin(a.heading)*speed*dt;a.pos.z+=Math.cos(a.heading)*speed*dt;
+  const startX=a.pos.x,startZ=a.pos.z,prevY=a.y;
+  a.heading+=a.turn*dt*2.45;a.pos.x+=Math.sin(a.heading)*speed*dt;a.pos.z+=Math.cos(a.heading)*speed*dt;
   a.idx=routeProjection(a);
   const normal=a.shortcut?cutNormals[a.idx-fork]:Nm[a.idx],limit=a.shortcut?5:11.55;
   const lat=a.pos.clone().sub(a.shortcut?cut[a.idx-fork]:P[a.idx]).dot(normal);
   if(Math.abs(lat)>limit)a.pos.addScaledVector(normal,clamp(lat,-limit,limit)-lat);
   if(storyFoot?.fly){a.vy=0;a.y=clamp(a.y+dt*(keys.Space?7:keys.KeyC?-7:0),2,22)}else{a.vy-=15*dt;a.y=Math.max(0,a.y+a.vy*dt);if(!a.y)a.vy=0;}
-  a.pace+=dt*(speed?Math.sign(speed)*(fast?19:run?13:8):1);
+  const travelled=Math.hypot(a.pos.x-startX,a.pos.z-startZ);
+  const pace=travelled/Math.max(dt,.0001),stride=1.48+1.86*clamp((pace-2)/5.5,0,1);
+  a.pace+=Math.sign(speed||1)*Math.PI*2*Math.min(travelled/stride,dt*3.45)+dt*Math.abs(a.turn)*5.4*clamp(1-pace,0,1);
+  a.land=prevY>0&&a.y===0?1:Math.max(0,a.land-dt*3.75);
   a.pos.y=onDeck(a.pos,a.idx);a.avatar.g.position.copy(a.pos).setY(a.pos.y+.057);a.avatar.g.rotation.y=a.heading;
-  a.avatar.pose(a.pace,Math.abs(speed),a.y,!!a.held,!!a.ult,!!guard);
-  if(fast&&speed)emit(a.pos.x,.85,a.pos.z,0,.3,0,0x2bceff,.66,.29,-1,true)
+  a.avatar.pose(a.pace,pace,a.y,!!a.held,!!a.ult,!!guard,{stride,time:a.time,turn:a.turn,
+   slope:grade[a.idx]*Math.cos(a.heading-HD[a.idx]),action:a.action,land:Math.sin(a.land*Math.PI)});
+  if(fast&&speed)emit(a.pos.x,a.pos.y+.85+a.y,a.pos.z,0,.3,0,0x2bceff,.66,.29,-1,true)
  }
- if(a.held){const h=a.held;h.h=a.heading;h.pos.copy(a.pos).setY(2.12+a.y);sync(h)}
+ if(a.held){const h=a.held;h.h=a.heading;h.pos.copy(a.pos).setY(a.pos.y+2.062+a.y);if(a.action?.kind==='lift'){const k=clamp((a.action.p-.13)/.7,0,1);h.pos.lerp(a.liftOrigin,1-k*k*(3-2*k))}sync(h)}
  a.flying=a.flying.filter(f=>{
-  f.t+=dt;const k=f.t;f.c.pos.copy(f.origin).addScaledVector(f.dir,k*(f.push?8:22));f.c.pos.y=Math.max(0,(f.push?0:2.12)+k*(f.push?4:7)-9*k*k);sync(f.c);
-  if(f.c.pos.y>0)return true;
+  f.t+=dt;const k=f.t;f.c.pos.copy(f.origin).addScaledVector(f.dir,k*(f.push?8:22));const altitude=(f.push?0:2.062)+k*(f.push?4:7)-9*k*k;f.c.pos.y=f.origin.y+Math.max(0,altitude);sync(f.c);
+  if(altitude>0)return true;
   const idx=P.reduce((best,p,j)=>p.distanceToSquared(f.c.pos)<P[best].distanceToSquared(f.c.pos)?j:best,0);
   placeAt(f.c,idx,clamp(f.c.pos.clone().sub(P[idx]).dot(Nm[idx]),-9,9));sparks(f.c.pos.x,f.c.pos.z);return false
  });
@@ -3620,16 +3518,16 @@ function roamTick(dt){
   if(!frozen)for(const w of v.m.wh)w.sp.rotation.x+=dt*45;
   if(!frozen&&!a.stun&&a.y<.85&&v.pos.distanceTo(a.pos)<(c?2.4:1.45)){
    v.route=(v.route+4)%N;sparks(a.pos.x,a.pos.z);
-   if(!guard){a.stun=.68;if(c)c.v*=.25;else a.pos.addScaledVector(Nm[a.idx],2)}
+   if(!guard){a.stun=.68;gesture(a,'hit',.68);if(c)c.v*=.25;else a.pos.addScaledVector(Nm[a.idx],2)}
   }
  }
  world(c||{pos:a.pos,h:a.heading},a.worldT);vb.style.display='none';
  for(const v of a.park){setDriver(v,v===c);v.m.contact.visible=!a.flying.some(f=>f.c===v)&&v!==a.held}
- if(storyFoot&&!storyFoot.training&&!storyFoot.intel){const target=storyFoot.enemies.filter(e=>e.hp>0).sort((x,y)=>x.model.g.position.distanceToSquared(a.pos)-y.model.g.position.distanceToSquared(a.pos))[0];if(target){const d=target.model.g.position.clone().sub(a.pos);if(d.lengthSq()>.1){const h=Math.atan2(d.x,d.z);a.heading+=Math.atan2(Math.sin(h-a.heading),Math.cos(h-a.heading))*Math.min(1,dt*9);a.avatar.g.rotation.y=a.heading}}}const angle=a.heading+a.orbit,dist=c?(c.d.type==='bike'?6.7:10):4.55;
- C.position.copy(a.pos).addScaledVector(new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),-dist);C.position.y+=c?3.4:1.94+a.y*.45;
+ if(storyFoot&&!storyFoot.training&&!storyFoot.intel){const target=storyFoot.enemies.filter(e=>e.hp>0).sort((x,y)=>x.model.g.position.distanceToSquared(a.pos)-y.model.g.position.distanceToSquared(a.pos))[0];if(target){const d=target.model.g.position.clone().sub(a.pos);if(d.lengthSq()>.1){const h=Math.atan2(d.x,d.z);a.heading+=Math.atan2(Math.sin(h-a.heading),Math.cos(h-a.heading))*Math.min(1,dt*9);a.avatar.g.rotation.y=a.heading}}}const angle=a.heading+a.orbit,dist=c?(c.d.type==='bike'?6.7:10):a.held?5.15:3.36+.46*clamp(Math.abs(speed)/7,0,1);
+ C.position.copy(a.pos).addScaledVector(new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),-dist);C.position.y+=c?3.4:1.58+a.y*.55+(a.held?.43:0);
  if(a.drone)C.position.copy(a.pos).add(new THREE.Vector3(0,32,-.2));
  C.lookAt(a.pos.x+Math.sin(angle)*(c?3:1),a.pos.y+(c?1:.99+a.y*.38),a.pos.z+Math.cos(angle)*(c?3:1));
- if(storyFoot){C.position.y+=a.y*.55;C.position.x+=Math.sin(a.time*85)*storyFoot.shake*.35;C.position.z+=Math.cos(a.time*72)*storyFoot.shake*.35;C.lookAt(a.pos.x+Math.sin(angle)*2,1+a.y,a.pos.z+Math.cos(angle)*2)}C.fov=a.drone?65:fast?73:58;C.updateProjectionMatrix();
+ if(storyFoot){C.position.y+=a.y*.55;C.position.x+=Math.sin(a.time*85)*storyFoot.shake*.35;C.position.z+=Math.cos(a.time*72)*storyFoot.shake*.35;C.lookAt(a.pos.x+Math.sin(angle)*2,1+a.y,a.pos.z+Math.cos(angle)*2)}C.fov=a.drone?65:c?58:fast?69:49+5*clamp(Math.abs(speed)/7,0,1);C.updateProjectionMatrix();
  if(battle?.world&&battle.active)aimFight(c);
  sun.position.copy(a.pos).addScaledVector(SD,150);sun.target.position.copy(a.pos);sky.position.copy(C.position);tickFx(dt);
  $('g').style.filter=frozen?'saturate(.56) hue-rotate(15deg)':'';
