@@ -1,5 +1,5 @@
-const CACHE='xion-race-mobile-21';
-const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js','aurora.js','chill.js','crew.js','bikes.js','scenery/crew.webp',
+const CACHE='xion-race-mobile-22';
+const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js','aurora.js','chill.js','crew.js','bikes.js','port-azure.js','scenery/crew.webp',
  'scenery/coupe.glb','scenery/patina.webp','scenery/bund.webp','scenery/ridge.webp',
  'scenery/aggregate.webp',
  'scenery/boughs.webp',

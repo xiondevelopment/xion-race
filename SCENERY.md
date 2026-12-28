@@ -2,6 +2,16 @@
 
 Serve the repository root over HTTP. The web game caches its scenery locally. External ad images have local fallback artwork. The separately distributed Wi-Fi host retains its own graphics package.
 
+## Port Azure in Free Roam
+
+Select **Free roam**, choose **Port Azure · City** and a lighting preset, then pick your vehicle and character. Use **Race circuit** under Location to explore the selected racetrack instead. Direct city links include `?mode=world&map=coast` for daylight, `?mode=world&map=sunset` for sunset and `?mode=world&map=aurora` for night. Add `&bike=2` to start beside the Apex RR. Changing City light reloads the environment and keeps the selected vehicle.
+
+1. **Street network**. Port Azure is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. The city's buildings have exterior models only.
+2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
+3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of nine places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
+
+Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag to look around. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
+
 ## Aurora Bay and Chill Mode
 
 Open `?map=aurora&mode=chill` or select **Chill** in the main menu. Choose a car or a bike and select **Start drive**. Press **V** or tap **Cruise** for automatic steering and speed control. Steering, accelerating, braking, drifting or using nitro returns control to you. **C** changes camera and **R** puts you back in the left lane.
