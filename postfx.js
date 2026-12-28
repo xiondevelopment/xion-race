@@ -115,8 +115,9 @@ window.XionFX={install(THREE,R,mobile=false){
   col*=mix(vec3(1.-style.z,1.0,1.+style.z),vec3(1.+style.w,1.0,1.-style.w),smoothstep(.1,.8,l));
   vec2 d=v-.5;col*=1.-dot(d,d)*.24;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
- const map=new URLSearchParams(location.search).get('map')||'sunset';
- const looks={sunset:[.95,.17,.045,.039,.43],metro:[.93,.20,.053,.018,.67],alpine:[.93,.12,.025,.013,.33],coast:[.95,.12,.022,.013,.38],desert:[.90,.18,.018,.045,.43],fortress:[.87,.18,.04,.023,.45]};
+ const query=new URLSearchParams(location.search);
+ const map=query.get('map')||(query.get('mode')==='chill'?'aurora':'sunset');
+ const looks={aurora:[1.075,.17,.058,.014,.84],sunset:[.95,.17,.045,.039,.43],metro:[.93,.20,.053,.018,.67],alpine:[.93,.12,.025,.013,.33],coast:[.95,.12,.022,.013,.38],desert:[.90,.18,.018,.045,.43],fortress:[.87,.18,.04,.023,.45]};
  // Keep the existing grade URL, cycling key and programmatic controls.
  looks.asphalt=[1.17,.31,.052,.037,.59];
  looks.neutral=[1,.035,0,0,.16];

@@ -279,7 +279,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <script>
 (()=>{
  const layer=document.getElementById('routeLoad'),status=document.getElementById('loadStatus');
- const names=new Map(Object.entries({sunset:'Sunset City',coast:'Coastal Highway',alpine:'Alpine Mountains',desert:'Desert Storm',metro:'Neon Metro',fortress:'Black Fortress'}));
+ const names=new Map(Object.entries({sunset:'Sunset City',coast:'Coastal Highway',alpine:'Alpine Mountains',desert:'Desert Storm',metro:'Neon Metro',fortress:'Black Fortress',aurora:'Aurora Bay'}));
  let timer;
  window.loadCircuit=id=>{
   layer.hidden=false;layer.classList.remove('ready');
@@ -291,7 +291,8 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
   setTimeout(()=>{if(layer.classList.contains('ready'))layer.hidden=true},310)
  };
  addEventListener('pageshow',e=>{if(e.persisted)window.circuitReady()});
- window.loadCircuit(new URL(location.href).searchParams.get('map'))
+ const query=new URL(location.href).searchParams;
+ window.loadCircuit(query.get('map')||(query.get('mode')==='chill'?'aurora':'sunset'))
 })();
 </script>
 
@@ -404,7 +405,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 
 <div id="menu" class="ov hide"><main class="panel">
 <header><h1><i></i>XION <em>RACE</em></h1><button id="options" aria-label="Player name, controls and app settings"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span id="driverName">Player</span><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h7m4 0h7M3 17h11m4 0h3M10 4v6M17 14v6"/></svg></button></header>
-<nav aria-label="Play mode"><button id="raceTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0M4 9q4-3 8 0t8 0M9 3v10m6-8v10"/></svg> Race</button><button id="worldTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> Free roam</button><button id="wifiTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1"/></svg> Wi-Fi</button></nav>
+<nav aria-label="Play mode"><button id="raceTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0M4 9q4-3 8 0t8 0M9 3v10m6-8v10"/></svg> Race</button><button id="chillTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.8A9.2 9.2 0 0 1 10.2 3.2a9.2 9.2 0 1 0 10.6 10.6Z"/><path d="M18 2v6m-3-3h6"/></svg> Chill</button><button id="worldTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> Free roam</button><button id="wifiTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1"/></svg> Wi-Fi</button></nav>
 <section class="setup"><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option><option id="fightOption" value="fight">Fight Mode</option></select></label><div class="hide" id="fightGuide">Bikes only · Finish 3 laps first or be the last rider. Hold J to fire. K launches super plasma. Use nitro to dodge.</div><div id="modeInfo"></div></section>
 <section class="vehicle"><div class="line"><strong>Vehicle</strong><button id="openGarage"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 19h18M3 19V8l9-5 9 5v11M7 19v-9h10v9M7 13h10M7 16h10"/></svg> Garage</button></div>
 <div class="picker"><button id="prev" aria-label="Previous vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="cname" aria-live="polite"></div><div id="chips"></div></div><button id="next" aria-label="Next vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -415,7 +416,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <dialog id="preferences"><div class="line"><strong>Player settings</strong><button id="closePrefs" aria-label="Close">×</button></div>
 <button id="offlineGame" hidden>↓ Download for offline</button><span id="offlineHint" role="status"></span><label>Driver name<input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off"></label>
 <label id="phoneGraphics" style="display:none">Graphics<select id="graphicsQuality" style="width:100%"><option value="ultra">Ultra · Shadows and bloom</option><option value="normal">Normal · Balanced</option><option value="low">Low · Faster rendering</option></select><small style="display:block;margin-top:6px;letter-spacing:0;text-transform:none">Changing quality reloads the circuit.</small></label>
-<details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p></details>
+<details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p><p>In Chill Mode, press V or tap Cruise to follow the road. Steer, accelerate or brake to take over.</p></details>
 <details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles</p></details>
 <button id="screenMode">Enter fullscreen</button><button id="installApp" class="install-btn">↓ Install app</button></dialog>
 <div id="battleUI" class="ov hide"><div id="combatBox"><strong id="riders"></strong><div id="life"><i id="armor"></i></div><span id="lockName"></span>
@@ -458,7 +459,7 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 }
 </style>
 <style>@media(max-width:700px),(pointer:coarse){.fighting #cameraToggle{top:48px;bottom:auto!important;height:28px;font-size:11px;min-height:27px;padding:3px 7px}}</style>
-<div id="hud" class="ov hide"><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
+<button id="cruise" type="button" aria-pressed="false" class="hide">Cruise</button><div id="hud" class="ov hide"><div id="trip"><small>CHILL MODE</small><b id="district"></b><span id="tripKm">0.0 km</span></div><div id="pos"></div><div id="lap"></div><canvas id="map" width="300" height="300"></canvas><div id="drift"></div><div id="nos"><b></b></div><div id="rev"><b></b></div><div id="spd"><span id="kmh">0</span><small>km/h &nbsp; gear <span id="gear">1</span></small></div><div id="cd"></div></div>
 <div id="touchControls" class="hide"><button id="steeringMode" aria-pressed="false">Tilt steering</button><div class="touch-steer"><button aria-label="Left" data-key="ArrowLeft">‹</button><button aria-label="Right" data-key="ArrowRight">›</button></div><div class="touch-pedals"><button data-key="ArrowUp" class="accelerate">ACCEL</button><button data-key="ArrowDown">BRAKE</button><button data-key="Space">DRIFT</button><button data-key="ShiftLeft" class="nitro">NITRO</button></div></div>
 <button id="pb" class="hide">Pause</button>
 <div id="pause" class="ov hide"><div class="panel"><h1>Paused</h1><p class="sub" id="pn"></p><button id="res">Resume</button><button id="rst">Restart race</button><button id="snb">Sound: on</button><button id="quit">Main menu</button></div></div>
@@ -579,6 +580,45 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 <script src="./RGBELoader.js"></script>
 <script src="./postfx.js"></script>
 <script src="./woodland.js"></script>
+<script src="./aurora.js"></script>
+<script src="./chill.js"></script>
+<style>
+#menu nav{grid-template-columns:1fr 1fr 1.34fr 1fr;gap:3px}
+#menu nav button{gap:5px;font-size:clamp(11px,1.16vw,14px)}
+@media(min-height:541px) and (max-height:760px){
+ #menu .panel{padding:12px 16px;max-height:96dvh}
+ #menu nav{margin:7px 0}
+ #menu .vehicle{margin:9px 0;padding:6px 10px}
+ #menu .picker{margin:4px 0 6px}
+ #menu footer button{height:44px}
+}
+@media(max-height:620px){#menu .metrics{display:none}}
+#menu footer{position:sticky;bottom:0;z-index:3;background:#0e131c;border-radius:9px}
+#menu #chillTab{color:#9aeefa}
+#menu #chillTab[aria-pressed=true]{background:#113747;color:#9cfcff;box-shadow:inset 0 0 0 1px #54e2f880}
+.chillMenu #menu #go{background:linear-gradient(110deg,#7df6ea,#68cafa);color:#041822}
+.chillMenu #menu .setup{grid-template-columns:1fr 1.07fr;border-color:#46cbdb44}
+.chillMenu #menu #modeInfo{grid-column:2;line-height:1.34;color:#c1e1ee}
+#trip,.chilling #hud :is(#pos,#lap,#cd,#drift){display:none}
+.chilling #trip{display:grid;position:absolute;left:max(env(safe-area-inset-left),3vw);top:4vh;gap:3px;border-left:2px solid #73f8ee;padding:10px 20px 10px 13px;background:linear-gradient(90deg,#051320c9,#07142755,transparent);color:white;text-align:left;font:500 14px system-ui;text-shadow:0 2px 8px #020714}
+#trip small{color:#79fff1;font:800 10px system-ui;letter-spacing:.19em}
+#trip b{font:700 23px system-ui;letter-spacing:-.024em}
+#trip span{font-variant-numeric:tabular-nums;color:#daedf7}
+#cruise{position:fixed;left:3vw;top:calc(4vh + 105px);z-index:20;min-height:36px;padding:7px 15px;border-radius:20px;background:#071829da;border:1px solid #72e8ef80;color:#c4f6ff;font:700 13px system-ui;touch-action:manipulation}
+#cruise[aria-pressed=true]{background:#9bf8ee;color:#031b22}
+.chilling #map{border-color:#71dfe97a;background:#091a3099}
+.chilling #nos b{background:#72f5ec}
+@media(max-width:940px),(max-height:550px){
+ #menu nav svg{display:none}
+ #menu nav button{padding:0 2px!important;min-width:0}
+ .chilling #trip{left:calc(10px + env(safe-area-inset-left));top:calc(5px + env(safe-area-inset-top));padding:4px 6px;gap:0;font-size:11px;max-width:26vw}
+ #trip b{font-size:clamp(12px,2.2vw,16px)}
+ #trip small{font-size:9px}
+ #cruise{left:calc(10px + env(safe-area-inset-left));top:calc(67px + env(safe-area-inset-top));font-size:11px;min-height:30px;padding:4px 10px}
+ .chillMenu #menu #modeInfo{font-size:10px}
+}
+@media(max-width:480px){.chilling #trip{max-width:32vw}.chilling #trip b{font-size:11px}}
+</style>
 <script>window.XION_LAN_CONFIG=/*LAN_SETUP*/null;</script>
 <script>
 function startEngine(){

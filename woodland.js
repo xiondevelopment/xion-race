@@ -2,9 +2,9 @@
 function createWoodland({scene, camera, map, phone, ultra, low, route, normals, shortcutDistance,
                          stands, towers, buildings, rocks, seed, canvas, reducedMotion}){
  const rng=seed(179137), point=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
- const desert=map==='desert', coast=map==='coast', city=map==='metro';
+ const desert=map==='desert', coast=map==='coast', city=map==='metro'||map==='aurora';
  const variants={
-  sunset:[0,0,1,1,2,2,3],metro:[0,2,2,2,5],coast:[0,1,5,5,5,5],
+  aurora:[0,1,2,5,5,5],sunset:[0,0,1,1,2,2,3],metro:[0,2,2,2,5],coast:[0,1,5,5,5,5],
   desert:[6,6,6,5],alpine:[0,3,3,3,4,4,4],fortress:[0,1,2,3,3,4,4]
  }[map];
  const heights=[[9,15],[9,14],[10,17],[12,21],[11,18],[9,16],[5,9],[1.1,3.6]];
@@ -20,7 +20,7 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
  const grandstands=stands.map(g=>({pos:g.position,c:Math.cos(g.rotation.y),s:Math.sin(g.rotation.y)}));
  // Test whole crowns before planting. A tree cannot lose just its trunk to a grandstand.
  function space(x,z,r){
-  if(coast&&x>(phone?248:293)-r||shortcutDistance(x,z)<15+r)return false;
+  if(map==='aurora'&&x>267-r||coast&&x>(phone?248:293)-r||shortcutDistance(x,z)<15+r)return false;
   for(const p of route){
    const dx=p.x-x,dz=p.z-z;
    if(dx*dx+dz*dz<(Math.min(20,15.7+p.y*.5)+r)**2)return false;
