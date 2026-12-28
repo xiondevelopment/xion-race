@@ -1,6 +1,22 @@
-const CACHE='xion-race-mobile-10';
-const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css']
+const CACHE='xion-race-mobile-18';
+const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js',
+ 'scenery/coupe.glb','scenery/patina.webp','scenery/bund.webp','scenery/ridge.webp',
+ 'scenery/aggregate.webp',
+ 'scenery/boughs.webp',
+ 'scenery/crowd.webp',
+ 'scenery/daylight.hdr',
+ 'scenery/daylight.webp',
+ 'scenery/evening.hdr',
+ 'scenery/evening.webp',
+ 'scenery/grit.webp',
+ 'scenery/meadow.webp',
+ 'scenery/stone.webp',
+ 'scenery/track.webp',
+ 'scenery/treeline.webp',
+ 'scenery/wear.webp',
+ 'scenery/woodland.glb']
  .map(file=>new URL(file,self.registration.scope).href);
+
 async function saveGame(){
  const cache=await caches.open(CACHE);
  const missing=[];

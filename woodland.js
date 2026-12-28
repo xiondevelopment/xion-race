@@ -34,16 +34,18 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
   return true
  }
  function plant(x,z,id){
-  const [lo,hi]=heights[id],h=lo+rng()*(hi-lo),width=.83+rng()*.38;
+  const [lo,hi]=heights[id],h=lo+rng()*(hi-lo),width=.77+rng()*.49;
   const r=h*width*[.32,.35,.21,.18,.16,.23,.5,.49][id];
   if(!space(x,z,r))return false;
-  const warm=rng(),light=.82+.34*rng();
-  const tint=new THREE.Color(.83+.42*warm,1.03-.10*warm,.82+.2*rng()).multiplyScalar(light);
+  const warm=.48+.31*Math.sin(x*.028+z*.019)+.43*(rng()-.5),light=.81+.43*rng();
+  const tint=new THREE.Color(.78+.53*warm,1.01-.12*warm,.76+.28*rng()).multiplyScalar(light);
+  if(!desert&&!coast&&id<3&&Math.sin(x*.071)*Math.sin(z*.051)>.73)
+   tint.multiply(new THREE.Color(1.49,.94,.66));
   if(desert)tint.multiply(new THREE.Color(1.2,.96,.71));
   const t={x,z,h,r,width,tint,angle:rng()*6.283,detail:false};
   trees.push(t);buckets[id].push(t);return true
  }
- const count=(desert?105:city?460:map==='alpine'?1520:1120)*(low?.32:phone?ultra?.74:.51:1);
+ const count=(desert?105:city?530:map==='alpine'?1740:1220)*(low?.32:phone?ultra?.74:.51:1);
  for(let attempt=0;attempt<count*10&&trees.length<count;attempt++){
   const k=Math.floor(rng()*route.length),side=rng()<.5?-1:1;
   const id=variants[Math.floor(rng()*variants.length)];
@@ -53,7 +55,7 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
   if(!plant(x,z,id))continue;
   for(let j=0;j<3&&trees.length<count&&!city;j++){
    const a=rng()*6.283,d=6+rng()*12;
-   plant(x+Math.cos(a)*d,z+Math.sin(a)*d,id)
+   plant(x+Math.cos(a)*d,z+Math.sin(a)*d,j===1?variants[Math.floor(rng()*variants.length)]:id)
   }
  }
  const shrubs=(desert?135:city?240:510)*(low?.28:phone?.48:1);
@@ -106,8 +108,8 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
  const modelReady=THREE.GLTFLoader?new THREE.GLTFLoader().loadAsync('./scenery/woodland.glb'):Promise.reject(new Error("GLTF loader unavailable"));
  Promise.all([atlasReady,modelReady]).then(([map,model])=>{
   map.encoding=THREE.sRGBEncoding;map.flipY=false;map.anisotropy=phone?1:4;
-  const material=new THREE.MeshStandardMaterial({map,vertexColors:true,alphaTest:.34,
-   side:THREE.DoubleSide,roughness:.91,envMapIntensity:.53});
+  const material=new THREE.MeshStandardMaterial({map,vertexColors:true,alphaTest:.39,
+   side:THREE.DoubleSide,roughness:.91,envMapIntensity:.68});
   const depth=new THREE.MeshDepthMaterial({map,alphaTest:.41,side:THREE.DoubleSide,depthPacking:THREE.RGBADepthPacking});
   // Use the same wind deformation in the shadow pass. Bend leaf tips only.
   const animate=shader=>{
@@ -120,8 +122,17 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
   };
   material.onBeforeCompile=shader=>{
    animate(shader);
+   shader.uniforms.canopyLight={value:city?.039:map==="fortress"?.055:.12};
    // Leaf normals describe the crown, independent of which side of a twig is visible.
-   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+   shader.fragmentShader='uniform float canopyLight;\n'+shader.fragmentShader
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+     // Warm light transmitted through the thin foliage on the far side of a branch.
+     vec3 keyDir=mat3(viewMatrix)*normalize(vec3(.6,.38,.8));
+     float backlit=max(0.,-dot(normal,keyDir));
+     float edgeLight=pow(max(0.,dot(-normalize(vViewPosition),keyDir)),3.);
+     if(max(vUv.x,vUv.y)>.5)
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.4,1.,.53)*canopyLight*(.28+backlit+edgeLight*1.65);`)
+    .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     if(max(vUv.x,vUv.y)>.5)normal=normalize(vNormal);`);
   };
   depth.onBeforeCompile=animate;
@@ -145,6 +156,7 @@ function createWoodland({scene, camera, map, phone, ultra, low, route, normals, 
     const dx=last.x-x,dz=last.z-z,d2=dx*dx+dz*dz;
     const limit=(id===7?(phone?28:48):phone?ultra?79:low?31:54:104)+(tree.detail?10:0);
     tree.detail=!!near&&d2<limit*limit;
+    if(d2>(phone?(low?245:370):665)**2)continue;
     if(!tree.detail&&!atlas.image)continue;
     const m=tree.detail?near:far;
     dummy.position.set(x,-.025,z);dummy.rotation.set(0,tree.detail?angle:Math.atan2(dx,dz),0);

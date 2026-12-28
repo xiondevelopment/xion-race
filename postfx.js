@@ -1,74 +1,168 @@
-/* Bloom, color grading and a warm bounce light for three.js r128. Add ?fx=0 to the URL to turn off. */
-window.XionFX={install(THREE,R,map){
+/* Bloom, grading, ambient occlusion and wet road reflections for three.js r128. Add ?fx=0 to the URL to turn off. */
+window.XionFX={install(THREE,R,mobile=false){
  if(/[?&]fx=0/.test(location.search)||!R.capabilities.isWebGL2)return;
- const draw=R.render.bind(R),size=new THREE.Vector2(),lit=new WeakSet();
+ const draw=R.render.bind(R),size=new THREE.Vector2();
  const target=(w,h,Type=THREE.WebGLRenderTarget)=>{const t=new Type(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});t.texture.generateMipmaps=false;return t};
- const full=target(1,1,THREE.WebGLMultisampleRenderTarget);full.texture.encoding=THREE.sRGBEncoding;
+ const full=target(1,1,mobile?THREE.WebGLRenderTarget:THREE.WebGLMultisampleRenderTarget);if(!mobile)full.samples=4;full.texture.encoding=THREE.sRGBEncoding;
  const mips=[2,4,8].map(d=>({d,a:target(1,1),b:target(1,1)}));
  mips.forEach(m=>{m.a.depthBuffer=m.b.depthBuffer=false});
  const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),scene=new THREE.Scene(),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));scene.add(quad);
  const mat=(uniforms,body)=>new THREE.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:'varying vec2 v;'+body});
- const bright=mat({t:{value:null}},'uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.82,1.,l),1.);}');
+ // Reconstruct view positions from the resolved MSAA depth. Half-resolution AO
+ // shares the scene render and skips distant geometry. Phones use contact masks.
+ const useAO=!mobile&&!/[?&]ao=0/.test(location.search);
+ R.roadReflections=useAO;
+ const occlusion=target(1,1);
+ occlusion.depthBuffer=false;
+ if(useAO)full.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
+ const ao=mat({sceneColor:{value:full.texture},camProj:{value:new THREE.Matrix4()},zMap:{value:full.depthTexture},pixel:{value:new THREE.Vector2()},
+   inverseProjection:{value:new THREE.Matrix4()},focal:{value:1}},
+ `uniform sampler2D zMap,sceneColor;uniform mat4 camProj;
+ uniform mat4 inverseProjection;
+ uniform vec2 pixel;
+ uniform float focal;
+ vec3 viewPos(vec2 uv){
+  float d=texture2D(zMap,uv).r;
+  vec4 p=inverseProjection*vec4(uv*2.-1.,d*2.-1.,1.);
+  return p.xyz/p.w;
+ }
+ vec3 tangent(vec3 p,vec2 uv,vec2 offset){
+  vec3 a=viewPos(uv+offset)-p,b=p-viewPos(uv-offset);
+  return abs(a.z)<abs(b.z)?a:b;
+ }
+ // Reuse the depth buffer for reflections. Trace only on roadway pixels.
+ vec2 projectUV(vec3 p){
+  vec4 q=camProj*vec4(p,1.);
+  return q.xy*(.5/q.w)+.5;
+ }
+ vec3 roadReflection(vec3 p,vec3 n){
+  vec3 ray=reflect(normalize(p),n);
+  if(ray.z>-.05)return vec3(0.);
+  vec2 uv=projectUV(p+ray*260.);
+  float start=.035,end=.13;
+  for(int i=0;i<19;i++){
+   vec3 q=p+ray*end;
+   vec2 probe=projectUV(q);
+   if(any(greaterThan(abs(probe-.5),vec2(.499))))break;
+   if(q.z<viewPos(probe).z-.018){
+    for(int j=0;j<4;j++){
+     float t=(start+end)*.5;
+     vec3 m=p+ray*t;
+     if(m.z<viewPos(projectUV(m)).z)end=t;else start=t;
+    }
+    uv=projectUV(p+ray*end);break;
+   }
+   start=end;end=end*1.389+.043;
+  }
+  float fade=1.-smoothstep(.44,.502,max(abs(uv.x-.5),abs(uv.y-.5)));
+  vec2 dist=vec2(.52,1.84)*pixel;
+  vec3 reflected=texture2D(sceneColor,uv).rgb*.5+
+   (texture2D(sceneColor,uv-dist).rgb+texture2D(sceneColor,uv+dist).rgb)*.25;
+  float fresnel=pow(1.-clamp(dot(-normalize(p),n),0.,1.),3.);
+  return reflected*fade*(.51+.49*fresnel)*(1.-smoothstep(47.,86.,-p.z));
+ }
+ void main(){
+  // Anchor the whole kernel at one pixel centre. Independently rounding
+  // neighbouring taps can give a zero tangent at half resolution.
+  vec2 centre=(floor(v/pixel)+.5)*pixel;
+  vec3 p=viewPos(centre);
+  if(p.z < -88.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+  vec3 g=cross(tangent(p,centre,vec2(pixel.x,0.)),tangent(p,centre,vec2(0.,pixel.y)));
+  vec3 n=g*inversesqrt(max(dot(g,g),1.e-18));
+  float radius=clamp(-p.z*.037,.35,1.45);
+  float stride=clamp(radius*focal/(-p.z),3.,44.);
+  vec2 dir=vec2(.84,.543);
+  float occ=0.;
+  for(int i=0;i<12;i++){
+   vec2 tap=floor(dir*stride*((float(i)+.8)/12.)+.5);
+   vec3 d=viewPos(centre+tap*pixel)-p;
+   float r2=dot(d,d);
+   float facing=max(0.,(dot(d,n)-.011)*inversesqrt(max(r2,.0001))-.085);
+   occ+=facing*max(0.,1.-r2/(radius*radius));
+   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+  }
+  float vis=1.-min(.38,occ*.16)*(1.-smoothstep(54.,88.,-p.z));
+  vec3 bounce=vec3(0.);
+  if(texture2D(sceneColor,centre).a<.93)bounce=roadReflection(p,n);
+  gl_FragColor=vec4(bounce,vis);
+ }`);
+ const bright=mat({t:{value:null}},'uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float peak=max(c.r,max(c.g,c.b));float mask=max(smoothstep(.81,.995,l),smoothstep(.77,.993,peak)*smoothstep(.22,.65,peak-l));gl_FragColor=vec4(c*mask,1.);}');
  const blur=mat({t:{value:null},s:{value:new THREE.Vector2()}},'uniform sampler2D t;uniform vec2 s;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+s*1.385).rgb+texture2D(t,v-s*1.385).rgb)*.316;c+=(texture2D(t,v+s*3.231).rgb+texture2D(t,v-s*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}');
- // Display-referred grade: lift/gamma/gain, S-curve contrast, vibrance, split toning, edge fringing, vignette and grain.
- const V=(r,g,b)=>new THREE.Vector3(r,g,b);
- const PRESETS={
-  sunset:{exp:1.04,con:1.14,sat:1.2,lift:V(.012,.004,.02),gain:V(1.07,1,.9),sh:V(.1,.2,.38),hi:V(1,.7,.4),split:.16,vig:.42,grain:.025,ca:.0016,bloom:.85},
-  alpine:{exp:1.03,con:1.1,sat:1.08,lift:V(.004,.01,.024),gain:V(.97,1,1.06),sh:V(.14,.3,.55),hi:V(.9,.95,1),split:.14,vig:.34,grain:.02,ca:.0012,bloom:.7},
-  coast:{exp:1.05,con:1.13,sat:1.24,lift:V(0,.012,.02),gain:V(1.05,1.01,.94),sh:V(.0,.4,.5),hi:V(1,.72,.45),split:.2,vig:.36,grain:.02,ca:.0014,bloom:.8},
-  desert:{exp:1.04,con:1.12,sat:1.14,lift:V(.016,.004,.012),gain:V(1.09,.98,.84),sh:V(.3,.12,.34),hi:V(1,.68,.32),split:.18,vig:.4,grain:.025,ca:.0014,bloom:.8},
-  metro:{exp:1.08,con:1.2,sat:1.26,lift:V(.014,.008,.03),gain:V(.98,1,1.06),sh:V(.14,.12,.55),hi:V(.25,.9,1),split:.24,vig:.46,grain:.03,ca:.002,bloom:1.15},
-  fortress:{exp:1.02,con:1.16,sat:.96,lift:V(.01,.01,.016),gain:V(1.05,1,.92),sh:V(.05,.3,.38),hi:V(1,.72,.45),split:.17,vig:.48,grain:.035,ca:.0014,bloom:.8},
-  asphalt:{exp:1.1,con:1.3,sat:1.42,lift:V(0,.01,.03),gain:V(1.05,1,1.03),sh:V(0,.4,.7),hi:V(1,.62,.28),split:.32,vig:.5,grain:.012,ca:.0022,bloom:1.5,streak:.55},
-  neutral:{exp:1,con:1.05,sat:1.04,lift:V(0,0,0),gain:V(1,1,1),sh:V(.2,.3,.5),hi:V(1,.9,.8),split:.04,vig:.28,grain:.012,ca:0,bloom:.8}
+ const grade=mat({aoMap:{value:occlusion.texture},useAO:{value:useAO},t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},style:{value:new THREE.Vector4()},strength:{value:1},speed:{value:0}},
+ `uniform sampler2D t,a,b,c,aoMap;uniform bool useAO;uniform vec4 style;uniform float strength,speed;void main(){
+  vec4 base=texture2D(t,v);
+  vec3 col=base.rgb;
+  if(useAO){
+   vec4 lighting=texture2D(aoMap,v);
+   float water=max(0.,.94-base.a);
+   col=(col*(1.-.29*water)+lighting.rgb*water)*lighting.a;
+  }
+  vec2 delta=v-.5;
+  float amount=smoothstep(.22,.64,length(delta))*speed;
+  if(amount>.002){
+   vec2 stepV=amount*delta*.012;
+   vec3 streak=(texture2D(t,v-stepV).rgb+texture2D(t,v-stepV*2.).rgb+texture2D(t,v-stepV*3.).rgb)/3.;
+   col=mix(col,streak,amount*.28);
+  }
+  vec3 glow=texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.3+texture2D(c,v).rgb*.25;
+  col=1.-(1.-col)*(1.-glow*strength);
+  float l=dot(col,vec3(.2126,.7152,.0722));
+  col=mix(vec3(l),col,style.x);
+  col+=vec3(.012,.017,.023)*(1.-smoothstep(.025,.37,l));
+  col=mix(col,col*col*(3.-2.*col),style.y);
+  col*=mix(vec3(1.-style.z,1.0,1.+style.z),vec3(1.+style.w,1.0,1.-style.w),smoothstep(.1,.8,l));
+  vec2 d=v-.5;col*=1.-dot(d,d)*.24;
+  gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
+ const map=new URLSearchParams(location.search).get('map')||'sunset';
+ const looks={sunset:[.95,.17,.045,.039,.43],metro:[.93,.20,.053,.018,.67],alpine:[.93,.12,.025,.013,.33],coast:[.95,.12,.022,.013,.38],desert:[.90,.18,.018,.045,.43],fortress:[.87,.18,.04,.023,.45]};
+ // Keep the existing grade URL, cycling key and programmatic controls.
+ looks.asphalt=[1.17,.31,.052,.037,.59];
+ looks.neutral=[1,.035,0,0,.16];
+ const NAMES=Object.keys(looks);
+ let cur=map;
+ const apply=name=>{
+  if(!NAMES.includes(name))return;
+  const look=looks[name];cur=name;
+  grade.uniforms.style.value.set(...look.slice(0,4));grade.uniforms.strength.value=look[4];
  };
- const NAMES=Object.keys(PRESETS),q=/[?&]grade=(\w+)/.exec(location.search);
- let cur=q&&PRESETS[q[1]]?q[1]:'asphalt';
- const U={t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},T:{value:0},exp:{value:1},con:{value:1},sat:{value:1},lift:{value:V(0,0,0)},gain:{value:V(1,1,1)},sh:{value:V(0,0,0)},hi:{value:V(1,1,1)},split:{value:0},vig:{value:0},grain:{value:0},ca:{value:0},bloom:{value:.8},streak:{value:.2},rb:{value:0}};
- const apply=n=>{cur=n;const p=Object.assign({streak:.2},PRESETS[n]);for(const k in p)if(U[k])U[k].value.copy?U[k].value.copy(p[k]):U[k].value=p[k]};apply(cur);
- const grade=mat(U,`uniform sampler2D t,a,b,c;uniform float T,exp,con,sat,split,vig,grain,ca,bloom,streak,rb;uniform vec3 lift,gain,sh,hi;
-  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+T)*43758.5453);}
-  void main(){
-   vec2 d=v-.5;float r2=dot(d,d);
-   vec3 col=vec3(texture2D(t,clamp(v+d*ca*r2*5.,.002,.998)).r,texture2D(t,v).g,texture2D(t,clamp(v-d*ca*r2*5.,.002,.998)).b);
-   float edge=smoothstep(.08,.6,length(d))*rb;
-   if(edge>.001){vec3 acc=col;for(int i=1;i<8;i++){acc+=texture2D(t,clamp(v-d*edge*float(i)*.06,.002,.998)).rgb;}col=acc/8.;}
-   vec3 glow=texture2D(a,v).rgb*.35+texture2D(b,v).rgb*.3+texture2D(c,v).rgb*.25;
-   vec3 st=vec3(0.);for(int i=-6;i<=6;i++){float o=float(i)*.018;st+=texture2D(c,clamp(v+vec2(o,0.),.002,.998)).rgb*(1.-abs(float(i))/7.);}
-   glow+=st*vec3(.35,.6,1.)*streak*.22;
-   col=1.-(1.-col)*(1.-glow*bloom);
-   col*=exp;
-   col=pow(max(col*gain+lift*(1.-col),0.),vec3(.96));
-   col=mix(col,col*col*(3.-2.*col),clamp((con-1.)*3.,0.,1.));
-   col=(col-.5)*(1.+(con-1.)*.55)+.5;
-   float l=dot(col,vec3(.2126,.7152,.0722));
-   float mx=max(col.r,max(col.g,col.b)),mn=min(col.r,min(col.g,col.b));
-   float vib=1.+(sat-1.)*(1.-(mx-mn))*.6;
-   col=mix(vec3(l),col,sat*.55+vib*.45);
-   col=mix(col,col*(.7+sh*.9),split*(1.-smoothstep(.0,.5,l)));
-   col=mix(col,col*(.75+hi*.5),split*smoothstep(.45,1.,l));
-   col*=1.-r2*vig;
-   col+=(h(v*vec2(1920.,1080.))-.5)*grain;
-   gl_FragColor=vec4(max(col,0.),1.);}`);
+ const preset=new URLSearchParams(location.search).get('grade');
+ apply(NAMES.includes(preset)?preset:NAMES.includes(map)?map:'sunset');
+ window.XionFX.grade=apply;window.XionFX.grades=NAMES;
+ addEventListener('keydown',event=>{
+  if(event.code!=='BracketRight'||event.repeat||event.target.matches?.('input,textarea,[contenteditable]'))return;
+  apply(NAMES[(NAMES.indexOf(cur)+1)%NAMES.length]);
+  const label=document.getElementById('xionGrade')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'xionGrade'}));
+  label.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:30;background:#101a29dd;color:#fff;border:1px solid #9bb5c877;border-radius:8px;padding:8px 16px;font:700 13px sans-serif;letter-spacing:2px;pointer-events:none';
+  label.textContent='COLOR GRADE  /  '+cur.toUpperCase();clearTimeout(label._t);
+  label._t=setTimeout(()=>label.style.display='none',1600)
+ });
  const pass=(m,out)=>{quad.material=m;R.setRenderTarget(out);draw(scene,cam)};
- let W=0,H=0,lastT=performance.now();const lastP=new THREE.Vector3();
+ const previous=new THREE.Vector3(),still=matchMedia('(prefers-reduced-motion: reduce)');
+ let W=0,H=0,last=0;
  R.render=(S,C)=>{
   if(R.getRenderTarget()!==null)return draw(S,C);
-  if(!lit.has(S)){lit.add(S);S.add(new THREE.HemisphereLight(0x000000,0x9a7350,.45))}
+
   R.getDrawingBufferSize(size);
-  if(size.x!==W||size.y!==H){W=size.x;H=size.y;full.setSize(W,H);mips.forEach(m=>{const w=Math.max(1,W/m.d|0),h=Math.max(1,H/m.d|0);m.a.setSize(w,h);m.b.setSize(w,h)})}
+  if(size.x!==W||size.y!==H){W=size.x;H=size.y;full.setSize(W,H);if(useAO){occlusion.setSize(Math.ceil(W/2),Math.ceil(H/2));ao.uniforms.pixel.value.set(1/W,1/H)}mips.forEach(m=>{const w=Math.max(1,W/m.d|0),h=Math.max(1,H/m.d|0);m.a.setSize(w,h);m.b.setSize(w,h)})}
   R.setRenderTarget(full);draw(S,C);
+  if(useAO){
+   ao.uniforms.camProj.value.copy(C.projectionMatrix);
+   ao.uniforms.inverseProjection.value.copy(C.projectionMatrixInverse);
+   ao.uniforms.focal.value=C.projectionMatrix.elements[5]*H*.5;
+   pass(ao,occlusion)
+  }
   let src=full.texture;
   mips.forEach((m,i)=>{
    const first=i?blur:bright;first.uniforms.t.value=src;if(i)first.uniforms.s.value.set(0,0);pass(first,m.a);
    blur.uniforms.t.value=m.a.texture;blur.uniforms.s.value.set(1/m.a.width,0);pass(blur,m.b);
    blur.uniforms.t.value=m.b.texture;blur.uniforms.s.value.set(0,1/m.a.height);pass(blur,m.a);
    src=m.a.texture});
-  const dt=Math.max(.001,(performance.now()-lastT)/1000);lastT=performance.now();const sp=C.position.distanceTo(lastP)/dt;lastP.copy(C.position);U.rb.value+=((sp<250?Math.max(0,Math.min(1,(sp-28)/70)):0)*.55-U.rb.value)*.12;
-  U.t.value=full.texture;U.T.value=performance.now()%1000/1000;pass(grade,null);
+  const now=performance.now(),dt=Math.max(.001,(now-last)*.001),rate=previous.distanceTo(C.position)/dt;
+  const moving=rate>180||mobile||still.matches?0:Math.min(1,Math.max(0,(rate-32)/65));
+  grade.uniforms.speed.value+=(moving-grade.uniforms.speed.value)*(1.-Math.exp(-dt*8));
+  last=now;previous.copy(C.position);
+  grade.uniforms.t.value=full.texture;pass(grade,null);
  };
- addEventListener('keydown',e=>{if(e.code!=='BracketRight')return;apply(NAMES[(NAMES.indexOf(cur)+1)%NAMES.length]);const n=document.getElementById('xionGrade')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'xionGrade'}));n.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:30;background:#101a29dd;color:#fff;border:1px solid #9bb5c877;border-radius:8px;padding:8px 16px;font:700 13px sans-serif;letter-spacing:2px;pointer-events:none';n.textContent='COLOR GRADE: '+cur.toUpperCase();clearTimeout(n._t);n._t=setTimeout(()=>n.style.display='none',1600)});
- window.XionFX.grade=apply;window.XionFX.grades=NAMES;
 }};
