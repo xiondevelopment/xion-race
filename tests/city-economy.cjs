@@ -1,21 +1,22 @@
 const assert=require('assert'),fs=require('fs');
 class Element{
- constructor(){this.items=[];this.isConnected=true;this.classList={toggle(){}}}
+ constructor(){this.items=[];this.isConnected=true;this.classList={toggle(){},remove(){}}}
  append(x){this.items.push(x)}
  replaceChildren(){this.items=[]}
  showModal(){this.open=true}
  close(){this.open=false}
 }
 const panel=new Element(),button=new Element(),$=id=>id==='cityDesk'?panel:button;
-let now=0,data,performance={now:()=>now},localStorage={getItem:()=>data,setItem:(_,v)=>data=v},document={addEventListener(){},createElement:()=>new Element()},window=document;
+const THREE=require('../three.js'),factory=[],CARS=[];
+let now=0,data,performance={now:()=>now},localStorage={getItem:()=>data,setItem:(_,v)=>data=v},document={addEventListener(){},createElement:()=>new Element()},window=document;document.body=new Element();
 const crew=['Faiz','Candy','Sujal','Prasad'].map(n=>[n]),releaseLook=()=>{},resetKeys=()=>{},toast=()=>{};
 const roam={id:1,pos:{x:0,z:0},city:{},law:{stars:1,health:10,restore(n){this.health=Math.min(100,this.health+n)},settleFine(){this.stars=0}}};
 // Run from the repository root with node tests/city-economy.cjs
 const code=fs.readFileSync('port-azure.js','utf8');
-eval(code.slice(code.indexOf('function createCityDesk(')));
+eval(fs.readFileSync('retail.js','utf8')+'\n'+code.slice(code.indexOf('function createCityDesk(')));
 const places=['bank','hotel','police','food','gear','house','dock'].map((id,i)=>({id,x:i*100,z:0,title:id}));
 const venues={};
-const desk=createCityDesk(places,()=>{},venues),tick=n=>{now+=n;desk.tick(roam)},account=()=>JSON.parse(data).accounts[0];
+const village={spot:{id:'village',title:'Old village'}},desk=createCityDesk(places,()=>{},venues,village),tick=n=>{now+=n;desk.tick(roam)},account=()=>JSON.parse(data).accounts[0];
 tick(0);tick(59999);desk.save();assert.equal(account().bank,0);tick(0);tick(1);assert.equal(account().bank,130000);assert.equal(JSON.parse(data).accounts[1].bank,0);
 roam.id=0;
 const click=s=>{let b=panel.items.find(x=>x.textContent.startsWith(s)&&x.onclick);assert(b,s);b.onclick()};
@@ -36,4 +37,8 @@ assert.equal(account().bank+account().cash,old.bank+old.cash-650);
 visit(1);click('Penthouse');assert.equal(desk.room(0),'Penthouse');assert.equal(desk.room(1),'');
 click('Close');venues.contact=null;desk.open();
 assert(!panel.items.some(x=>x.textContent==='Check out'),'no reception actions from outside the counter');
+click('Close');venues.inside=null;roam.pos.x=4820;
+village.contact={name:'Ravi',service:'market',index:1};roam.law.health=30;desk.open();
+const funds=account().cash+account().bank;click('Masala chai');assert.equal(roam.law.health,45);
+assert.equal(account().cash+account().bank,funds-35);
 console.log('PASS · earnings, transfers, purchases, hotel, dining, dispatch and presidential policy');
