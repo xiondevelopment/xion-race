@@ -40,17 +40,17 @@ const XionCrew=(()=>{
   }
   return texCache.weave
  }
- function create(id,boss=false,suit=false,wardrobe=null,officer=0){
+ function create(id,boss=false,suit=false,wardrobe=null,officer=0,style=null){
   const g=new THREE.Group(),lady=id===1,big=id===2;
   const small=low||mobileMode,random=mulb(627+id),segments=small?16:26;
   const height=officer?.992+officer*.012:lady?.948:big?1.046:1,width=officer?1.042:lady?.885:big?1.13:1;
-  // Negative material IDs distinguish the three editable panels even if
+  // Negative material IDs distinguish editable panels even if
   // two garments, or a garment and the face, have the same colour.
-  const key=wardrobe&&!boss&&!suit?id+':'+Number(!!officer):null;
+  const key=wardrobe&&!boss&&!suit?id+':'+Number(!!officer)+':'+(style||'uniform'):null;
   const palette=key?[-1,-2,-3]:wardrobe;
   const info=palette?[...crew[id].slice(0,3),...palette,crew[id][6]]:crew[id],coat=boss?0x1f1e23:info[3],stripe=boss?0xa81d28:info[4],trousers=suit?coat:info[5];
-  const shirt=wardrobe?0x24303d:id===0?0xd8cfc0:id===3?0x162337:0x17191d,skin=suit?0x252634:info[6];
-  const shoe=officer?0x171d24:big?0x714831:id===3?0xe5e6e1:0x201f23,rubber=0x171619,sole=officer?0x13171d:lady||id===3?0xe1ded8:big?0x342920:0x0f1011;
+  const shirt=style?-4:wardrobe?0x24303d:id===0?0xd8cfc0:id===3?0x162337:0x17191d,skin=suit?0x252634:info[6];
+  const shoe=style?-5:officer?0x171d24:big?0x714831:id===3?0xe5e6e1:0x201f23,rubber=0x171619,sole=officer?0x13171d:lady||id===3?0xe1ded8:big?0x342920:0x0f1011;
   const armX=big?.225:lady?.192:.207, hipX=lady?.094:.099;
   const pelvisY=.946,shoulderY=1.452,headY=1.574,ankleY=.093;
   // The officer's two-link leg solver assumes equal thigh and shin lengths.
@@ -195,6 +195,7 @@ const XionCrew=(()=>{
    const casual=!suit&&!officer;
    const thread=officer?0x394758:id===3?0xb7a990:big?0x757354:0x46464b;
    if(casual){
+    const utility=style?style==='field':big;
     // Open fronts. The zip tape, pocket welts and yoke all use the same
     // deformed surface as the outer fabric so they stay sewn to the body.
     const rows=[[base,.19,.15],[base+.029,.191,.149],[base+.074,.188,.146],
@@ -207,7 +208,7 @@ const XionCrew=(()=>{
      const a=rows[i-1],b=rows[i],v=sat((y-a[0])/(b[0]-a[0]));
      return [blend(a[1],b[1],v),blend(a[2],b[2],v)]
     }
-    const gap=y=>blend(big?.054:lady?.022:.047,big?.069:.049,ramp(y,base,1.372))
+    const gap=y=>blend(utility?.054:lady?.022:.047,utility?.069:.049,ramp(y,base,1.372))
       +.012*ramp(y,1.39,1.485)-.021*ramp(y,1.475,1.54)+.005*sin(y*11+id);
     const opening=y=>Math.asin(gap(y)/section(y)[0]);
     function clothPoint(y,a,offset=0){
@@ -226,7 +227,7 @@ const XionCrew=(()=>{
      const y=blend(base,1.535,v),start=opening(y);
      return clothPoint(y,blend(start,TAU-start,u))
     },false);
-    const dye=(x,y,z)=> (id===0?1.42:lady?.58:big?.86:.82)*
+    const dye=(x,y,z)=> (id===0?1.42:lady?.58:utility?.86:.82)*
      (1+.064*sin(83*y+cos(x*44-z*16)*2)+.052*sin(59*x+y*28+sin(24*z)))*
      (1-.42*ramp(y,1.41,1.523)*gauss(x/.094))*
      (.98-.32*gauss((abs(x)-.171)/.037)*gauss((y-1.324)/.098))*
@@ -248,18 +249,18 @@ const XionCrew=(()=>{
     };
     welt(shirt,t=>tee(t,1),.006);
     // Stand collar and folded overshirt points.
-    const seam=big?0x353327:lady?0x4f2e22:id===0?0x39393c:0xaa9a84;
+    const seam=utility?0x353327:lady?0x4f2e22:id===0?0x39393c:0xaa9a84;
     for(const s of [-1,1]){
      const edge=(t,d=0,h=0)=>{
       const y=blend(base,1.535,t);
       return clothPoint(y,s*(opening(y)+h),d)
      };
-     welt(seam,t=>edge(t,.001,.053),big?.008:.006,34);
-     welt(big?coat:hardware,t=>edge(t,.002),big?.004:.0017,34);
+     welt(seam,t=>edge(t,.001,.053),utility?.008:.006,34);
+     welt(utility?coat:hardware,t=>edge(t,.002),utility?.004:.0017,34);
      welt(seam,t=>clothPoint(base+.022,s*blend(opening(base+.022),PI,t),.001),.002,24);
      welt(seam,t=>clothPoint(1.533,s*blend(opening(1.533),PI,t),.001),.003,22);
      welt(seam,t=>clothPoint(1.489,s*blend(opening(1.489),PI,t),.001),.002,22);
-     if(big){
+     if(utility){
       const flap=(u,v)=>{
        const y=1.529-.094*v+.048*u*v;
        return clothPoint(y,s*(opening(y)+.026+u*.77-.33*u*v),.003+.016*v)
@@ -297,6 +298,18 @@ const XionCrew=(()=>{
      welt(seam,t=>clothPoint(blend(base+.021,1.413,t),s*(2.35-.253*t),.0015),.0019,24);
      welt(thread,t=>clothPoint(1.506,s*(1.03+2.11*t),.002),.0016,16)
     }
+    if(style==='hood'){
+     // Folded hood drapes from the back yoke and follows the chest.
+     add(panel(18,12,(u,v)=>{
+      const a=2*u-1,y=1.309+.121*a*a+.219*v-.104*a*a*v;
+      return [a*(.128+.032*sin(PI*v)),y,-.15+.071*a*a-.048*sin(PI*v)+.056*v**5]
+     },false),coat,chest,.12,(x,y)=>.6+.4*ramp(y,1.32,1.47));
+     for(const side of [-1,1]){
+      const pts=[[side*.062,1.516,.068],[side*.061,1.447,.113],[side*.047,1.384,.151],[side*.055,1.335,.15]];
+      line(stripe,chest,pts,.003,12);
+      oval(hardware,chest,...pts[3],.004,.01,.004)
+     }
+    }
     if(lady){
      form(trousers,root,[[.994,.173,.123],[1.003,.176,.124],[1.034,.172,.121],[1.04,.168,.119]]);
      patch(hardware,root,0,1.017,.125,.055,.029,.007)
@@ -322,7 +335,7 @@ const XionCrew=(()=>{
    for(const {s,upper,fore,hand,knuckles,tips,thigh,shin,foot} of sides){
     const x=s*armX,h=s*hipX;
     const arm=(x,y)=>y>1.39?two(upper,chest,.37*ramp(y,1.398,1.534)):two(fore,upper,ramp(y,1.076,1.207));
-    const short=big&&!suit&&!officer;
+    const short=style?style==='summer':big&&!suit&&!officer;
     const sleeve=[[.891,.047,.046],[.921,.05,.046],[.947,.047,.047,0,0,.007],[.964,.056,.057,.004,0,.009],[1.035,.061,.059,.001],[1.075,.065,.066,-.005,0,.011],[1.095,.062,.06,-.003,0,.01],[1.115,.072,.068,-.003,0,.01],[1.143,.067,.068,0,0,.012],[1.18,.067,.067],[1.265,.077,.076],[1.29,.08,.081,0,0,.006],[1.352,.079,.085],[1.397,.081,.092,0,-s*.004],[1.426,.08,.093,0,-s*.01],[1.446,.073,.087,-.002,-s*.015],[1.465,.067,.076,-.006,-s*.028],[1.478,.057,.068,-.007,-s*.039],[1.49,.045,.052,-.011,-s*.056],[1.498,.004,.009,-.01,-s*.091]];
     if(short){
      form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.278,.067,.066]],x,.001);
@@ -332,12 +345,16 @@ const XionCrew=(()=>{
      form(coat,arm,sleeve,x,.004,segments,1,2);
      form(0x192432,fore,[[.887,.05,.052],[.894,.052,.054],[.929,.053,.054],[.937,.05,.051]],x)
     }else{
-     form(coat,arm,sleeve,x,.005,segments,1,2);
+     form(style==='varsity'?stripe:coat,arm,sleeve,x,.005,segments,1,2);
+     if(style==='varsity'){
+      form(coat,fore,[[.907,.053,.053],[.921,.052,.053],[.928,.052,.052]],x);
+      for(const j of [1.243,1.268])form(coat,upper,[[j,.082,.081],[j+.014,.082,.083]],x)
+     }
      form(stripe,fore,[[.889,.048,.05],[.899,.051,.052],[.904,.051,.052],[.915,.049,.049]],x);
      const path=sleeve.slice(1,-2).map(([y,r,d,z=0,cx=0])=>[x+cx+s*(r-.002),y,z-.012]);
      line(stripe,arm,path,lady?.003:.005,19,6);
      line(thread,arm,path.map(([x,y,z])=>[x-s*.003,y,z-.018]),.002,19);
-     if(id===3)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
+     if(id===3&&!style)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
     }
     const glove=officer?0x222933:skin;
     // Thumb crosses the palm. Fingers are relaxed around separate knuckles.
@@ -353,7 +370,7 @@ const XionCrew=(()=>{
     line(glove,hand,[[x-s*.009,.852,.019],[x-s*.025,.827,.043],[x-s*.035,.798,.049]],.013,6,7);
     oval(glove,hand,x-s*.035,.798,.049,.012,.013,.012);
     const leg=(x,y)=>y>.78?two(thigh,root,ramp(y,.775,.931)):two(shin,thigh,ramp(y,.435,.582));
-    const cargo=officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
+    const cargo=style?(style==='field'||style==='hood'):officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
     const pants=[[.116,.063,.073],[.138,.069,.076,-.007,0,.007],[.154,.061,.067,0,0,.01],[.166,.076,.08,-.003,0,.009],[.184,.061,.072,0,0,.012],[.214,.063,.072,0,0,.012],[.241,.061,.069,-.005,0,.007],[.318,.069,.084,-.014],[.375,.074,.081,-.009],[.417,.07,.077,0,0,.012],[.441,.067,.077,0,0,.01],[.462,.074,.085,.003,0,.013],[.476,.068,.083,.008,0,.01],[.514,.075,.087,.009],[.546,.076,.082,.003,0,.009],[.585,.076,.089,0,0,.008],[.69,.086,.096,.006],[.767,.096,.108,.006],[.839,.1,.124,-.006,-.004*s,.007],[.879,.099,.12,-.012,-.006*s,.007],[.931,.09,.12,-.012,-s*.012],[.974,.076,.105,0,-s*.013]];
     form(trousers,leg,pants.map(([y,r,d,...o])=>[y,r*f,d,...o]),h,.005,segments,1,3);
     line(thread,leg,pants.slice(5,-1).map(([y,r,d,z=0,cx=0])=>[h+cx+s*(r*f-.002),y,z-.012]),.0017,22);
