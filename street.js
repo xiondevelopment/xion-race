@@ -378,15 +378,21 @@ function createStreetPlay(city){
   people.push({e,side,id,t0,pos:new V(),dir0:spawn&&j===2?1:id%3?1:-1,walk:1.12+.098*(id%6)})
  }
  function resetPerson(p){
-  Object.assign(p,{t:p.t0,dir:p.dir0,hp:100,pace:p.id,speed:0,panic:0,dead:0,pause:0,lane:0,watch:0,call:false,pose:'',stagger:0});
+  Object.assign(p,{fall:null,gaze:0,t:p.t0,dir:p.dir0,hp:100,pace:p.id,speed:0,panic:0,dead:0,pause:0,lane:0,watch:0,call:false,pose:'',stagger:0});
   sidewalk(p)
  }
  function animate(p,dt){
-  const r=p.rig;r.g.visible=true;r.g.position.copy(p.officer?p.foot:p.pos).setY(.049);
+  const r=p.rig;r.g.visible=true;
+  if(!p.hp&&p.fall){p.fall(r,dt);return}
+  r.g.position.copy(p.officer?p.foot:p.pos).setY(.049);
   r.g.rotation.y+=wrap(p.h-r.g.rotation.y)*min(1,dt*(p.officer?19:8.4));
   const stride=1.41+1.56*clamp((p.speed-1.84)/3.55,0,1);
   p.pace+=(p.back?-1:1)*p.speed*dt*2*PI/stride;
+  const watching=!p.officer&&p.d2<45&&!p.panic;
+  const angle=watching?wrap(atan2(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-p.h):0;
+  p.gaze+=clamp((abs(angle)<1.45?angle*.75:0)-p.gaze,-dt*2.6,dt*2.6);
   r.pose(p.pace,p.speed,0,false,false,false,{time:a.worldT+p.id*.71,stride,duel:p.move,lateral:p.lateral,
+   gaze:p.gaze,talk:p.pose==='report'||p.pose==='stop',
    action:p.stagger>0?{kind:'hit',p:1-p.stagger/.32}:null});
   if(p.hp<=0)r.react('down',p.dead);else if(p.pose)r.react(p.pose,p.pose==='stop'?p.order:a.worldT)
  }
@@ -456,12 +462,13 @@ function createStreetPlay(city){
  function strike(){
   const heavy=player.kind==='kick',p=handTarget(heavy?1.72:1.43);
   if(!p)return;
-  const block=p.officer&&p.move.block>.56&&facing(p.foot,p.h,a.pos)>.28;
+  const block=!player.counter&&p.officer&&p.move.block>.56&&facing(p.foot,p.h,a.pos)>.28;
   impactSound(block);
   if(block){tell(6,'Blocked');p.wait=min(p.wait,.22);return}
   if(!p.officer){if(!p.stagger)report(1);alarm()}
   else{p.move.kind='';p.move.p=0;p.wait=.69;p.draw=0}
-  injure(p,heavy?66:player.kind==='cross'?48:41);
+  if(player.counter)tell(8,'Counter');
+  injure(p,heavy?66:player.counter?54:player.kind==='cross'?48:41);
   if(p.officer){
    const force=heavy?.41:.155;
    p.foot.x+=sin(a.heading)*force;p.foot.z+=cos(a.heading)*force;
@@ -472,12 +479,14 @@ function createStreetPlay(city){
   urgency=0;notice='';
   grace=max(0,grace-dt);
   if((!stars||a.worldT-seen>4)&&a.time>recoverAt)health=min(100,health+dt*8);
-  if(a.car||a.held||a.action||a.drone||selected||arrest||a.y>.29||a.stun){
+  if(a.car||a.board||a.evade||a.held||a.action||a.drone||selected||arrest||a.y>.29||a.stun){
    player.kind='';player.block=player.ready=player.p=queued=0;return
   }
   if((queued>0||keys.KeyJ)&&!player.kind&&!keys.KeyK){
    chain=a.time-lastMove<1.12?(chain+1)%3:0;lastMove=a.time;queued=0;
-   beginMove(player,chain,[.46,.54,.73][chain]);
+   player.counter=a.counterUntil>a.time;
+   a.counterUntil=0;
+   beginMove(player,chain,player.counter?.39:[.46,.54,.73][chain]);
    const p=handTarget(1.84);
    if(p){
     const v=p.officer?p.foot:p.pos;
@@ -492,9 +501,13 @@ function createStreetPlay(city){
  }
  function injurePlayer(u,power,guard,shot=false){
   if(grace||arrest||guard||a.car)return;
+  if(!shot&&a.evade&&a.evade.p>.12&&a.evade.p<.76){
+   tell(8,'Dodged · counter now');a.counterUntil=a.time+.84;return
+  }
   const block=!shot&&player.block>.48&&facing(a.pos,a.heading,u.foot)>.05;
   impactSound(block);
-  if(block){tell(8,'Blocked · counter now');u.wait=1.34;return}
+  if(block){tell(8,'Blocked · counter now');u.wait=1.34;a.counterUntil=a.time+.82;return}
+  a.board?.cancel();a.evade=null;
   health=max(0,health-power);grace=1.09;recoverAt=a.time+5;
   if(!a.held){a.stun=.26;gesture(a,'hit',.36)}
   if(!shot){
@@ -511,7 +524,14 @@ function createStreetPlay(city){
    if(!p.hp||a.worldT-p.lastHit>2.5)report(1);
    p.lastHit=a.worldT
   }else if(!p.hp)report(1);
-  if(!p.hp){p.speed=0;p.dead=0;p.pose='';if(p.officer)p.move=fists()}
+  if(!p.hp){
+   const pos=p.officer?p.foot:p.pos;
+   const dir=new V().subVectors(pos,a.pos).setY(0);
+   if(a.car)dir.set(sin(a.car.h),0,cos(a.car.h)).multiplyScalar(Math.sign(a.car.v)||1);
+   dir.normalize().multiplyScalar(a.car?min(6,2.1+.13*abs(a.car.v)):selected?1.18:player.kind==='kick'?2.8:1.72);
+   if(p.rig)p.fall=XionMotion.knockdown(p.rig,pos,dir,city,a);
+   p.speed=0;p.dead=0;p.pose='';if(p.officer)p.move=fists()
+  }
  }
  function crowd(dt){
   nearby.length=0;
@@ -636,7 +656,7 @@ function createStreetPlay(city){
    if(score<best){spawn=n;best=score}
   }
   if(!spawn)return;
-  Object.assign(u,{hp:135,hits:0,lastHit:-10,dead:0,active:true,officerOn:false,returning:false,speed:0,pace:0,pose:'',stagger:0,
+  Object.assign(u,{hp:135,hits:0,lastHit:-10,fall:null,gaze:0,dead:0,active:true,officerOn:false,returning:false,speed:0,pace:0,pose:'',stagger:0,
    path:[],nav:0,drive:13,obstacle:null,brake:0,wait:.47,order:0,combo:u.id,move:fists(),draw:0,recoil:0,flash:0,lateral:0});
   u.pos.set(spawn.x,0,spawn.z);
   const first=route(u.pos,incident).find(v=>distance(v,u.pos)>.45)||incident;
@@ -811,7 +831,7 @@ function createStreetPlay(city){
   return u.hp>0&&saw&&!warn&&a.car&&d<3.08&&abs(a.car.v)<1
  }
  function detain(){
-  arrest=3.5;grip=0;equip(0);resetKeys();if(a.car)a.car.v=0;
+  a.board?.cancel();a.evade=null;arrest=3.5;grip=0;equip(0);resetKeys();if(a.car)a.car.v=0;
   a.action=null;a.travel=a.turn=a.sideSpeed=0;a.drone=0;
   for(const u of units)if(u.weapon)u.weapon.g.visible=u.beam.visible=false
  }
@@ -929,6 +949,15 @@ function createStreetPlay(city){
  function key(k){
   if(arrest){resetKeys();return true}
   if(k==='KeyH'&&stars){detain();return true}
+  if(a.board||a.evade)return true;
+  if(k==='KeyV'&&!selected&&!a.car&&!a.held&&!a.drone){
+   if(!a.action&&!a.y&&!a.stun&&a.time>=a.dodgeAt&&(!player.kind||player.p>.66)){
+    const side=keys.KeyA||keys.ArrowLeft?1:keys.KeyD||keys.ArrowRight?-1:-(a.lastDodge||1);
+    a.evade={side,p:0};a.lastDodge=side;a.dodgeAt=a.time+.92;
+    a.travel=a.sideSpeed=a.turn=queued=0;player.kind=''
+   }
+   return true
+  }
   if(a.car||a.held||a.drone)return false;
   if(k==='KeyG'){equip((selected+1)%guns.length);return true}
   if(!selected&&k==='KeyJ'){queued=.24;return true}
@@ -946,7 +975,7 @@ function createStreetPlay(city){
  }
  function start(player){
   flags=deadline=0;entry='';
-  a=player;stars=arrest=grip=seen=nextLoss=siren=0;lastShot=-100;resetFight();a.lookPitch=a.sideSpeed=0;a.manualLook=-9;
+  a=player;stars=arrest=grip=seen=nextLoss=siren=0;lastShot=-100;resetFight();a.lookPitch=a.sideSpeed=a.dodgeAt=a.counterUntil=0;a.evade=null;a.manualLook=-9;
   rounds=guns.map(g=>g?.size||0);equip(0);
   for(const u of units)retire(u);
   for(const r of pool)r.g.visible=false;
@@ -973,7 +1002,7 @@ function createStreetPlay(city){
    else if(arrest<2.35)hide('detained',false);
    return
   }
-  if(a.car||a.held||a.drone){if(selected)equip(0)}
+  if(a.car||a.board||a.held||a.drone){if(selected)equip(0)}
   if(gn&&!a.car){
    to(gn.gain,muted?0:(selected||stars?.53:0));
    for(const ch of [SF.eg,SF.wg,SF.bg,SF.tg,SF.rg,SF.cg])to(ch.gain,0)
@@ -983,6 +1012,7 @@ function createStreetPlay(city){
  function hud(){
   const weapon=guns[selected],active=armed(),waiting=a.worldT<callAt;
   const search=!waiting&&a.worldT-seen>2&&(contact||nextLoss-a.worldT<11);
+  $('dodgeHand').disabled=a.time<a.dodgeAt;
   hide('fists',!!selected);$('guardHand').classList.toggle('lit',player.block>.4);
   hide('vitality',arrest||!stars&&health>=100);
   set('healthValue',String(Math.ceil(health)));$('healthBar').style.width=health+'%';

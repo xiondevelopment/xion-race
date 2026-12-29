@@ -476,6 +476,9 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #healthBar{height:5px;display:block;background:#63dec3;transition:width .16s}
 #vitality.hurt{background:#792921ec}#vitality.hurt i span{background:#ff9a82}
 #roam #strikeHand{border-color:#d99667ab}
+#roam #dodgeHand:disabled{opacity:.58}
+body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.boarding #wprompt,body.boarding #crewKeys{visibility:hidden}
+@media(max-width:540px){#roam #fists{display:grid;grid-template-columns:repeat(3,1fr)}#roam #armRack #fists button{font-size:10px;padding:7px 4px}}
 @media(pointer:coarse),(max-width:760px){
  #vitality{left:12px;top:57px;padding:4px 7px;gap:6px;font-size:11px}
  #vitality i{width:50px}#fists{gap:3px}
@@ -543,6 +546,7 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
  <div id="armRack">
   <button id="drawGun" data-w="KeyG">G · Weapons</button>
   <div id="fists">
+   <button id="dodgeHand" data-w="KeyV" title="Hold A or D to choose a side, then press V">Dodge · V</button>
    <button id="guardHand" data-w="KeyK" title="Hold K or right mouse button">Guard · K</button>
    <button id="strikeHand" data-w="KeyJ" title="Hold J or left mouse in mouse look for a combo">Strike · J</button>
   </div>
@@ -758,6 +762,7 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 <script src="./chill.js"></script>
 <script src="./crew.js"></script>
 <script src="./bikes.js"></script>
+<script src="./movement.js"></script>
 <script src="./street.js"></script>
 <script src="./port-azure.js"></script>
 <style>

@@ -2845,10 +2845,10 @@ function startWorld(){
 }
 function setDriver(c,on){c.m.driver.visible=on&&!c.m.originalCrew;c.m.head.visible=on&&!c.m.originalCrew;if(c.m.originalCrew)c.m.originalCrew.g.visible=on}
 function switchHero(i){
- const a=roam;if(!a)return;
+ const a=roam;if(!a||a.board||a.law?.detained)return;
  if(a.held)throwCar(false);
  if(a.avatar)releaseModel(a.avatar);
- a.action=null;a.travel=0;a.turn=0;a.land=0;a.id=i;a.avatar=makeWalker(i);(a.city?.scene||S).add(a.avatar.g);a.avatar.g.visible=!a.car;
+ a.evade=null;a.action=null;a.travel=0;a.turn=0;a.land=0;a.id=i;a.avatar=makeWalker(i);(a.city?.scene||S).add(a.avatar.g);a.avatar.g.visible=!a.car;
  a.freeze=a.speed=a.guard=a.ult=a.drone=a.active=0;a.orbit=0;
  Array.from($('crewKeys').children).forEach((el,j)=>el.classList.toggle('selected',i===j));
  $('cyclePower').classList.toggle('hide',!!i);$('ultimate').classList.toggle('hide',!!i);
@@ -2865,7 +2865,7 @@ function resetDriver(c){
  for(const k of ['helmet','suit','seat'])p[k].color.copy(linearColor(b[k]))
 }
 function leaveWorld(){
- const a=roam;if(!a)return;const wasStory=storyActive;releaseLook();a.law?.exit();a.city?.exit(a);clearBattle();storyFootClear();
+ const a=roam;if(!a)return;const wasStory=storyActive;a.board?.cancel();releaseLook();a.law?.exit();a.city?.exit(a);clearBattle();storyFootClear();
  releaseModel(a.avatar);for(const c of cars){setDriver(c,true);resetDriver(c);c.m.contact.visible=false;c.m.g.visible=false;placeAt(c,N-14,0)}
  resetKeys();roam=null;$('roam').classList.add('hide');$('teleport').classList.add('hide');$('g').style.filter='';if(gn)gn.gain.value=0;
  for(const q of fx){q.t=0;q.s.visible=false}cars=all.slice(0,4);toMenu();if(wasStory){storyExit();storyMenu()}
@@ -2874,20 +2874,22 @@ function nearestRide(){
  const a=roam;return a.park.filter(c=>c!==a.held&&!a.flying.some(f=>f.c===c)).sort((x,y)=>x.pos.distanceToSquared(a.pos)-y.pos.distanceToSquared(a.pos))[0]
 }
 function interact(){
- if(storyFoot)return;const a=roam;if(a.held||a.y>0||a.map)return;
+ if(storyFoot)return;const a=roam;if(a.held||a.y>0||a.map||a.board||a.law?.detained||a.evade||a.stun)return;
  if(a.city)a.lookPitch=0;
  if(a.car){
   const c=a.car;if(Math.abs(c.v)>4){toast('Brake to a stop before exiting.');return}
+  if(a.city){XionMotion.board(a,c,true);return}
   c.v=0;c.pit=c.roll=0;a.pov=false;c.m.originalCrew?.look(true,0);sync(c);setDriver(c,false);resetDriver(c);a.car=null;a.avatar.g.visible=true;
   a.heading=c.h;a.idx=c.idx;a.pos.copy(c.pos);
   if(a.city){a.pos.x-=2*Math.cos(c.h);a.pos.z+=2*Math.sin(c.h);a.city.resolve(a.pos,.36)}
   else a.pos.addScaledVector(Nm[c.idx],c.lat>0?-2:2);a.orbit=0;if(gn)gn.gain.value=0;return
  }
  const c=nearestRide();if(!c||a.pos.distanceTo(c.pos)>4.3){toast('Move closer or press Recall.');return}
+ if(a.city){a.drone=0;XionMotion.board(a,c,false);return}
  a.action=null;a.travel=0;a.pov=false;a.car=c;a.avatar.g.visible=false;setDriver(c,true);driverColors(c,a.id);a.orbit=0;a.drone=0;c.n=1;c.st=0
 }
 function recall(){
- const a=roam;if(storyFoot||a.held||a.car||a.flying.length)return;
+ const a=roam;if(storyFoot||a.held||a.car||a.board||a.law?.detained||a.flying.length)return;
  if(a.city)a.city.recall(a);else a.park.forEach((c,i)=>placeAt(c,(a.idx+i*3)%N,a.pos.clone().sub(P[a.idx]).dot(Nm[a.idx])>3?1:5));
  toast('Your car and bike are nearby.')
 }
@@ -2908,7 +2910,7 @@ function groundStrike(a){
  for(let k=0;k<36;k++)emit(a.pos.x,a.pos.y+.15,a.pos.z,Math.sin(k)*12,1,Math.cos(k)*12,0xffbc64,.21,.42,.25,true)
 }
 function useSkill(){
- const a=roam;if(a.map)return;
+ const a=roam;if(a.map||a.board||a.evade||a.law?.detained)return;
  if(a.id===1){gesture(a,'drone',.82);a.drone=a.drone?0:12;return}
  if(a.id===2){
   if(a.car)return toast('Exit to use ground strike.');
@@ -2941,7 +2943,7 @@ $('destination').onclick=e=>{
 };
 $('cancelJump').onclick=()=>{roam.map=false;$('teleport').classList.add('hide')};
 function ultimate(){
- const a=roam;if(a.id||a.cool>0)return;gesture(a,'ultimate',1.04);a.ult=20;a.cool=50;a.stun=0;
+ const a=roam;if(a.board||a.evade||a.law?.detained||a.id||a.cool>0)return;gesture(a,'ultimate',1.04);a.ult=20;a.cool=50;a.stun=0;
  toast('XION Mode · Q selects teleport or lift. F uses it.')
 }
 function cyclePower(){if(!roam.held)roam.active=(roam.active+1)%5}
@@ -2952,7 +2954,7 @@ function walkKey(e){
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(a.city&&k==='Escape'&&!a.map&&(lockedLook()||performance.now()-mouseReleaseTime<260)){releaseLook();return}
- if(a.law?.detained&&k!=='Escape')return;
+ if((a.board||a.law?.detained)&&k!=='Escape'&&k!=='KeyH'&&k!=='KeyM')return;
  if(a.city&&!a.map&&k==='KeyL'){lockedLook()?releaseLook():takeLook();return}
  if(a.city&&(k==='KeyM'||k==='Escape'&&a.map)){releaseLook();a.city.showMap(a,false);return}
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}
@@ -2998,7 +3000,7 @@ document.addEventListener('pointerlockchange',()=>{
 addEventListener('blur',releaseLook);
 function turnLook(dx,dy,orbit=false){
  const a=roam;
- if(!a?.city||a.map||a.law.detained)return;
+ if(!a?.city||a.map||a.law.detained||a.board)return;
  a.manualLook=a.time;
  if(a.law.armed()){a.law.aimDrag(dx,dy);return}
  const rate=2.06/Math.max(360,innerHeight);
@@ -3027,7 +3029,7 @@ document.addEventListener('mousemove',e=>{
 $('g').addEventListener('contextmenu',e=>{if(roam?.city)e.preventDefault()});
 function mouseAction(e){
  const a=roam;
- if(!a?.city||a.map||a.law.detained)return;
+ if(!a?.city||a.map||a.law.detained||a.board)return;
  if(e.button===1){mouseWalk=true;e.preventDefault();return}
  if(a.car)return;
  if(e.button===2&&a.law.armed()){a.law.key('KeyZ');return}
@@ -3043,7 +3045,7 @@ addEventListener('mouseup',e=>{
  if(!e.button&&lockedLook())keys.KeyJ=0
 });
 $('g').addEventListener('pointerdown',e=>{
- if(!roam||roam.map||roam.law?.detained||lockedLook()||e.button!==0)return;
+ if(!roam||roam.map||roam.board||roam.law?.detained||lockedLook()||e.button!==0)return;
  orbitDrag={x:e.clientX,y:e.clientY,armed:roam.law?.armed(),id:e.pointerId,moved:0};
  $('g').setPointerCapture(e.pointerId)
 });
@@ -3061,14 +3063,14 @@ $('g').addEventListener('pointerup',e=>{
 });
 $('g').addEventListener('lostpointercapture',()=>orbitDrag=null);
 function roamTick(dt){
- const a=roam,c=a.car;
+ const a=roam;let c=a.car;
  if(storyFoot&&storyFootTick(dt))return;
  if((a.map||a.law?.detained||document.hidden)&&(lockedLook()||mouseWalk))releaseLook()
  if(a.map||document.hidden)return;
  for(const k of ['speed','freeze','guard','ult','cool','stun','drone'])a[k]=Math.max(0,a[k]-dt);
  const fast=a.speed||a.ult||a.law?.rush,frozen=a.freeze||a.ult||a.law?.stopped,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
- const detained=a.law?.detained;
+ const detained=a.law?.detained||a.board;
  const steer=detained?0:(+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)))||(c?tiltValue:0);
  const forward=+(!detained&&!!(keys.KeyW||keys.ArrowUp||mouseWalk)),back=+(!detained&&!!(keys.KeyS||keys.ArrowDown)),run=keys.ShiftLeft||keys.ShiftRight;
  if(a.action){
@@ -3078,8 +3080,8 @@ function roamTick(dt){
   if(q.p===1)a.action=null
  }
  a.law?.prepare(dt);
- const strafe=!!(!c&&a.city&&(lockedLook()||a.law.armed()||keys.KeyK));
- const velocity=a.stun||detained||a.action?.kind==='strike'?0:storyFoot?.fly?16:fast?39:
+ const strafe=!!(!c&&a.city&&(lockedLook()||a.law.armed()||keys.KeyK||a.evade));
+ const velocity=a.stun||detained||a.evade||a.action?.kind==='strike'?0:storyFoot?.fly?16:fast?39:
   a.law?.duel.kind?1.05:a.law?.duel.block>.1?1.39:run?7.5:1.92;
  const stepSpeed=velocity/Math.max(1,Math.hypot(forward-back,strafe?steer:0)),goal=(forward-back)*stepSpeed;
  a.sideSpeed=strafe?(a.sideSpeed||0)+((steer*stepSpeed)-(a.sideSpeed||0))*(1-Math.exp(-dt*13)):0;
@@ -3089,7 +3091,8 @@ function roamTick(dt){
  if(Math.abs(a.travel)<.026&&!goal)a.travel=0;
  const speed=a.travel;
  if((steer||forward||back)&&!(c&&(lockedLook()||orbitDrag)))a.orbit*=Math.exp(-dt*6);
- if(c){
+ if(a.board){a.board.frame(dt);c=a.car}
+ else if(c){
   const u={thr:a.stun?0:forward,brk:back,steer,hb:keys.Space,nit:run||fast};
   const precision=a.id===3&&a.focus;
   if(precision){c.d.hand*=1.32;c.braking*=1.5}
@@ -3103,21 +3106,31 @@ function roamTick(dt){
   a.heading+=a.turn*dt*2.45;
   a.pos.x+=(Math.sin(a.heading)*speed+Math.cos(a.heading)*a.sideSpeed)*dt;
   a.pos.z+=(Math.cos(a.heading)*speed-Math.sin(a.heading)*a.sideSpeed)*dt;
+  let evade=0,bend=0;
+  if(a.evade){
+   const slip=a.evade,old=slip.p;slip.p=Math.min(1,old+dt/.47);
+   const step=.81*(Math.cos(Math.PI*old)-Math.cos(Math.PI*slip.p));
+   bend=Math.sin(slip.p*Math.PI);evade=slip.side*bend;
+   const angle=a.heading+slip.side*Math.PI*.55;
+   a.pos.x+=Math.sin(angle)*step;a.pos.z+=Math.cos(angle)*step;
+   if(slip.p===1)a.evade=null
+  }
   if(a.city)a.city.resolve(a.pos,.36,a.y);else{
   a.idx=routeProjection(a);
   const normal=a.shortcut?cutNormals[a.idx-fork]:Nm[a.idx],limit=a.shortcut?5:11.55;
   const lat=a.pos.clone().sub(a.shortcut?cut[a.idx-fork]:P[a.idx]).dot(normal);
   if(Math.abs(lat)>limit)a.pos.addScaledVector(normal,clamp(lat,-limit,limit)-lat);
   }
+  if(a.city&&a.vy>0&&!prevY)a.jumpLead=Math.cos(a.pace)>.1?-1:1;
   if(storyFoot?.fly){a.vy=0;a.y=clamp(a.y+dt*(keys.Space?7:keys.KeyC?-7:0),2,22)}else{a.vy-=15*dt;a.y=Math.max(0,a.y+a.vy*dt);if(!a.y)a.vy=0;}
   const travelled=Math.hypot(a.pos.x-startX,a.pos.z-startZ);
   const pace=travelled/Math.max(dt,.0001),stride=1.48+1.86*clamp((pace-2)/5.5,0,1);
   const stepDir=speed<-.06?-1:1;
-  const lateral=stepDir*a.sideSpeed/Math.max(.05,Math.hypot(speed,a.sideSpeed));
+  const lateral=evade||stepDir*a.sideSpeed/Math.max(.05,Math.hypot(speed,a.sideSpeed));
   a.pace+=stepDir*Math.PI*2*Math.min(travelled/stride,dt*3.45)+dt*Math.abs(a.turn)*5.4*clamp(1-pace,0,1);
   a.land=prevY>0&&a.y===0?1:Math.max(0,a.land-dt*3.75);
   a.pos.y=a.city?0:onDeck(a.pos,a.idx);a.avatar.g.visible=true;a.avatar.g.position.copy(a.pos).setY(a.pos.y+.049);a.avatar.g.rotation.y=a.heading;
-  a.avatar.pose(a.pace,pace,a.y,!!a.held,!!a.ult,!!guard,{stride,time:a.time,turn:a.turn,lateral,duel:a.law?.duel,surrender:a.law?.surrender,
+  a.avatar.pose(a.pace,pace,a.y,!!a.held,!!a.ult,!!guard,{stride,time:a.time,turn:a.turn,lateral,vertical:a.vy,lead:a.jumpLead,evade,bend,duel:a.law?.duel,surrender:a.law?.surrender,
    slope:a.city?0:grade[a.idx]*Math.cos(a.heading-HD[a.idx]),action:a.action,land:Math.sin(a.land*Math.PI)});
   if(fast&&speed)emit(a.pos.x,a.pos.y+.85+a.y,a.pos.z,0,.3,0,0x2bceff,.66,.29,-1,true)
  }
@@ -3149,8 +3162,9 @@ function roamTick(dt){
   }
  }
  world(c||{pos:a.pos,h:a.heading},a.worldT);vb.style.display='none'}
+ if(a.board&&a.stun)a.board.cancel();
  a.law?.tick(dt,frozen,guard);
- for(const v of a.park){setDriver(v,v===c);v.m.contact.visible=!a.flying.some(f=>f.c===v)&&v!==a.held}
+ for(const v of a.park){setDriver(v,v===a.car);v.m.contact.visible=!a.flying.some(f=>f.c===v)&&v!==a.held}
  if(storyFoot&&!storyFoot.training&&!storyFoot.intel){const target=storyFoot.enemies.filter(e=>e.hp>0).sort((x,y)=>x.model.g.position.distanceToSquared(a.pos)-y.model.g.position.distanceToSquared(a.pos))[0];if(target){const d=target.model.g.position.clone().sub(a.pos);if(d.lengthSq()>.1){const h=Math.atan2(d.x,d.z);a.heading+=Math.atan2(Math.sin(h-a.heading),Math.cos(h-a.heading))*Math.min(1,dt*9);a.avatar.g.rotation.y=a.heading}}}
  // Frame both silhouettes at striking distance and ease back to chase view.
  const fightView=c||a.drone||a.held||a.law?.armed()?0:(a.law?.framing||0);
@@ -3177,6 +3191,7 @@ function roamTick(dt){
   }
   if(!cockpit&&C.near!==.12){C.near=.12;C.updateProjectionMatrix()}
  }
+ a.board?.camera();
  a.law?.view(dt);
  if(battle?.world&&battle.active)aimFight(c);
  if(a.city){a.city.fleet.finish();a.city.sky.position.copy(C.position);a.city.woods()}
@@ -3185,7 +3200,7 @@ function roamTick(dt){
  $('g').style.filter=frozen?'saturate(.56) hue-rotate(15deg)':'';
  const near=nearestRide(),close=near&&near.pos.distanceTo(a.pos)<=4.3;
  const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
- set('interact',c?'E · Exit':close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!c&&!close;
+ set('interact',a.board?(a.board.out?'Exiting…':'Entering…'):a.car?'E · Exit':close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!!a.board||!a.car&&!close;
  $('interact').classList.toggle('lit',!!close&&!c);$('recall').classList.toggle('hide',!!c);
  set('cyclePower','Q · '+abilities[a.active]);set('firePower',storyFoot?'F · Strike':['F · '+(a.held?'Throw':'Use'),a.drone?'F · Land':'F · Drone','F · Strike',a.focus?'F · Standard':'F · Precision'][a.id]);
  set('ultimate','X · XION'+(a.ult?' '+Math.ceil(a.ult)+'s':a.cool?' '+Math.ceil(a.cool)+'s':''));$('ultimate').disabled=a.cool>0;

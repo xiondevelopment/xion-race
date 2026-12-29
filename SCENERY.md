@@ -12,9 +12,17 @@ Select **Free roam**, choose **Port Azure · City** and a lighting preset, then 
 
 Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
+### Character movement
+
+On foot, press **Space** or tap **Jump**. Your lead foot, arm swing and landing depend on your stride. The four crew members have fitted clothes, idle head turns and facial reactions. Nearby pedestrians can glance at you as they pass.
+
+Press **E** near your vehicle. Your character approaches a door or swings a leg over the bike. Wait for the camera to return to chase view before driving. Brake to a stop and press **E** again to get out. Taking a hit can interrupt the movement. Opening the map pauses it.
+
 ### Fighting and police in Port Azure
 
 With empty hands, press **J** to strike. Hold it to chain a jab, cross and kick. Hold **K** to guard while facing an attacker. In mouse look, use the left button to strike and hold the right button to guard. On touchscreens, use **Strike** and **Guard**. An officer can block or counter. An attack only connects at the moment of impact, so you can back away during the windup.
+
+Press **V** or tap **Dodge** with empty hands. Hold **A** or **D** as you dodge to choose a side. Without direction input the dodge alternates sides. Time a block or dodge just before a melee hit, then press **J** for a fast counter that bypasses a guard. A dodge does not protect against gunfire. When a pedestrian or officer goes down, the direction and strength of the impact affect the fall.
 
 Gunfire, vehicle strikes and assaults raise a five-star wanted level. A one-star report takes 12 seconds to dispatch, two stars take 9 seconds and higher levels take 7 seconds. Units drive to the last reported location, brake, dismount and issue a warning. The map shows responding patrols. Officers approach on foot and can return fire if you keep a weapon drawn. Holster it with **B** to end the armed response. Break sight and stay away until the search expires. Health recovers away from pursuit. The map pauses the encounter.
 
