@@ -77,7 +77,7 @@ function createPortAzure(){
  const dimensions=v=>v.d||CARS[v.model];
  function overlap(v,u){
   const x=v.pos.x-u.pos.x,z=v.pos.z-u.pos.z;
-  if(x*x+z*z>36)return false;
+  if(x*x+z*z>49)return false;
   const a=dimensions(v),b=dimensions(u),s=sin(v.h),c=cos(v.h),t=sin(u.h),d=cos(u.h);
   const parallel=abs(s*t+c*d),cross=abs(s*d-c*t);
   const aw=a.w*.5,al=a.L*.5,bw=b.w*.5,bl=b.L*.5;
@@ -973,7 +973,7 @@ function createPortAzure(){
  // Phase 3. Road users share the city graph. Each car follows a continuous
  // loop in the right lane, braking for signals, slower vehicles and the player.
  const fleet=createGarageFleet(scene),traffic=[],lights=[],parked=[];
- const catalogue=[1,8,2,6,11,3,4,9,5,0,12,7,10];
+ const catalogue=[1,8,2,15,6,11,13,3,17,4,9,16,5,0,14,12,7,18,10];
  const signal=instances(new G.SphereGeometry(.18,8,6),basic(0xffffff,3.4),nodes.length*4);
  const phase=(n,t)=>((t+n.i*1.7+n.j*2.2)%19);
  function light(n,vertical,t){
@@ -1017,12 +1017,12 @@ function createPortAzure(){
   if(a<=2&&b>=3){i-=i%2;k+=k%2}
   const path=j<15?central[j%5]:loop(i,a,k,b,j%2);
   const seg=rand()*path.length|0,p=path[seg];
-  traffic.push({path,seg,s:12+rand()*(p.len-28),v:8,limit:9+rand()*9,urgency:1.18+rand()*.41,model:catalogue[j%catalogue.length],kind:catalogue[j%catalogue.length]>=8?2:0,
+  traffic.push({path,seg,s:12+rand()*(p.len-28),v:8,limit:9+rand()*9,urgency:1.18+rand()*.41,model:catalogue[j%catalogue.length],kind:CARS[catalogue[j%catalogue.length]].type==='bike'?2:0,
    pos:new V(),offset:j%3?2.55:6.32,pitch:0,lean:0})
  }
  for(const [i,[x,z,h]] of parks.entries()){
   const model=catalogue[(i+5)%catalogue.length];
-  parked.push({pos:new V(x,.035,z),kind:model>=8?2:0,model,park:true,h,lean:model>=8?.12:0})
+  parked.push({pos:new V(x,.035,z),kind:CARS[model].type==='bike'?2:0,model,park:true,h,lean:CARS[model].type==='bike'?.12:0})
  }
  function locate(v){
   const {path,seg,s,offset}=v,e=path[seg];
@@ -1049,7 +1049,7 @@ function createPortAzure(){
   for(const v of traffic){
    if(!v.placed)continue;
    const e=v.path[v.seg],gap=e.len-v.s;
-   let want=v.limit;
+   let want=dimensions(v).body==='Truck'?min(12,v.limit):v.limit;
    if(gap<39&&gap>13.2&&light(e.b,!!e.dz,a.worldT)!==0)want=min(want,max(0,(gap-16.4)*1.35));
    const next=v.path[(v.seg+1)%v.path.length];
    if(gap<20&&(next.dx!==e.dx||next.dz!==e.dz))want=min(want,7.4);
