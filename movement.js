@@ -106,11 +106,14 @@ const XionMotion=(()=>{
   const parent=c.m.coupe?c.m.g.getObjectByName('Coupe'):c.m.g;
   const width=c.d.w*.5/parent.scale.x,L=c.d.L/parent.scale.z;
   const hinge=new G.Group(),saved=[];
-  hinge.position.set(side*width*.88,0,L*.176).multiply(parent.scale);
+  const front=c.d.body?c.d.seatZ+.55:L*.176;
+  const back=c.d.body?c.d.seatZ-.82:-L*.165;
+  const top=c.d.body?c.d.seatY+1.16:1.105;
+  hinge.position.set(side*width*.88,0,front).multiply(parent.scale);
   c.m.g.add(hinge);
   const skin=new G.Group();hinge.add(skin);skin.position.copy(hinge.position).negate();
   skin.scale.copy(parent.scale);
-  const planes=[p=>p[0]*side-(width*.65-.22*p[1]),p=>p[1]-.27,p=>1.105-p[1],p=>p[2]+L*.165,p=>L*.176-p[2]];
+  const planes=[p=>p[0]*side-(width*.65-.22*p[1]),p=>p[1]-.27,p=>top-p[1],p=>p[2]-back,p=>front-p[2]];
   function append(out,poly){
    for(let j=1;j<poly.length-1;j++)for(const v of [poly[0],poly[j],poly[j+1]]){
     out.pos.push(v[0],v[1],v[2]);out.n.push(v[3],v[4],v[5])
@@ -144,7 +147,7 @@ const XionMotion=(()=>{
    if(!geo.boundingBox)geo.computeBoundingBox();
    o.updateMatrix();
    const box=geo.boundingBox.clone().applyMatrix4(o.matrix);
-   if((side>0?box.max.x:-box.min.x)<.45||box.max.y<.27||box.min.z>L*.176||box.max.z<-L*.165)continue;
+   if((side>0?box.max.x:-box.min.x)<.45||box.max.y<.27||box.min.z>front||box.max.z<back)continue;
    const moving={pos:[],n:[]},fixed={pos:[],n:[]};
    const vectors=[],pos=new V(),normal=new V(),norm=new G.Matrix3().getNormalMatrix(o.matrix);
    for(let i=0;i<p.count;i++){
@@ -162,6 +165,7 @@ const XionMotion=(()=>{
    for(const m of [piece,stay]){m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow}
    skin.add(piece);parent.add(stay);o.visible=false;saved.push({o,piece,stay})
   }
+  const shift=c.d.body?c.d.seatZ:0,lift=c.d.body?c.d.seatY:0;
   const dark=new G.MeshStandardMaterial({color:0x13181e,roughness:.68});
   const liner=(w,h,d,x,y,z)=>{
    const panel=new G.Mesh(new G.BoxGeometry(w,h,d),dark);
@@ -174,16 +178,16 @@ const XionMotion=(()=>{
     [.889,.755],[.788,.75],[.742,.698],[.73,.602],[.704,.566],[.7,.378]];
   for(const [i,[x,y]] of outline.entries())trim[i?'lineTo':'moveTo'](side*x*width,y);
   trim.closePath();
-  const panel=new G.Mesh(new G.ExtrudeGeometry(trim,{depth:.334*L,bevelThickness:.009,bevelSize:.005,bevelSegments:2}),dark);
-  panel.position.z=-.163*L;skin.add(panel);
-  liner(.068,.057,.148*L,.696,.563,.075);
-  liner(.061,.033,.057*L,.707,.642,.19);
-  const latch=liner(.021,.065,.013,.816,.55,-.164*L);
+  const panel=new G.Mesh(new G.ExtrudeGeometry(trim,{depth:c.d.body?front-back-.02:.334*L,bevelThickness:.009,bevelSize:.005,bevelSegments:2}),dark);
+  panel.position.z=c.d.body?back+.01:-.163*L;panel.position.y=lift;skin.add(panel);
+  liner(.068,.057,.148*L,.696,.563+lift,.075+shift);
+  liner(.061,.033,.057*L,.707,.642+lift,.19+shift);
+  const latch=liner(.021,.065,.013,.816,.55+lift,c.d.body?back:-.164*L);
   latch.material=c.m.parts.trim;
   const angle=-side*1.06;
   return {
    move(p){hinge.rotation.y=angle*p},
-   grip(inside){skin.updateWorldMatrix(true,false);return skin.localToWorld(new V(side*width*(inside?.708:.974),inside?.65:.704,-L*(inside?.047:.115)))},
+   grip(inside){skin.updateWorldMatrix(true,false);return skin.localToWorld(new V(side*width*(inside?.708:.974),lift+(inside?.65:.704),shift-L*(inside?.047:.115)))},
    close(){
     for(const {o,piece,stay} of saved){o.visible=!c.m.coupe||parent!==c.m.g;parent.remove(stay);stay.geometry.dispose()}
     c.m.g.remove(hinge);for(const m of skin.children)m.geometry.dispose();dark.dispose()
@@ -224,7 +228,7 @@ const XionMotion=(()=>{
   const localPoint=(x,y,z)=>body.localToWorld(new V(x,y,z));
   let side=out?(a.exitSide||1):(local.x<0?-1:1);
   // Resolve both candidates before choosing which side of the vehicle to use.
-  const beside=s=>localPoint(s*(bike?.64:width+.53),0,bike?-.32:-1.045).setY(0);
+  const beside=s=>localPoint(s*(bike?.64:width+.53),0,bike?-.32:(c.d.seatZ||0)-1.045).setY(0);
   const blocked=s=>{
    const p=beside(s),q=p.clone();
    a.city.resolve(q,.39);
@@ -243,7 +247,7 @@ const XionMotion=(()=>{
   for(const bone of r.skeleton.bones)bone.quaternion.identity();
   r.seated(bike);
   const seated=capture(r),seatScale=g.scale.clone(),anchor=g.position.clone();
-  if(c.m.coupe)anchor.add(c.m.driver.position);
+  if(c.m.coupe||c.d.body)anchor.add(c.m.driver.position);
   const seat=body.localToWorld(anchor.clone().addScaledVector(new V(0,.946,0),seatScale.y));
   r.skeleton.bones.forEach((b,i)=>blendJoint(b,before[i],1));
   const {root,spine,chest,head,sides,shadow,field,pulse}=r.mounts;
