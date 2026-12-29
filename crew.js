@@ -24,11 +24,11 @@ const XionCrew=(()=>{
   }
   return texCache.weave
  }
- function create(id,boss=false,suit=false){
+ function create(id,boss=false,suit=false,wardrobe=null){
   const g=new THREE.Group(),lady=id===1,big=id===2;
   const small=low||mobileMode,random=mulb(627+id),segments=small?16:26;
   const height=lady?.948:big?1.046:1,width=lady?.885:big?1.13:1;
-  const info=crew[id],coat=boss?0x1f1e23:info[3],stripe=boss?0xa81d28:info[4],trousers=suit?coat:info[5];
+  const info=wardrobe?[...crew[id].slice(0,3),...wardrobe,crew[id][6]]:crew[id],coat=boss?0x1f1e23:info[3],stripe=boss?0xa81d28:info[4],trousers=suit?coat:info[5];
   const shirt=id===0?0xf2e8d5:id===3?0x162337:0x17191d,skin=suit?0x252634:info[6];
   const shoe=big?0x714831:id===3?0xe5e6e1:0x201f23,rubber=0x171619,sole=lady||id===3?0xe1ded8:big?0x342920:0x0f1011;
   const armX=big?.225:lady?.192:.207, hipX=lady?.094:.099;
@@ -327,6 +327,8 @@ const XionCrew=(()=>{
    contact.position.set(x,.009,z+.04);contact.material.opacity=.95*(1-ramp(y,.09,.28))
   }
   function pose(t,speed,air,carry,powered,guard,motion={}){
+   if(shadow.scale.y!==1)shadow.scale.setScalar(1);
+   for(const l of sides){l.fore.position.y=-.313;l.hand.position.y=-.26;l.hand.scale.setScalar(1)}
    const now=motion.time??t*.12,turn=motion.turn||0,run=ramp(speed,2.1,5.5),moving=ramp(speed,0,1.1);
    const walking=Math.max(moving,abs(turn)*.48),stride=motion.stride??blend(1.44,3.1,run);
    const wave=((t/TAU)%1+1)%1,breath=sin(now*2.6+id);
@@ -390,6 +392,49 @@ const XionCrew=(()=>{
    shadow.material.opacity=.53-.31*flight;shadow.visible=true;
    for(const l of sides){l.contact.visible=flight<.1;l.contact.position.y+=l.contact.position.z*(motion.slope||0)}
   }
+  // Two-handed grip. Solve both elbows in chest space so hands remain on
+  // the moving weapon as the player walks, aims, reloads or absorbs recoil.
+  const downAxis=new V(0,-1,0);
+  function hold(point,rotation,long,reload,kick){
+   spine.rotation.x*=.32;chest.rotation.x=kick*.05+.045;
+   chest.rotation.y=-.13;neck.rotation.y=.09;
+   head.rotation.set(.061+.31*reload,.08,.047);
+   chest.updateWorldMatrix(true,false);
+   for(const {s,upper,fore,hand} of sides){
+    const right=s<0;
+    const dest=right?new V(-.022,.002,-.056):new V(long?.042:.052,(long?-.039:-.009)-.128*reload,(long?.179:-.004)-(long?.065:.025)*reload);
+    dest.applyQuaternion(rotation).add(point);
+    g.localToWorld(dest);chest.worldToLocal(dest);dest.sub(upper.position);
+    const reach=dest.length(),l=.313,r=.26;
+    const stretch=Math.max(1,(reach+.005)/(l+r));
+    const dist=Math.max(.08,reach),d=dest.normalize();
+    const bend=new V(s*.86,-1,-.07);bend.addScaledVector(d,-bend.dot(d)).normalize();
+    const proj=((l*l-r*r)*stretch*stretch+dist*dist)/(2*dist);
+    const joint=d.clone().multiplyScalar(proj).addScaledVector(bend,sqrt(Math.max(0,l*l*stretch*stretch-proj*proj)));
+    upper.quaternion.setFromUnitVectors(downAxis,joint.clone().normalize());
+    fore.position.y=-l*stretch;hand.position.y=-r*stretch;
+    fore.quaternion.setFromUnitVectors(downAxis,d.multiplyScalar(dist).sub(joint).normalize()).premultiply(inv.copy(upper.quaternion).invert());
+    hand.scale.setScalar(.005)
+   }
+  }
+  function react(kind,t){
+   if(kind==='down'){
+    const f=ramp(t,0,.64);
+    root.rotation.x=-f*1.51;root.rotation.z=.29*f;root.position.y=blend(root.position.y,.178,f);
+    spine.rotation.x=.17*f;chest.rotation.x=.13*f;head.rotation.y=f*.86;
+    for(const l of sides){
+     l.contact.visible=false;l.upper.rotation.z=l.s*(.41+.31*f);
+     l.fore.rotation.x=-.32;l.thigh.rotation.z=l.s*.17;l.shin.rotation.x=l.s<0?.19:.46
+    }
+    shadow.material.opacity=.3;shadow.scale.set(1,2,1);shadow.rotation.set(0,0,0)
+   }else if(kind==='cover'||kind==='report'||kind==='stop'){
+    if(kind==='cover'){spine.rotation.x=.61;chest.rotation.x=.55;root.position.y-=.17}
+    for(const l of sides)if(kind!=='report'||l.s===-1){
+     l.upper.rotation.set(kind==='stop'?-1.28:-.53,0,l.s*.36);
+     l.fore.rotation.x=kind==='stop'?-.51:-2.36
+    }
+   }
+  }
   function seat(bike){
    shadow.visible=field.visible=pulse.visible=false;
    const scale=bike?.932:.71;
@@ -445,7 +490,7 @@ const XionCrew=(()=>{
    figure.visible=on;if(figure.userData.locks)figure.userData.locks.visible=on;
    head.rotation.y=steer*.31;head.rotation.z=steer*.08
   }
-  return {g,pose,seated:seat,recover,look,combat:null,skeleton}
+  return {g,pose,seated:seat,recover,look,hold,react,mounts:{head,chest,root},combat:null,skeleton}
  }
  return {create}
 })();

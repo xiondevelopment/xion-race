@@ -723,9 +723,8 @@ function createPortAzure(){
  }
  // Phase 3. Road users share the city graph. Each car follows a continuous
  // loop in the right lane, braking for signals, slower vehicles and the player.
- const fleet=createChillDrive(scene,true),traffic=[],lights=[],locals=[],crowd=[],parked=[];
- const palette=[0xe1e8ef,0x654d7c,0x253645,0x18787c,0xcb3721,0x274da8,0xe4a831,0x888f96];
- const bodyColour=()=>colour(palette[rand()*palette.length|0]);
+ const fleet=createGarageFleet(scene),traffic=[],lights=[],parked=[];
+ const catalogue=[1,8,2,6,11,3,4,9,5,0,12,7,10];
  const signal=instances(new G.SphereGeometry(.18,8,6),basic(0xffffff,3.4),nodes.length*4);
  const phase=(n,t)=>((t+n.i*1.7+n.j*2.2)%19);
  function light(n,vertical,t){
@@ -769,10 +768,13 @@ function createPortAzure(){
   if(a<=2&&b>=3){i-=i%2;k+=k%2}
   const path=j<15?central[j%5]:loop(i,a,k,b,j%2);
   const seg=rand()*path.length|0,p=path[seg];
-  traffic.push({path,seg,s:12+rand()*(p.len-28),v:8,limit:9+rand()*9,kind:j%4===0?2:j%5===1?1:0,
-   pos:new V(),tint:bodyColour(),offset:j%3?2.55:6.32,pitch:0,lean:0})
+  traffic.push({path,seg,s:12+rand()*(p.len-28),v:8,limit:9+rand()*9,urgency:1.18+rand()*.41,model:catalogue[j%catalogue.length],kind:catalogue[j%catalogue.length]>=8?2:0,
+   pos:new V(),offset:j%3?2.55:6.32,pitch:0,lean:0})
  }
- for(const [x,z,h] of parks)parked.push({pos:new V(x,.052,z),kind:rand()<.2?2:0,tint:bodyColour(),h,lean:0,pitch:0});
+ for(const [i,[x,z,h]] of parks.entries()){
+  const model=catalogue[(i+5)%catalogue.length];
+  parked.push({pos:new V(x,.035,z),kind:model>=8?2:0,model,park:true,h,lean:model>=8?.12:0})
+ }
  function locate(v){
   const {path,seg,s,offset}=v,e=path[seg];
   const px=e.a.x+e.dx*s-e.dz*offset,pz=e.a.z+e.dz*s+e.dx*offset;
@@ -808,10 +810,16 @@ function createPortAzure(){
    };
    for(const u of traffic)if(v!==u&&v.path[v.seg].b===u.path[u.seg].b)follow(u.pos,6.3,u.v);
    follow(a.pos,a.car?6:4.3,0);
+   for(const u of a.law?.units||[])if(u.active){
+    follow(u.pos,5.6,0);
+    if(u.officerOn)follow(u.foot,3.7,0)
+   }
    for(const c of a.park)if(c!==a.held&&c!==a.car)follow(c.pos,5,0);
+   if(v.alarm>a.worldT&&want===v.limit)want*=v.urgency;
+   if(v.stopUntil>a.worldT)want=0;
    if(!frozen&&!v.racer?.fall){
     v.v+=clamp(want-v.v,-dt*13,dt*4.1);
-    v.s+=v.v*dt;
+    v.s+=v.v*dt;v.spin=((v.spin||0)+v.v*dt/.36)%(2*pi);
     if(v.s>=e.len){v.s-=e.len;v.seg=(v.seg+1)%v.path.length}
     locate(v)
    }
@@ -832,36 +840,6 @@ function createPortAzure(){
    }
   }
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
-  fleet.finish()
- }
- // Animated pedestrians use a small pool of fully rigged characters.
- for(const e of roads){
-  if(e.bridge)continue;
-  for(const s of [-1,1])locals.push({e,s,t:rand()*120,pace:1.06+rand()*.66,dir:rand()>.5?1:-1})
- }
- function pedestrians(a){
-  const near=[];
-  for(const p of locals){
-   const time=a.worldT*p.pace+p.t,l=p.e.len-40,phase=time%(l*2);
-   const d=phase<l?phase:2*l-phase;
-   const [x,z]=across(p.e,20+d,p.s*12.38);
-   const dist=(x-a.pos.x)**2+(z-a.pos.z)**2;
-   if(dist<(mobileMode?62:92)**2)near.push({x,z,dist,p,h:Math.atan2(p.e.dx,p.e.dz)+(phase<l?0:pi)})
-  }
-  near.sort((a,b)=>a.dist-b.dist);
-  const limit=low?3:mobileMode?5:9;
-  for(let i=0;i<limit;i++){
-   const v=near[i];
-   if(!v&&crowd[i])crowd[i].g.visible=false;
-   if(!v)continue;
-   if(!crowd[i]){
-    const rig=makeWalker((i+1)%4);crowd.push(rig);scene.add(rig.g);
-    rig.g.scale.setScalar(.96+.055*(i%3))
-   }
-   const rig=crowd[i];
-   rig.g.visible=true;rig.g.position.set(v.x,.051,v.z);rig.g.rotation.y=v.h;
-   rig.pose(a.worldT*v.p.pace*4.12+v.p.t,v.p.pace,0,false,false,false,{time:a.worldT,slope:0,stride:1.53,turn:0})
-  }
  }
  // A north-up street atlas and a local GPS share the same road geometry.
  for(const [title,x,z] of [['Volt station',9,51],['Halo Park',-83,0],['Marina Wheel',80,0],['East Quay',590,28],['Copper Bridge',0,-233],['Summit Plaza',-82,154],['West Bypass',-460,227],['Northline',312,298],['Container port',527,444]])
@@ -922,6 +900,10 @@ function createPortAzure(){
    pr(car.pos,size*.67,'#111a23');pr(car.pos,size*.49,car.d.type==='bike'?'#e9a8ff':'#ecf3ff')
   }
   if(a.dest){pr(a.dest,size*1.31,'#ffba4e');pr(a.dest,size*.55,'#352218')}
+  if(a.law)for(const unit of a.law.units)if(unit.active){
+   const p=unit.officerOn?unit.foot:unit.pos;
+   pr(p,size*.79,'#131a2b');pr(p,size*.54,a.time%1<.5?'#ff4262':'#449bff')
+  }
   x.save();x.translate(u(a.pos),v(a.pos));x.rotate(-a.heading+pi);
   x.beginPath();x.moveTo(0,-1.53*size);x.lineTo(-size,1.31*size);x.lineTo(0,.89*size);x.lineTo(size,1.31*size);x.closePath();
   x.strokeStyle='#0d1722';x.lineWidth=4.6;x.stroke();x.fillStyle='#58edff';x.fill();x.restore();
@@ -1015,10 +997,10 @@ function createPortAzure(){
   a.visited=new Set();try{a.visited=new Set(JSON.parse(localStorage.getItem('xion.port.places')||'[]'))}catch{}
   destination(a,null);a.navTime=0;
   traffic.forEach((v,i)=>{
-   v.racer=a.traffic[i];v.v=8;
+   v.racer=a.traffic[i];v.v=8;v.stopUntil=v.alarm=v.damage=0;
    if(v.racer){
     const c=v.racer;
-    v.kind=c.d.type==='bike'?2:0;c.idx=a.idx;
+    v.model=c.i;v.kind=c.d.type==='bike'?2:0;c.idx=a.idx;
     const n=v.path.findIndex(e=>e.a.i===4&&e.a.j===4);
     if(n>=0){v.seg=n;v.s=26+i*25}
     c.m.g.visible=c.m.contact.visible=true
@@ -1038,9 +1020,9 @@ function createPortAzure(){
   if(a.wasDriving!==!!a.car){
    a.wasDriving=!!a.car;a.padLabels[0].textContent=a.car?'Boost':'Run';a.padLabels[1].textContent=a.car?'Drift':'Jump'
   }
-  roadLife(a,dt,frozen,guard);pedestrians(a);navigation(a);
+  roadLife(a,dt,frozen,guard);navigation(a);
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  bake();
- return {scene,woods,sky:skyDome,enter,exit,tick,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }

@@ -12,6 +12,14 @@ Select **Free roam**, choose **Port Azure · City** and a lighting preset, then 
 
 Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag to look around. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
+### Weapons and police in Port Azure
+
+On foot, press **G** or tap **Weapons** to draw the Kestrel 9. Press again to switch to the Vela C carbine. **B** puts it away. Drag on the scene to aim, use **Z** or right-click for a closer view and tap the scene or press **J** to fire. Hold **J** or the Fire button for automatic fire with the carbine. **T** reloads. Empty magazines refill automatically after the reload animation. Entering a vehicle holsters the weapon. The bike keeps its own mounted controls.
+
+Gunfire, hitting pedestrians with a vehicle and attacks on officers raise a five-star wanted level. Police drive toward the last reported location, get out and pursue on foot. Flashing map dots show responding units. Break sight and stay away until the search expires, or surrender with **H**. If an officer stays close while you are on foot or stopped, the arrest meter fills and you return to the waterfront. The map pauses the pursuit.
+
+The city uses a fixed rotation of the garage's eight cars and five bikes for moving and parked vehicles. Nearby vehicles share their original meshes. Distant copies use lower-detail geometry derived from those same models. Police use a Solaris X with patrol markings and lights. Civilian and officer behavior runs locally and resets when you leave Free Roam.
+
 ## Aurora Bay and Chill Mode
 
 Open `?map=aurora&mode=chill` or select **Chill** in the main menu. Choose a car or a bike and select **Start drive**. Press **V** or tap **Cruise** for automatic steering and speed control. Steering, accelerating, braking, drifting or using nitro returns control to you. **C** changes camera and **R** puts you back in the left lane.

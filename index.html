@@ -456,6 +456,46 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #roam button:disabled{opacity:.6}
 @media(max-width:650px){#crewCards{grid-template-columns:1fr 1fr;gap:8px}#crewScreen{padding:14px}#crewCards h3{margin:6px 10px 0}#crewCards span{margin:0 10px 6px;font-size:11px}#crewScreen footer{flex-direction:column;align-items:stretch;font-size:13px}#crewSkill{margin:0}#crewKeys button{font-size:0;gap:0;padding:3px}#crewKeys{gap:4px}}
 @media(pointer:coarse),(max-width:760px){#walkPad{display:grid;position:absolute;bottom:16px;left:12px;grid-template-columns:repeat(3,46px);gap:4px}#walkPad button{height:46px;padding:4px}#wactions{left:auto;bottom:16px;right:12px;justify-content:flex-end;max-width:calc(100vw - 180px);gap:4px}#wactions button{padding:8px;font-size:12px}#wprompt{bottom:auto;top:61px;font-size:11px;padding:6px 9px}#crewKeys button{font-size:0;gap:0;padding:3px}}
+#armRack,#fireControls{display:flex;align-items:stretch;gap:5px}
+#armRack{position:absolute;right:2vw;bottom:4vh}
+#roam #armRack button,#roam #giveUp{font:600 12px/1.15 system-ui;padding:10px 11px;border-radius:8px}
+#roam #drawGun{border-left:3px solid #5ddaf9}
+#roam #magCount{font-variant-numeric:tabular-nums}
+#roam #reloadGun small{margin-left:3px;color:#81e8ff}
+#roam #shootGun{background:#fb704d;color:#180e0c;padding:9px 21px;box-shadow:0 1px 8px #0004}
+#roam #shootGun:active{background:#fff0c1}
+#roam.engaged #wprompt{display:none}
+#wanted,#giveUp{position:absolute;left:50%;transform:translateX(-50%);top:16px}
+#wanted{overflow:hidden;display:flex;align-items:center;gap:9px;background:#081220ee;padding:6px 15px 8px;border-radius:10px;color:white;box-shadow:0 3px 16px #0004}
+#starCount{color:#ffbd54;font:700 22px/1 system-ui;letter-spacing:2px}
+.lost #starCount{color:#a8d3f4}
+#patrolState,#detained span{font:700 10px/1.3 system-ui;letter-spacing:1.4px;text-transform:uppercase;white-space:nowrap}
+#arrestFill{position:absolute;left:0;bottom:0;height:4px;background:#ff674b}
+#roam #giveUp{top:56px;font-size:11px;padding:6px 9px}
+#cross{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border:1.5px solid #fff;border-radius:50%;filter:drop-shadow(0 0 2px #000);box-shadow:inset 0 0 4px #0005}
+#cross:before{content:"";position:absolute;inset:6px;border-radius:50%;background:white}
+#cross.hot{border-color:#ff4e4e;background:#f0624a33}
+#cross.hit:after{content:"×";font:36px/1 system-ui;color:#ffeedf;position:absolute;left:50%;top:50%;transform:translate(-50%,-54%)}
+#detained{position:absolute;z-index:95;inset:0;background:linear-gradient(90deg,#661a305c,#040812ba,#102d645c);display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;pointer-events:auto;backdrop-filter:grayscale(.8)}
+#detained strong{font:italic 1000 clamp(44px,10vw,100px)/1.15 system-ui;letter-spacing:-.06em;text-transform:uppercase;color:#ff674c;text-shadow:0 4px 30px #27090a}
+@media(max-width:1060px){#armRack{bottom:calc(4vh + 48px)}}
+@media(min-width:921px) and (max-width:1250px){#wanted,#roam #giveUp{left:62%}}
+@media(max-width:920px){#wanted{top:71px}#roam #giveUp{top:112px}}
+@media(max-height:560px),(pointer:coarse),(max-width:760px){
+ #armRack{right:12px;bottom:90px;gap:3px}
+ #fireControls{gap:3px}
+ #roam #armRack button,#roam #giveUp{font-size:11px;padding:8px 7px}
+ #roam #shootGun{padding:10px 15px}
+ #wanted{top:8px;padding:6px 8px;gap:5px}
+ #starCount{font-size:17px;letter-spacing:1px}
+ #patrolState{font-size:9px;letter-spacing:1px}
+ #roam #giveUp{top:42px;padding:5px}
+}
+@media(max-width:620px){
+ #wanted{top:58px}#roam #giveUp{top:91px}
+ #armRack{flex-direction:column;align-items:flex-end}
+ #fireControls{display:grid;grid-template-columns:1fr 1fr}
+}
 </style>
 <section id="crewScreen" class="hide"><main><header><div><small>Xion World / Free roam</small><h2>Choose your character</h2></div><button id="crewBack">Back</button></header><div id="crewCards"></div><footer><p id="crewSkill"></p><button id="spawn">Enter world →</button></footer></main></section>
 <section id="roam" class="hide">
@@ -463,6 +503,21 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 <div id="wprompt"></div>
 <div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
 <div id="wactions"><button id="interact"></button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
+<div id="street" class="hide">
+ <div id="wanted" class="hide"><strong id="starCount"></strong><span id="patrolState"></span><i id="arrestFill"></i></div>
+ <button id="giveUp" class="hide" data-w="KeyH">H · Surrender</button>
+ <div id="armRack">
+  <button id="drawGun" data-w="KeyG">G · Weapons</button>
+  <div id="fireControls" class="hide">
+   <button data-w="KeyT" title="Reload" id="reloadGun"><b id="magCount"></b> <small>T ↻</small></button>
+   <button id="zoomAim" data-w="KeyZ">Aim · Z</button>
+   <button data-w="KeyB" title="Put away weapon">Holster · B</button>
+   <button data-w="KeyJ" id="shootGun">Fire · J</button>
+  </div>
+ </div>
+ <div id="cross" class="hide"></div>
+ <div id="detained" class="hide"><span>Port Azure Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
+</div>
 <div id="portHud" class="hide">
  <button id="portCamera" class="hide">Cockpit · C</button>
  <button id="portMiniButton" aria-label="Open Port Azure street map" title="Open map (M)">
@@ -665,6 +720,7 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 <script src="./chill.js"></script>
 <script src="./crew.js"></script>
 <script src="./bikes.js"></script>
+<script src="./street.js"></script>
 <script src="./port-azure.js"></script>
 <style>
 #menu nav{grid-template-columns:1fr 1fr 1.34fr 1fr;gap:3px}
