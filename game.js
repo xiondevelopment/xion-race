@@ -2631,13 +2631,16 @@ function hazardTick(dt,p){hazardShake=Math.max(0,hazardShake-dt);hazardZoom=Math
 }
 let lastDraw=-100,loadingNext=false,pauseDraw=-1000;
 addEventListener('pageshow',e=>{if(e.persisted)loadingNext=false});
-function adjustPhoneResolution(now){
+function adjustResolution(now,city){
  perfFrames++;
  if(now-perfStart<=2500)return;
  const fps=perfFrames*1000/(now-perfStart),cap=renderCap();
  let next=renderScale;
- if(fps<27)next=Math.max(Math.min(cap,Math.max(1,cap*.66)),renderScale-.12);
- else if(fps>42)next=Math.min(cap,renderScale+.05);
+ // Keep textures and detail intact. Only scale the framebuffer when sustained
+ // frame times need it, with headroom before stepping back up.
+ const floor=city?Math.min(cap,Math.max(.68,cap*.64)):Math.min(cap,Math.max(1,cap*.66));
+ if(fps<(city&&!mobileMode?44:28))next=Math.max(floor,renderScale-.12);
+ else if(fps>(city&&!mobileMode?56:44))next=Math.min(cap,renderScale+.05);
  if(Math.abs(next-renderScale)>.01){
   renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)
  }
@@ -2651,11 +2654,11 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();
  }
  if(mobileMode&&mode==='menu'&&!introOn&&!garageOpen&&now-lastDraw<31)return;
  lastDraw=now;
- if(mobileMode){
-  if((mode==='race'||roam?.city)&&!paused&&!garageOpen&&!document.hidden)adjustPhoneResolution(now);
+ if(mobileMode||roam?.city||renderScale!==renderCap()){
+  if((mobileMode&&mode==='race'||roam?.city)&&!roam?.map&&!paused&&!garageOpen&&!document.hidden)adjustResolution(now,!!roam?.city);
   else{
    perfFrames=0;perfStart=now;
-   if((mode==='menu'||garageOpen)&&renderScale!==renderCap()){
+   if((mode==='menu'||garageOpen||!mobileMode&&!roam?.city)&&renderScale!==renderCap()){
     renderScale=renderCap();R.setPixelRatio(renderScale)
    }
   }
@@ -3134,7 +3137,12 @@ crew.forEach(([name,role],i)=>{
 });
 $('portTime').value=future||MAP_ID==='metro'?'aurora':MAP_ID==='sunset'||MAP_ID==='fortress'?'sunset':'coast';
 $('portTime').onchange=()=>{$('mapPick').value=$('portTime').value;$('mapPick').onchange()};
-$('portCamera').onclick=()=>{if(roam?.city&&roam.car)roam.pov=!roam.pov};
+function toggleCityView(){
+ if(!roam?.city||roam.map||roam.board||roam.law?.detained)return;
+ if(roam.car)roam.pov=!roam.pov;
+ else roam.closeView=!roam.closeView
+}
+$('portCamera').onclick=toggleCityView;
 $('worldPick').onchange=()=>pickMode('world');
 $('openWorld').onclick=()=>{choosing=true;chooseCrew(raceCrew);
  $('spawn').textContent=$('worldPick').value==='city'?'Enter Xion City →':'Enter circuit →';
@@ -3157,7 +3165,7 @@ function startWorld(){
   roam.city=portAzure??=createPortAzure();
   roam.city.enter(roam);
   roam.law=roam.city.law??=createStreetPlay(roam.city);
-  roam.law.start(roam)
+  roam.law.start(roam);perfFrames=0;perfStart=performance.now()
  }
  C.clearViewOffset();C.near=.08;marks.count=0;fx.forEach(q=>{q.s.visible=false;q.t=0});
 }
@@ -3279,7 +3287,7 @@ function walkKey(e){
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}
  if(a.map)return;keys[k]=1;
  if(a.city?.palace.key(k)||a.law?.key(k))return;
- if(a.city&&a.car&&k==='KeyC')a.pov=!a.pov;
+ if(a.city&&k==='KeyC')toggleCityView();
  if(/^Digit[1-4]$/.test(k))switchHero(+k.at(-1)-1);
  if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX'){if(storyFoot)storyUltimate();else ultimate()}if(storyFoot&&k==='KeyG')storyFly();if(storyFoot&&k==='KeyH')storyFootAttack(true);if(storyFoot&&k==='KeyV')storyShield();if(storyFoot&&k==='KeyB'&&storyFoot.stamina>=20){storyFoot.stamina-=20;storyFoot.kind='dodge';storyFoot.anim=.42;a.guard=.45;a.pos.addScaledVector(new THREE.Vector3(Math.sin(a.heading),0,Math.cos(a.heading)),-3)}if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
  if(k==='Space'&&!a.car&&a.y===0)a.vy=a.law?.leap?12.5:5.8
@@ -3381,6 +3389,7 @@ $('g').addEventListener('pointerup',e=>{
  else if(e.pointerType==='mouse')takeLook()
 });
 $('g').addEventListener('lostpointercapture',()=>orbitDrag=null);
+const cameraForward=new THREE.Vector3();
 function roamTick(dt){
  const a=roam;let c=a.car;
  if(storyFoot&&storyFootTick(dt))return;
@@ -3434,7 +3443,14 @@ function roamTick(dt){
    a.pos.x+=Math.sin(angle)*step;a.pos.z+=Math.cos(angle)*step;
    if(slip.p===1)a.evade=null
   }
-  if(a.city)a.city.resolve(a.pos,.36,a.y);else{
+  if(a.city){
+   // Powered sprints and sidesteps can cover more than a door in a frame.
+   const dx=a.pos.x-startX,dz=a.pos.z-startZ,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.32));
+   a.pos.x=startX;a.pos.z=startZ;
+   for(let i=0;i<n;i++){
+    a.pos.x+=dx/n;a.pos.z+=dz/n;a.city.resolve(a.pos,.36,a.y)
+   }
+  }else{
   a.idx=routeProjection(a);
   const normal=a.shortcut?cutNormals[a.idx-fork]:Nm[a.idx],limit=a.shortcut?5:11.55;
   const lat=a.pos.clone().sub(a.shortcut?cut[a.idx-fork]:P[a.idx]).dot(normal);
@@ -3442,6 +3458,7 @@ function roamTick(dt){
   }
   if(a.city&&a.vy>0&&!prevY)a.jumpLead=Math.cos(a.pace)>.1?-1:1;
   if(storyFoot?.fly){a.vy=0;a.y=clamp(a.y+dt*(keys.Space?7:keys.KeyC?-7:0),2,22)}else{a.vy-=15*dt;a.y=Math.max(0,a.y+a.vy*dt);if(!a.y)a.vy=0;}
+  if(a.city?.venues.inside&&a.y>2.1){a.y=2.1;a.vy=Math.min(0,a.vy)}
   const travelled=Math.hypot(a.pos.x-startX,a.pos.z-startZ);
   const pace=travelled/Math.max(dt,.0001),stride=1.48+1.86*clamp((pace-2)/5.5,0,1);
   const stepDir=speed<-.06?-1:1;
@@ -3487,21 +3504,55 @@ function roamTick(dt){
  if(storyFoot&&!storyFoot.training&&!storyFoot.intel){const target=storyFoot.enemies.filter(e=>e.hp>0).sort((x,y)=>x.model.g.position.distanceToSquared(a.pos)-y.model.g.position.distanceToSquared(a.pos))[0];if(target){const d=target.model.g.position.clone().sub(a.pos);if(d.lengthSq()>.1){const h=Math.atan2(d.x,d.z);a.heading+=Math.atan2(Math.sin(h-a.heading),Math.cos(h-a.heading))*Math.min(1,dt*9);a.avatar.g.rotation.y=a.heading}}}
  // Frame both silhouettes at striking distance and ease back to chase view.
  const fightView=c||a.drone||a.held||a.law?.armed()?0:(a.law?.framing||0);
- const angle=a.heading+a.orbit+fightView,dist=c?(c.d.type==='bike'?6.7:c.d.body?10+(c.d.L-4.5):10):a.held?5.15:3.36-.19*fightView+.46*clamp(Math.abs(speed)/7,0,1);
- const pitch=a.lookPitch||0;
- C.position.copy(a.pos).addScaledVector(new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),-dist*Math.cos(pitch));
- C.position.y+=Math.max(.26,(c?3.4+(c.d.body?c.d.hh-1.17:0):1.58+a.y*.55+.36*fightView+(a.held?.43:0))-Math.sin(pitch)*dist);
- const pan=.5*fightView;
- C.position.x+=Math.sin(a.heading)*pan;C.position.z+=Math.cos(a.heading)*pan;
- a.city?.camera(a);
- if(a.drone)C.position.copy(a.pos).add(new THREE.Vector3(0,32,-.2));
- C.lookAt(a.pos.x+Math.sin(angle)*(c?3:1)+Math.sin(a.heading)*pan,a.pos.y+(c?1+(c.d.body?(c.d.hh-1.17)*.56:0):.99+a.y*.38)+Math.sin(pitch)*(c?3:1.35),a.pos.z+Math.cos(angle)*(c?3:1)+Math.cos(a.heading)*pan);
- if(storyFoot){C.position.y+=a.y*.55;C.position.x+=Math.sin(a.time*85)*storyFoot.shake*.35;C.position.z+=Math.cos(a.time*72)*storyFoot.shake*.35;C.lookAt(a.pos.x+Math.sin(angle)*2,1+a.y,a.pos.z+Math.cos(angle)*2)}C.fov=a.drone?65:c?58:fast?69:49+5*clamp(Math.abs(speed)/7,0,1);C.updateProjectionMatrix();
+ const walking=a.city&&!c&&!a.drone&&!a.held&&!a.board&&!a.law?.armed()&&!fightView;
+ const moving=clamp(Math.abs(speed)/7,0,1),pitch=a.lookPitch||0;
+ let angle=a.heading+a.orbit+fightView;
+ let dist=c?(c.d.type==='bike'?6.7:c.d.body?10+(c.d.L-4.5):10):a.held?5.15:3.36-.19*fightView+.46*moving;
+ let height=c?3.4+(c.d.body?c.d.hh-1.17:0):1.58+.36*fightView+(a.held?.43:0);
+ let lens=a.drone?65:c?58:fast?69:49+5*moving,shoulder=0;
+ if(walking){
+  // Keep feet and the path ahead in view. Follow keyboard turns softly,
+  // but let pointer and touch aiming control the view immediately.
+  const indoors=!!a.city.venues.inside,near=a.closeView,t=1-Math.exp(-dt*8);
+  const range=near?2.42:indoors?3.25:4.45+.55*moving;
+  const rise=near?1.83:indoors?2.03:2.39+.18*moving;
+  const fov=near?58:indoors?62:fast?69:56+5*moving;
+  const view=a.footView??={angle,range,rise,fov,offset:.26};
+  if(lockedLook()||orbitDrag||a.time-(a.manualLook??-1)<.14)view.angle=angle;
+  else view.angle+=wrap(angle-view.angle)*(1-Math.exp(-dt*17));
+  angle=view.angle;
+  dist=view.range+=(range-view.range)*t;
+  height=view.rise+=(rise-view.rise)*t;
+  lens=view.fov+=(fov-view.fov)*t;
+  const visitor=a.city.venues.contact,room=a.city.venues.inside;
+  let offset=near?.55:indoors?.37:.26;
+  if(visitor&&room){
+   const x=room.x+room.s*(visitor.u+visitor.offset)-a.pos.x;
+   const z=room.edge-room.s*visitor.v-a.pos.z;
+   // Look past the player's shoulder when speaking across a counter.
+   const side=z*Math.sin(angle)-x*Math.cos(angle);
+   if(view.visitor!==visitor||side*view.side<-.53)view.side=side<-.2?-1:1;
+   if(x*Math.sin(angle)+z*Math.cos(angle)>.35&&Math.abs(side)<1.55)offset=1.17*view.side
+  }
+  view.visitor=visitor;
+  shoulder=view.offset+=(offset-view.offset)*t
+ }else a.footView=null;
+ const pan=.5*fightView,dx=Math.sin(angle),dz=Math.cos(angle);
+ C.position.copy(a.pos).addScaledVector(cameraForward.set(dx,0,dz),-dist*Math.cos(pitch));
+ C.position.y+=Math.max(.26,height+(c?0:a.y*.55)-Math.sin(pitch)*dist);
+ C.position.x+=Math.sin(a.heading)*pan-dz*shoulder;C.position.z+=Math.cos(a.heading)*pan+dx*shoulder;
+ a.city?.camera(a,dt);
+ if(a.drone)C.position.copy(a.pos).add(cameraForward.set(0,32,-.2));
+ const lead=c?3:walking?1.5:1;
+ const focus=c?1+(c.d.body?(c.d.hh-1.17)*.56:0):walking?(a.boomLength<.9?1.51:1.08)+a.y*.58:.99+a.y*.38;
+ C.lookAt(a.pos.x+dx*lead+Math.sin(a.heading)*pan-dz*shoulder*.72,a.pos.y+focus+Math.sin(pitch)*(c?3:1.35),a.pos.z+dz*lead+Math.cos(a.heading)*pan+dx*shoulder*.72);
+ if(storyFoot){C.position.y+=a.y*.55;C.position.x+=Math.sin(a.time*85)*storyFoot.shake*.35;C.position.z+=Math.cos(a.time*72)*storyFoot.shake*.35;C.lookAt(a.pos.x+Math.sin(angle)*2,1+a.y,a.pos.z+Math.cos(angle)*2)}if(Math.abs(C.fov-lens)>.01){C.fov=lens;C.updateProjectionMatrix()}
  if(a.city){
   a.city.palace.frame(a,C);
   const cockpit=!!(c&&a.pov&&!a.drone);
-  $('portCamera').classList.toggle('hide',!c);
-  $('portCamera').textContent=cockpit?'Chase · C':'Cockpit · C';
+  const switchView=$('portCamera'),caption=c?(cockpit?'Chase · C':'Cockpit · C'):a.closeView?'Wide · C':'Close · C';
+  switchView.classList.toggle('hide',!c&&!walking);
+  if(switchView.textContent!==caption)switchView.textContent=caption;
   if(c){
    c.m.head.visible=!cockpit&&!c.m.originalCrew;c.m.originalCrew?.look(!cockpit,c.st||0);
    if(cockpit){

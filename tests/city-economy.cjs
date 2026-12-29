@@ -1,6 +1,6 @@
 const assert=require('assert'),fs=require('fs');
 class Element{
- constructor(){this.items=[];this.isConnected=true}
+ constructor(){this.items=[];this.isConnected=true;this.classList={toggle(){}}}
  append(x){this.items.push(x)}
  replaceChildren(){this.items=[]}
  showModal(){this.open=true}
@@ -14,13 +14,26 @@ const roam={id:1,pos:{x:0,z:0},city:{},law:{stars:1,health:10,restore(n){this.he
 const code=fs.readFileSync('port-azure.js','utf8');
 eval(code.slice(code.indexOf('function createCityDesk(')));
 const places=['bank','hotel','police','food','gear','house','dock'].map((id,i)=>({id,x:i*100,z:0,title:id}));
-const desk=createCityDesk(places,()=>{}),tick=n=>{now+=n;desk.tick(roam)},account=()=>JSON.parse(data).accounts[0];
+const venues={};
+const desk=createCityDesk(places,()=>{},venues),tick=n=>{now+=n;desk.tick(roam)},account=()=>JSON.parse(data).accounts[0];
 tick(0);tick(59999);desk.save();assert.equal(account().bank,0);tick(0);tick(1);assert.equal(account().bank,130000);assert.equal(JSON.parse(data).accounts[1].bank,0);
 roam.id=0;
 const click=s=>{let b=panel.items.find(x=>x.textContent.startsWith(s)&&x.onclick);assert(b,s);b.onclick()};
-function visit(i){if(panel.open)click('Close');roam.pos.x=i*100;desk.open()}
+function visit(i,service=places[i].id){if(panel.open)click('Close');roam.pos.x=i*100;venues.inside={spot:places[i]};venues.contact={service};desk.open()}
 visit(0);click('Deposit ₹5,000');click('Withdraw ₹1,000');assert.equal(account().bank,134000);assert.equal(account().cash,1000);
-visit(1);click('Deluxe');assert.equal(account().bank,131500);click('Rest');assert.equal(roam.law.health,100);click('Room service');click('Check out');assert.equal(account().room,'');
+visit(1);click('Deluxe');assert.equal(account().bank,131500);assert.equal(desk.room(0),'Deluxe');
+visit(1,'suite');click('Rest');assert.equal(roam.law.health,100);click('Room service');assert(!panel.items.some(x=>x.textContent==='Check out'));
+visit(1);click('Check out');assert.equal(account().room,'');
 visit(2);click('Settle');assert.equal(roam.law.stars,0);
 visit(5);click('Request');visit(3);click('Meal · ₹180');assert.equal(account().food,2);
-visit(4);click('First aid kit');assert.equal(account().kits,1);tick(120000);click('Close');tick(0);const before=account().bank;tick(60000);assert.equal(account().bank,before+130000);console.log('PASS');
+visit(4);click('First aid kit');assert.equal(account().kits,1);tick(120000);click('Close');tick(0);const before=account().bank;tick(60000);assert.equal(account().bank,before+130000);
+roam.law.health=5;
+visit(2,'dispatch');click('Request first aid');assert.equal(roam.law.health,55);
+visit(5,'protocol');click('Ask about market prices');assert(panel.items.some(x=>x.textContent.includes('10% off')));
+visit(1,'dine');const old=account();click('Brasserie dinner');
+assert.equal(account().food,old.food+1);assert.equal(roam.law.health,95);
+assert.equal(account().bank+account().cash,old.bank+old.cash-650);
+visit(1);click('Penthouse');assert.equal(desk.room(0),'Penthouse');assert.equal(desk.room(1),'');
+click('Close');venues.contact=null;desk.open();
+assert(!panel.items.some(x=>x.textContent==='Check out'),'no reception actions from outside the counter');
+console.log('PASS · earnings, transfers, purchases, hotel, dining, dispatch and presidential policy');
