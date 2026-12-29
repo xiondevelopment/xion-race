@@ -3273,6 +3273,7 @@ function walkKey(e){
  if(e.repeat)return;
  if(a.city&&k==='Escape'&&!a.map&&(lockedLook()||performance.now()-mouseReleaseTime<260)){releaseLook();return}
  if((a.board||a.law?.detained)&&k!=='Escape'&&k!=='KeyH'&&k!=='KeyM')return;
+ if(a.city&&!a.map&&k==='KeyP'){a.city.business.open();return}
  if(a.city&&!a.map&&k==='KeyL'){lockedLook()?releaseLook():takeLook();return}
  if(a.city&&(k==='KeyM'||k==='Escape'&&a.map)){releaseLook();a.city.showMap(a,false);return}
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}

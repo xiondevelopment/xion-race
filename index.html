@@ -256,8 +256,8 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 #homeCard>div:last-child{display:flex;gap:7px;justify-content:center}
 #roam #homeCard button{background:#e8c990;color:#151d24;font-size:13px;padding:7px 12px;border:0;border-radius:6px}
 #roam #homeCard #homeExtra{background:#334457;color:#fffcf7}
-#roam #portPlaces button:last-child{border-color:#d3b677a8;color:#f7dcac}
-#roam #portPlaces button:last-child b{background:#eaca8b}
+#roam #portPlaces button:nth-child(10){border-color:#d3b677a8;color:#f7dcac}
+#roam #portPlaces button:nth-child(10) b{background:#eaca8b}
 @media(max-height:550px),(max-width:760px){
  #homeCard{bottom:auto;top:11%;padding:6px 8px;max-width:46vw}
  #homeWho{font-size:9px}#homeWords{font-size:11px}
@@ -331,7 +331,21 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 }
 
 </style>
-</head><body><style>
+<style>
+#roam #cityCash{position:absolute;right:2vw;top:10px;background:#08252c;color:#95f4cb;font:bold 12px system-ui;padding:8px;border:1px solid #479d87;max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cityDesk{pointer-events:auto;color:#e9f6fa;background:linear-gradient(145deg,#153642,#091620 65%);width:min(440px,86vw);max-height:80dvh;border:1px solid #56838b;border-radius:18px;padding:18px;font:14px/1.45 system-ui;text-shadow:none}
+#cityDesk::backdrop{background:#030a12aa}
+#cityDesk h2{margin:4px 0;font-size:23px}
+#cityDesk small{color:#7be2ca;letter-spacing:1px}
+#cityDesk section{background:#ffffff0b;padding:12px;border-radius:10px;margin:10px 0}
+#cityDesk strong{display:block;font-size:22px;color:#ffda93}
+#roam #cityDesk button{margin:3px 3px 3px 0;font-size:13px;padding:9px;background:#224350}
+#roam #cityDesk>button:first-child{float:right}
+#cityDesk output{display:block;color:#ffdc9f;margin:6px 0}
+#portMap .portTools{justify-content:flex-start;box-sizing:border-box}
+#roam #portPlaces button:nth-child(10){color:#f7dcac}
+@media(max-height:560px),(pointer:coarse){#roam #cityCash{font-size:10px;max-width:92px;padding:6px;right:6px}}
+</style></head><body><style>
 #routeLoad,#rotatePhone{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#233553,#0b121f 54%,#060a11);color:white;z-index:9999;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none}
 #routeLoad{transition:opacity .27s;isolation:isolate}
 #routeLoad.ready{opacity:0;pointer-events:none}
@@ -595,6 +609,8 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
  <div id="detained" class="hide"><span>Xion City Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
 </div>
 <div id="portHud" class="hide">
+ <button id="cityCash" aria-label="City services and bank, P"></button>
+ <dialog id="cityDesk" aria-label="Xion City services"></dialog>
  <div id="homeCard" class="hide">
   <small id="homeWho"></small>
   <div id="homeWords" aria-live="polite"></div>

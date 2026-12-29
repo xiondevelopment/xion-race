@@ -1277,7 +1277,7 @@ function createStreetPlay(city){
   cross.classList.toggle('hot',!!target);cross.classList.toggle('hit',hit>0);
   hud()
  }
- return {units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
+ return {restore(amount){health=min(100,health+amount)},settleFine:clearPursuit,units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
   get framing(){return framing},get duel(){return player},get health(){return health},get surrender(){return arrest?clamp((3.5-arrest)/.69,0,1):0},
   get rush(){return !!(flags&4)},get stopped(){return !!(flags&8)},get leap(){return !!(flags&16)},get stars(){return stars},get selected(){return selected},
   get detained(){return arrest>0},get ammo(){return rounds[selected]},bikeShot(){alarm();report(2)}}

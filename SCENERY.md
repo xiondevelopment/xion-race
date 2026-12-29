@@ -110,3 +110,13 @@ The following [Poly Haven assets](https://polyhaven.com/license) are available u
 | Leaf and needle samples | [Island Tree 01](https://polyhaven.com/a/island_tree_01), [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) | Rob Tuytel, Rico Cilliers |
 
 Keep new scenery files in the offline list in sw.js. Increment the cache version when shipping changes.
+
+### Xion City services
+
+Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Within 15 metres of the marker, open services again for the local counter.
+
+- Faiz owns both South Docks terminals and the five-star Crown Grand. The bank credits ₹1,00,000 and ₹30,000 respectively per active minute in Xion City, even while you control another character. Maps, service menus and hidden tabs pause the clock.
+- Each character starts with ₹5,000 cash and a separate bank account. Xion Bank accepts deposits and withdrawals. Purchases spend cash first and draw any remainder from the bank.
+- The Crown Grand offers deluxe rooms and penthouses. Rest, order meals and check out at reception. A booking lasts until checkout.
+- Meera Mart sells meals and Kabir Market sells first aid kits. Use supplies from the services panel. Request Market Day at the President’s House for a citywide 10% mart discount. Pay outstanding fines at the Police Station.
+- Progress is local to the browser. Run `node tests/city-economy.cjs` to exercise transactions and the payout clock.
