@@ -77,7 +77,7 @@ const XionCrew=(()=>{
   begin();
   // Sample the fabric panels in the local cast atlas in bind space. The
   // colours stay independent so pedestrians can wear different outfits.
-  const [jx,jw,top,hem,mid]=[[193,17,491,647,48],[585,18,485,605,93],[1004,17,484,653,89],[1341,16,491,648,181]][id];
+  const [jx,jw,top,hem,mid]=[[192,19,492,648,44],[585,18,485,605,93],[998,24,475,650,75],[1337,18,491,642,181]][id];
   function tailor(zone,x,y,z,u,v){
    if(!zone)return [0,0,0,1];
    const arc=sin((u-.5)*TAU),side=cos((u-.5)*TAU);
@@ -88,8 +88,14 @@ const XionCrew=(()=>{
     amount=.81-.21*abs(arc)-.26*ramp(v,.78,1)
    }else if(zone===2){
     // Elbow creases from a full-length sleeve.
-    px=530+arc*11+9*gauss((v-.04)/.18)+6*ramp(v,.5,1);
-    py=blend(645,503,v);base=100;amount=.62
+    px=529+arc*13+7*gauss((v-.04)/.18)+10*ramp(v,.4,1);
+    py=blend(645,504,v);base=98;amount=(big?.31:.61)-.27*ramp(v,.68,1)
+   }else if(zone===5){
+    // Neck grain from the same portrait as the face.
+    const [center,light]=[[221,91],[594,115],[979,83],[1373,125]][id];
+    px=center+x*319;py=248-(y-1.51)*310;base=light;amount=.38
+   }else if(zone===4){
+    px=1018+arc*18;py=800-116*v;base=135;amount=.58
    }else{
     // A tapered segment of the cargo trousers, avoiding hands and shoes.
     px=blend(1035,1006,v)+arc*(16+5*v);
@@ -112,9 +118,9 @@ const XionCrew=(()=>{
     const px=uv.getX(i),py=uv.getY(i);
     if(zone)packet.panels.push(...tailor(zone,x,y,z,px/1.5,py));
     else packet.panels.push(0,0,0,1);
-    const shade=zone===1?(.82+.18*ramp(y,base,base+.14))*(1-.3*gauss(x/.074)*ramp(y,1.42,1.5)):
-      zone===3?.8+.2*ramp(y,.13,.5)-.19*ramp(y,.76,.96):
-      zone===2?1-.28*ramp(y,1.2,1.46)*ramp(-Math.sign(x)*(x-Math.sign(x)*armX),0,.069):
+    const shade=zone===1?(.78+.22*ramp(y,base,base+.16))*(1-.33*gauss(x/.086)*ramp(y,1.4,1.505)):
+      zone===3||zone===4?(.81+.19*ramp(y,.13,.5)-.28*ramp(y,.74,.96))*(.65+.35*ramp(abs(x),0,.066)):
+      zone===2?(lady?.595:big?.83:id===0?1.25:.88)-.37*ramp(y,1.2,1.46)*ramp(-Math.sign(x)*(x-Math.sign(x)*armX),0,.069):
       col===skin?.7+.26*ramp(y,1.54,1.66):1;
     const sh=shade*(typeof light==='function'?light(x,y,z,i):light)*(1+grain*(random()-.5));
     packet.p.push(x,y,z);packet.n.push(n.getX(i),n.getY(i),n.getZ(i));
@@ -153,7 +159,7 @@ const XionCrew=(()=>{
     const [y,rx,rz,cz=0,cx=0,wave=0]=rows[j],a=u*TAU-PI;
     const tension=zone===3?gauss((y-.462)/.088)+.68*gauss((y-.195)/.07):zone===2?gauss((y-1.13)/.087):0;
     const ridge=tension*.0041*sin(88*y+1.7*sin(2*a))+.0029*tension*sin(131*y+3.2*cos(a));
-    const f=ridge+fold*(.27*sin(5*a+31*y)+.23*cos(3*a-16*y)+.23*sin(a*8+61*y));
+    const f=ridge+(zone===2?.002*sin(3*a+y*29)+.0025*gauss((y-1.28)/.11)*sin(5*a-y*14):0)+fold*(.27*sin(5*a+31*y)+.23*cos(3*a-16*y)+.23*sin(a*8+61*y));
     const k=t=>Math.sign(t)*pow(abs(t),power);
     return [x+cx+(rx+f)*k(sin(a)),y+wave*sin(2*a+y*25),cz+(rz+f)*k(cos(a)),u*1.5,v]
    });
@@ -174,56 +180,153 @@ const XionCrew=(()=>{
   }
   const torso=(x,y)=>y<1.15?two(root,spine,ramp(y,.97,1.15)):two(spine,chest,ramp(y,1.15,1.35));
   const collar=(x,y)=>two(chest,neck,ramp(y,1.495,1.57));
-  const waist=lady?.142:big?.182:.171,bust=lady?.19:big?.223:.207,base=lady?1.04:big?.927:.937;
+  const waist=lady?.151:big?.181:.166,bust=lady?.19:big?.223:.207,base=lady?1.04:big?.927:.937;
   if(!model?.body){
-   form(trousers,root,[[.816,.062,.05],[.85,.135,.095,-.008],[.89,.168,.12,-.013],[.932,.18,.127,-.008],[.967,.175,.119,-.005],[1.016,.162,.107],[1.065,.156,.104]],0,.004);
-   form(shirt,torso,[[.982,.139,.097],[1.007,.15,.094],[1.08,.144,.081],[1.184,.143,.088],[1.225,.146,.096],[1.42,.189,.113],[1.51,.076,.073]]);
-   form(skin,collar,[[1.44,.119,.093],[1.496,.09,.076],[1.543,.071,.068],[1.586,.061,.064,.003],[1.634,.064,.066,.009],[1.667,.069,.071,.022]]);
-   const shape=[[base,.164,.124],[base+.018,.167,.125],[base+.046,.17,.127,-.005,0,.005],[base+.061,.167,.123,0,0,.007],[base+.076,.17,.13,0,0,.008],[1.107,waist-.002,.125,-.009,0,.005],[1.184,waist,.119,-.006,0,.008],[1.201,waist+.006,.123,-.005,0,.006],[1.22,waist,.118,-.003,0,.009],[1.265,waist+.011,.128,-.001,0,.006],[1.328,bust-.016,.135,0],[1.378,bust,.141,.001],[1.421,armX+.003,.123,-.006],[1.461,armX+.003,.104,-.01],[1.485,armX-.019,.088,-.01],[1.507,.118,.083,-.002],[1.522,.078,.077]];
-   // Sculpt the trapezius and shoulder cap. Give the back a natural arc.
-   for(let j=0;j<shape.length;j++){
-    const row=shape[j];
-    if(j<5)row[1]+=lady?.002:.011;
-    if(j>9){row[3]=(row[3]||0)-.009*gauss((row[0]-1.406)/.066);
-     row[2]+=.01*gauss((row[0]-1.375)/.072)}
-    if(j===14)row[1]-=.022
-   }
-   form(coat,torso,shape,0,.0034,small?26:42,.94,1);
-   // V-shaped shirt opening, double zipper tape, yoke and collar.
-   // The wide jacket opening tapers where the collar narrows.
-   const opening=(y,r)=>Math.min(r*.96,suit||officer?.003:blend(id===0?.017:big?.046:.011,big?.094:.045,ramp(y,base,1.48)));
-   add(panel(10,shape.length-3,(u,v,j)=>{
-    const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y,rx);
-    return [x,y,cz+rz*sqrt(1-(x/rx)**2)+.006]
-   },false),shirt,torso);
-   form(coat,collar,[[1.477,.123,.104,-.008],[1.503,.105,.098,-.006],[1.529,.094,.09,-.008],[1.535,.091,.086,-.008]],0,.001);
-   form(rubber,collar,[[1.527,.096,.091,-.008],[1.535,.093,.087,-.008],[1.536,.077,.078,-.003],[1.53,.068,.068,-.003]]);
+   form(trousers,root,[[.805,.04,.042],[.849,.14,.099,-.004],[.878,.169,.115,-.012],[.919,.18,.122,-.005],[.954,.18,.121,-.002],[.989,.174,.115],[1.028,.164,.112],[1.066,.154,.105]],0,.002,segments,.93,4);
+   if(suit||officer)form(shirt,torso,[[.982,.139,.097],[1.007,.15,.094],[1.08,.144,.081],[1.184,.143,.088],[1.225,.146,.096],[1.42,.189,.113],[1.51,.076,.073]]);
+   const throat=lady?.85:big?1.04:.95;
+   const throatJoint=(x,y)=>y<1.54?two(chest,neck,ramp(y,1.49,1.54)):two(neck,head,ramp(y,1.54,1.602));
+   const neckRows=[[1.448,.126,.084],[1.498,.101,.074],[1.524,.082,.072],[1.545,.072,.069],[1.567,.063,.061],[1.588,.058,.062],[1.615,.055,.059],[1.647,.046,.049]];
+   add(panel(segments,neckRows.length-1,(u,v,j)=>{
+    const [y,w,d]=neckRows[j],a=u*TAU-PI;
+    const cord=.005*gauss((abs(a)-.52-.79*v)/.19)*sin(PI*v);
+    return [sin(a)*w*throat,y,cos(a)*(d*throat+cord)+.014*v-.005]
+   }),skin,throatJoint,.056,(x,y,z)=>.53+.41*ramp(y,1.455,1.536)-.58*ramp(y,1.524,1.595)*ramp(z,-.04,.053),5);
+   const casual=!suit&&!officer;
    const thread=officer?0x394758:id===3?0xb7a990:big?0x757354:0x46464b;
-   if(!officer)for(const s of [-1,1]){
-    const edge=shape.slice(0,-2).map(([y,r,d,z=0])=>[s*opening(y,r),y,z+d*sqrt(1-(opening(y,r)/r)**2)+.006]);
-    line(big?coat:rubber,torso,edge,big?.009:.006,22);
-    if(!big)line(hardware,torso,edge.map(([x,y,z])=>[x-s*.002,y,z+.005]),.0017,22);
-    if(big){
-     patch(coat,chest,s*.122,1.362,.117,.096,.1,.019,s*.05,s*.66);
-     patch(0x727252,chest,s*.125,1.394,.128,.099,.033,.012,s*.05,s*.66);
-     oval(0x2b2a24,chest,s*.121,1.393,.139,.006,.006,.006)
-    }else{
+   if(casual){
+    // Open fronts. The zip tape, pocket welts and yoke all use the same
+    // deformed surface as the outer fabric so they stay sewn to the body.
+    const rows=[[base,.19,.15],[base+.029,.191,.149],[base+.074,.188,.146],
+     [1.15,waist,.124],[1.227,waist+.006,.123],[1.306,bust-.016,.139],
+     [1.365,bust,.147],[1.402,armX+.004,.142],[1.443,armX+.009,.121],
+     [1.467,armX+.005,.104],[1.487,armX-.019,.09],[1.503,.136,.085],
+     [1.516,.102,.082],[1.535,.094,.083]];
+    function section(y){
+     let i=1;while(i<rows.length-1&&rows[i][0]<y)i++;
+     const a=rows[i-1],b=rows[i],v=sat((y-a[0])/(b[0]-a[0]));
+     return [blend(a[1],b[1],v),blend(a[2],b[2],v)]
+    }
+    const gap=y=>blend(big?.054:lady?.022:.047,big?.069:.049,ramp(y,base,1.372))
+      +.012*ramp(y,1.39,1.485)-.021*ramp(y,1.475,1.54)+.005*sin(y*11+id);
+    const opening=y=>Math.asin(gap(y)/section(y)[0]);
+    function clothPoint(y,a,offset=0){
+     const [w,d]=section(y),side=sin(a),front=cos(a);
+     const pinch=.66*gauss((y-base-.088)/.062)+.46*gauss((y-1.211)/.06);
+     const bias=y*97+side*7+2.8*sin(a*2+19*y)+id;
+     const folds=pinch*(.006*sin(bias)+.0027*sin(bias*1.8))+
+       .003*cos(a*12+11*y)+.002*sin(a*7-21*y)+.0025*sin(a*4+y*42);
+     const edge=ramp(y,base,base+.038)*(1-ramp(y,1.466,1.521));
+     const r=offset+folds*edge;
+     return [(w+r)*side,y+.0045*edge*sin(4*a+y*27),-.01*gauss((y-1.411)/.088)+(d+r)*front,
+      (a/TAU+.5)*1.5,(y-base)/(1.535-base)]
+    }
+    const bands=small?21:38,around=small?26:46;
+    const outer=panel(around,bands,(u,v)=>{
+     const y=blend(base,1.535,v),start=opening(y);
+     return clothPoint(y,blend(start,TAU-start,u))
+    },false);
+    const dye=(x,y,z)=> (id===0?1.42:lady?.58:big?.86:.82)*
+     (1+.064*sin(83*y+cos(x*44-z*16)*2)+.052*sin(59*x+y*28+sin(24*z)))*
+     (1-.42*ramp(y,1.41,1.523)*gauss(x/.094))*
+     (.98-.32*gauss((abs(x)-.171)/.037)*gauss((y-1.324)/.098))*
+     (1-.25*gauss((abs(x)-gap(y))/.014)*ramp(z,0,.08));
+    add(outer,coat,torso,.09,dye,1);
+    const tee=(u,v)=>{
+     const t=2*u-1,y=blend(base+.001,1.471+.02*t*t,v);
+     const x=t*(gap(y)+.014),[w,d]=section(y);
+     const z=d*sqrt(1-(x/w)**2)-.009+.003*cos(49*y+3*t)+.002*sin(y*93-t*3);
+     return [x,y,z-.002*ramp(y,1.39,1.466)]
+    };
+    add(panel(14,small?17:34,tee,false),shirt,torso,.095,(x,y,z,i)=>{
+     const u=(i%15)/7-1;
+     return (.89-.41*pow(abs(u),1.7))*(1+.15*sin(y*89+2*u)+.07*cos(y*66-u*3))
+    });
+    const welt=(col,fn,r,count=14)=>{
+     if(small)count=Math.ceil(count*.62);
+     line(col,torso,Array.from({length:count+1},(_,j)=>fn(j/count).slice(0,3)),r,count,small?4:5)
+    };
+    welt(shirt,t=>tee(t,1),.006);
+    // Stand collar and folded overshirt points.
+    const seam=big?0x353327:lady?0x4f2e22:id===0?0x39393c:0xaa9a84;
+    for(const s of [-1,1]){
+     const edge=(t,d=0,h=0)=>{
+      const y=blend(base,1.535,t);
+      return clothPoint(y,s*(opening(y)+h),d)
+     };
+     welt(seam,t=>edge(t,.001,.053),big?.008:.006,34);
+     welt(big?coat:hardware,t=>edge(t,.002),big?.004:.0017,34);
+     welt(seam,t=>clothPoint(base+.022,s*blend(opening(base+.022),PI,t),.001),.002,24);
+     welt(seam,t=>clothPoint(1.533,s*blend(opening(1.533),PI,t),.001),.003,22);
+     welt(seam,t=>clothPoint(1.489,s*blend(opening(1.489),PI,t),.001),.002,22);
+     if(big){
+      const flap=(u,v)=>{
+       const y=1.529-.094*v+.048*u*v;
+       return clothPoint(y,s*(opening(y)+.026+u*.77-.33*u*v),.003+.016*v)
+      };
+      add(panel(9,7,flap,false),coat,torso,.09,1.12);
+      welt(seam,t=>flap(t,.97),.0015);
+      for(const [lo,hi,h] of [[1.293,1.39,.005],[1.371,1.404,.009]]){
+       const po=(u,v)=>clothPoint(blend(lo,hi,v)+.011*(1-v)*abs(2*u-1),s*(.407+.488*u),h+.004*sin(u*PI));
+       add(panel(8,6,po,false),coat,torso,.16,h>.006?1.16:.89);
+       welt(seam,t=>po(t,0),.0016);
+       oval(seam,chest,...po(.51,.36).slice(0,3),.005,.005,.005)
+      }
+      if(s<0)for(let k=0;k<6;k++)oval(thread,torso,...edge(.111+k*.14,.009,.079).slice(0,3),.004,.004,.004)
+     }else{
+      const yoke=(u,v)=>{
+       const y=1.462-.067*u+.011*sin(PI*u)+v*(id===3?.035:.019);
+       return clothPoint(y,s*blend(.48,1.48,u),.003)
+      };
+      add(panel(16,4,yoke,false),stripe,torso,.08,.83);
+      welt(seam,t=>yoke(t,0),.0018);
+      welt(seam,t=>yoke(t,1),.0015);
+      const pocket=t=>clothPoint(base+.054+.131*t,s*(.56+.52*t),.002);
+      welt(rubber,pocket,.005);
+      welt(hardware,t=>{const p=pocket(t);p[2]+=.004;return p},.0013);
+      oval(hardware,torso,...pocket(.87).slice(0,3),.004,.007,.004);
+      if(s<0){
+       const [x,y,z]=edge(.092,.009);
+       patch(hardware,torso,x,y,z,.01,.013,.005);
+       patch(seam,torso,x-.002,y-.014,z+.003,.008,.02,.004,-.19);
+       oval(hardware,torso,...edge(.968,.007,.16).slice(0,3),.004,.004,.004)
+      }
+     }
+     // Shoulder and side seams remain visible in the chase camera.
+     welt(seam,t=>clothPoint(1.432-.041*t,s*(1.52+t*1.62),.001),.0023,20);
+     welt(seam,t=>clothPoint(blend(base+.021,1.413,t),s*(2.35-.253*t),.0015),.0019,24);
+     welt(thread,t=>clothPoint(1.506,s*(1.03+2.11*t),.002),.0016,16)
+    }
+    if(lady){
+     form(trousers,root,[[.994,.173,.123],[1.003,.176,.124],[1.034,.172,.121],[1.04,.168,.119]]);
+     patch(hardware,root,0,1.017,.125,.055,.029,.007)
+    }
+   }else{
+    const shape=[[base,.164,.124],[base+.018,.167,.125],[base+.046,.17,.127,-.005,0,.005],[base+.061,.167,.123,0,0,.007],[base+.076,.17,.13,0,0,.008],[1.107,waist-.002,.125,-.009,0,.005],[1.184,waist,.119,-.006,0,.008],[1.201,waist+.006,.123,-.005,0,.006],[1.22,waist,.118,-.003,0,.009],[1.265,waist+.011,.128,-.001,0,.006],[1.328,bust-.016,.135,0],[1.378,bust,.141,.001],[1.421,armX+.003,.123,-.006],[1.461,armX+.003,.104,-.01],[1.485,armX-.019,.088,-.01],[1.507,.118,.083,-.002],[1.522,.078,.077]];
+    // Sculpt the trapezius and shoulder cap. Give the back a natural arc.
+    for(let j=0;j<shape.length;j++){
+     const row=shape[j];
+     if(j<5)row[1]+=lady?.002:.011;
+     if(j>9){row[3]=(row[3]||0)-.009*gauss((row[0]-1.406)/.066);
+      row[2]+=.01*gauss((row[0]-1.375)/.072)}
+     if(j===14)row[1]-=.022
+    }
+    form(coat,torso,shape,0,.0034,small?26:42,.94,1);
+    form(coat,collar,[[1.477,.123,.104,-.008],[1.503,.105,.098,-.006],[1.529,.094,.09,-.008],[1.535,.091,.086,-.008]],0,.001);
+    form(rubber,collar,[[1.527,.096,.091,-.008],[1.535,.093,.087,-.008],[1.536,.077,.078,-.003],[1.53,.068,.068,-.003]]);
+    if(suit)for(const s of [-1,1]){
      line(stripe,chest,[[s*.065,1.478,.071],[s*.123,1.472,.081],[s*.201,1.443,.064],[s*.23,1.4,.052]],.005);
-     line(stripe,chest,[[s*.083,1.485,-.095],[s*.149,1.464,-.098],[s*.207,1.432,-.086]],.005);
-     line(thread,torso,[[s*.157,1.383,-.084],[s*.116,1.299,-.112],[s*.108,1.204,-.098],[s*.105,base+.04,-.105]],.0024);
-     line(rubber,torso,[[s*.141,base+.145,.087],[s*.116,base+.1,.106],[s*.085,base+.036,.112]],.006)
+     line(stripe,chest,[[s*.083,1.485,-.095],[s*.149,1.464,-.098],[s*.207,1.432,-.086]],.005)
     }
    }
-   line(thread,chest,[[-.194,1.429,-.068],[-.131,1.435,-.112],[0,1.405,-.14],[.131,1.435,-.112],[.194,1.429,-.068]],.003,16);
-   line(thread,torso,[[-.122,base+.028,-.092],[0,base+.028,-.131],[.122,base+.028,-.092]],.004);
    for(const {s,upper,fore,hand,knuckles,tips,thigh,shin,foot} of sides){
     const x=s*armX,h=s*hipX;
     const arm=(x,y)=>y>1.39?two(upper,chest,.37*ramp(y,1.398,1.534)):two(fore,upper,ramp(y,1.076,1.207));
     const short=big&&!suit&&!officer;
-    const sleeve=[[.891,.047,.046],[.921,.05,.046],[.947,.047,.047,0,0,.007],[.964,.056,.057,.004,0,.009],[1.035,.061,.059,.001],[1.075,.065,.066,-.005,0,.011],[1.095,.062,.06,-.003,0,.01],[1.115,.072,.068,-.003,0,.01],[1.143,.067,.068,0,0,.012],[1.18,.067,.067],[1.265,.077,.076],[1.29,.08,.081,0,0,.006],[1.363,.082,.089],[1.416,.086,.097],[1.439,.082,.092,0,-s*.003],[1.461,.069,.082,0,-s*.009],[1.482,.047,.065,0,-s*.022],[1.49,.002,.004,0,-s*.051]];
+    const sleeve=[[.891,.047,.046],[.921,.05,.046],[.947,.047,.047,0,0,.007],[.964,.056,.057,.004,0,.009],[1.035,.061,.059,.001],[1.075,.065,.066,-.005,0,.011],[1.095,.062,.06,-.003,0,.01],[1.115,.072,.068,-.003,0,.01],[1.143,.067,.068,0,0,.012],[1.18,.067,.067],[1.265,.077,.076],[1.29,.08,.081,0,0,.006],[1.352,.079,.085],[1.397,.081,.092,0,-s*.004],[1.426,.08,.093,0,-s*.01],[1.446,.073,.087,-.002,-s*.015],[1.465,.067,.076,-.006,-s*.028],[1.478,.057,.068,-.007,-s*.039],[1.49,.045,.052,-.011,-s*.056],[1.498,.004,.009,-.01,-s*.091]];
     if(short){
-     form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.31,.076,.076]],x,.001);
-     form(coat,arm,[[1.234,.09,.091],[1.248,.091,.093],...sleeve.slice(10)],x,.0045,segments,1,2);
+     form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.278,.067,.066]],x,.001);
+     form(coat,arm,[[1.235,.082,.083],[1.248,.083,.084],...sleeve.slice(10)],x,.0045,segments,1,2);
      if(s===1){form(rubber,fore,[[.919,.044,.04],[.955,.046,.04]],x);oval(hardware,fore,x+.044,.934,.003,.012,.026,.024);oval(0x162435,fore,x+.051,.934,.003,.008,.019,.018)}
     }else if(officer){
      form(coat,arm,sleeve,x,.004,segments,1,2);
@@ -231,67 +334,62 @@ const XionCrew=(()=>{
     }else{
      form(coat,arm,sleeve,x,.005,segments,1,2);
      form(stripe,fore,[[.889,.048,.05],[.899,.051,.052],[.904,.051,.052],[.915,.049,.049]],x);
-     const path=sleeve.slice(1,-3).map(([y,r])=>[x+s*r,y,-.012]);
-     line(stripe,arm,path,lady?.004:.006,19,6);
+     const path=sleeve.slice(1,-2).map(([y,r,d,z=0,cx=0])=>[x+cx+s*(r-.002),y,z-.012]);
+     line(stripe,arm,path,lady?.003:.005,19,6);
      line(thread,arm,path.map(([x,y,z])=>[x-s*.003,y,z-.018]),.002,19);
-     if(id===3||lady)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
-     if(lady)patch(rubber,upper,x+s*.08,1.331,.001,.015,.084,.092)
+     if(id===3)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
     }
     const glove=officer?0x222933:skin;
     // Thumb crosses the palm. Fingers are relaxed around separate knuckles.
     form(glove,hand,[[.793,.021,.035],[.817,.027,.043],[.847,.028,.045],[.879,.031,.034],[.916,.032,.031]],x);
     for(let f=0;f<4;f++){
-     const z=(f-1.5)*.019,end=.729+[.018,.004,0,.009][f],r=.0098;
-     const pts=[[x,.816,z],[x+s*.002,.79,z],[x-s*.012,end+.025,z+.003],[x-s*.024,end,z+.009]];
+     const z=(f-1.5)*.019,end=.728+[.018,.006,0,.008][f],r=.0098;
+     const pts=[[x,.818,z],[x+s*.002,.79,z],[x-s*.009,end+.025,z+.001],[x-s*.018,end,z+.003]];
      const grip=(x,y)=>y>.784?two(hand,knuckles,ramp(y,.815,.794)):two(knuckles,tips,ramp(y,.78,.756));
      line(glove,grip,pts,r,8,6);oval(glove,tips,...pts[3],r,r,r,0,6);
      oval(glove,hand,x+s*.016,.811,z,.009,.016,.011,0,6)
     }
-    line(glove,hand,[[x-s*.009,.852,.019],[x-s*.027,.829,.041],[x-s*.036,.798,.046]],.014,5);
+    oval(glove,hand,x-s*.014,.837,.022,.019,.033,.022,-.4*s);
+    line(glove,hand,[[x-s*.009,.852,.019],[x-s*.025,.827,.043],[x-s*.035,.798,.049]],.013,6,7);
+    oval(glove,hand,x-s*.035,.798,.049,.012,.013,.012);
     const leg=(x,y)=>y>.78?two(thigh,root,ramp(y,.775,.931)):two(shin,thigh,ramp(y,.435,.582));
     const cargo=officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
     const pants=[[.116,.063,.073],[.138,.069,.076,-.007,0,.007],[.154,.061,.067,0,0,.01],[.166,.076,.08,-.003,0,.009],[.184,.061,.072,0,0,.012],[.214,.063,.072,0,0,.012],[.241,.061,.069,-.005,0,.007],[.318,.069,.084,-.014],[.375,.074,.081,-.009],[.417,.07,.077,0,0,.012],[.441,.067,.077,0,0,.01],[.462,.074,.085,.003,0,.013],[.476,.068,.083,.008,0,.01],[.514,.075,.087,.009],[.546,.076,.082,.003,0,.009],[.585,.076,.089,0,0,.008],[.69,.086,.096,.006],[.767,.096,.108,.006],[.839,.1,.124,-.006,-.004*s,.007],[.879,.099,.12,-.012,-.006*s,.007],[.931,.09,.12,-.012,-s*.012],[.974,.076,.105,0,-s*.013]];
     form(trousers,leg,pants.map(([y,r,d,...o])=>[y,r*f,d,...o]),h,.005,segments,1,3);
-    line(thread,leg,pants.slice(5,-1).map(([y,r])=>[h+s*r*f,y,-.012]),.0019,22);
+    line(thread,leg,pants.slice(5,-1).map(([y,r,d,z=0,cx=0])=>[h+cx+s*(r*f-.002),y,z-.012]),.0017,22);
     if(cargo){
-     patch(trousers,thigh,h+s*.087,.68,.006,.034,.162,.152,.062*s);
-     patch(trousers,thigh,h+s*.101,.739,.006,.02,.047,.161,.044*s);
-     for(const z of [-.054,.055])oval(rubber,thigh,h+s*.113,.731,z,.004,.006,.006)
+     // Wrap soft cargo bellows around the thigh, with an overlapping flap.
+     for(const flap of [false,true]){
+      const pocket=(u,v)=>{
+       const a=(u-.5)*1.84+.16,y=flap?.714+.045*v:.598+.151*v+.015*abs(u*2-1)*(1-v);
+       const fold=.0025*sin(3*a+v*9)+.004*cos(6*a);
+       const d=.012*sin(u*PI)+fold+(flap?.011:0);
+       return [h+s*((.085+.054*(y-.66))*f+d)*cos(a),y,.005+(.106+d)*sin(a),u*1.5,.54+.18*v]
+      };
+      add(panel(10,flap?3:7,pocket,false),trousers,thigh,.08,flap?.92:.77,3);
+      line(trousers,thigh,[0,.25,.5,.75,1].map(t=>pocket(t,0).slice(0,3)),.002,9,4);
+      if(flap)for(const t of [.21,.8])oval(rubber,thigh,...pocket(t,.45).slice(0,3),.004,.005,.005)
+     }
     }
     // Shaped toe cap, tread, upper, tongue, heel and crossed laces.
-    form(sole,foot,[[0,.057,.136,.049],[.011,.067,.15,.05],[.031,.068,.15,.05],[.038,.066,.146,.049]],h,0,segments,.77);
+    form(sole,foot,[[.003,.0001,.0001,.049],[.002,.05,.127,.049],[0,.057,.136,.049],[.011,.067,.15,.05],[.031,.068,.15,.05],[.038,.066,.146,.049]],h,0,segments,.77);
     form(shoe,foot,[[.032,.065,.144,.05],[.062,.064,.141,.047],[.081,.061,.122,.031],[.103,.061,.095,.011],[.146,.062,.077,-.006],[.169,.059,.073,-.009]],h,.001,segments,.77);
-    patch(rubber,foot,h,.095,-.08,.084,.087,.012);
+    // Roll the heel around the boot and close the outsole under the toes.
+    add(panel(12,4,(u,v)=>{
+     const a=PI+(u-.5)*1.46;
+     return [h+.063*sin(a),.042+.089*v,-.002+(.095-.014*v)*cos(a)]
+    },false),shoe,foot,.07,.66);
+    for(let j=0;j<7;j++){
+     const z=-.059+j*.036;
+     line(rubber,foot,[[h-.041,.003,z],[h,.003,z+.017],[h+.041,.003,z]],.003,4,4)
+    }
     for(let j=0;j<4;j++){
      const y=.083+j*.013,z=.153-j*.022;
      line(officer?0x41484d:big?0x29231d:sole,foot,[[h-.039,y-.011,z-.014],[h,y,z],[h+.039,y+.003,z-.026]],.0035,4,4)
     }
     if(!officer&&(lady||id===3))line(stripe,foot,[[h+.065*s,.071,-.055],[h+.068*s,.066,.016],[h+.055*s,.073,.105]],.007)
    }
-   // Hem band, back yoke, hip pockets and stitched reinforcement.
-   if(!suit&&!officer){
-    form(coat,torso,[[base-.009,.178,.136],[base+.013,.181,.137],[base+.025,.178,.136]],0,.001,segments,.92);
-    for(const s of [-1,1]){
-     const seam=[[s*.153,base+.08,-.06],[s*.133,1.205,-.079],[s*.148,1.326,-.101],[s*.174,1.41,-.083]];
-     line(thread,torso,seam,.0018,12);
-     line(rubber,torso,seam.map(([x,y,z])=>[x-s*.004,y,z-.001]),.003,12);
-     const loop=[[s*.088,.916,-.135],[s*.09,.953,-.132],[s*.093,.988,-.119]];
-     line(trousers,root,loop,.011,6);
-     const pocket=[[s*.056,.899,-.133],[s*.1,.892,-.132],[s*.147,.881,-.103]];
-     line(thread,root,pocket,.002,7);
-     for(let k=0;k<5;k++)oval(thread,root,s*(.064+k*.016),.896-k*.002,-.134+k*.005,.0016,.001,.002,0,6)
-    }
-    line(thread,torso,[[.155,1.384,-.093],[.082,1.363,-.135],[0,1.35,-.143],[-.082,1.363,-.135],[-.155,1.384,-.093]],.002,17);
-    if(id===0||id===1){
-     line(hardware,torso,[[.133,1.27,.095],[.095,1.255,.116],[.061,1.244,.128]],.0028,9);
-     patch(hardware,torso,.066,1.232,.129,.009,.027,.005,.16);
-     for(const s of [-1,1])oval(hardware,collar,s*.052,1.514,.074,.004,.004,.003)
-    }
-   }
-   // Layer a lined neck opening over the knit base layer. The pocket
-   // flaps and stitching follow the same joints as the underlying fabric.
-   if(!suit&&!officer){
-    const edge=id===0?0x343435:big?0x40412e:lady?0x522c22:0x465066;
+   if(casual){
     for(const s of [-1,1]){
      const a=s*.109;
      // Tailored rear pockets give the pelvis and upper legs a continuous silhouette.
@@ -303,24 +401,6 @@ const XionCrew=(()=>{
      const joint=sides[s===1?1:0].thigh,weight=(x,y)=>two(joint,root,ramp(y,.798,.921));
      add(pocket,trousers,weight,.08,1.18,3);
      line(thread,weight,[[a-.053,.909,-.12],[a,.907,-.138],[a+.053,.909,-.12]],.0013,9);
-     line(edge,torso,[[s*.152,base+.032,-.066],[s*.123,1.212,-.096],[s*.143,1.36,-.119],[s*.166,1.427,-.084]],.004,13);
-     if(!big){
-      const band=panel(8,4,(u,v)=>{
-       const x=(u-.5)*.111,y=1.289+v*.066;
-       return [s*(armX+.079*sqrt(1-(x/.087)**2)+.003),y,x-.007]
-      },false);
-      const sleeve=sides[s===1?1:0].upper;
-      add(band,edge,sleeve,.08);
-      for(const z of [-.017,.008])line(stripe,sleeve,[[s*(armX+.078),1.302,z-.013],[s*(armX+.082),1.324,z],[s*(armX+.079),1.34,z+.02]],.0032,6);
-     }
-     // Jacket welt and zip stop.
-     line(hardware,torso,[[s*.149,base+.125,.077],[s*.127,base+.1,.099],[s*.095,base+.062,.115]],.0018,8);
-     oval(hardware,torso,s*.094,base+.06,.119,.004,.006,.003)
-    }
-    if(!big){
-     const y=base+.05;
-     patch(hardware,torso,-.037,y,.132,.014,.018,.007);
-     patch(0x525459,torso,-.034,y-.013,.137,.008,.025,.003,.2)
     }
    }
    if(officer){
@@ -390,7 +470,7 @@ const XionCrew=(()=>{
    }
    if(model)model.body=finish()
   }
-  const cloth=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,map:surface(),roughness:id===0||suit?.55:.88,side:THREE.DoubleSide});
+  const cloth=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,map:surface(),roughness:id===0||suit?.76:.89,side:THREE.DoubleSide});
   cloth.onBeforeCompile=shader=>{
    shader.uniforms.castFabric={value:portrait};
    shader.vertexShader='attribute vec4 panelUV; varying vec4 vPanel;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPanel=panelUV;');
@@ -398,7 +478,7 @@ const XionCrew=(()=>{
     if(vPanel.z>0.001){
      vec3 patchRGB=texture2D(castFabric,vPanel.xy).rgb;
      float crease=dot(patchRGB,vec3(.30,.59,.11))/max(.08,vPanel.w);
-     diffuseColor.rgb*=mix(1.,clamp(crease*crease,.26,3.15),min(1.,vPanel.z*1.38));
+     diffuseColor.rgb*=mix(1.,clamp(crease*crease,.28,2.14),min(.9,vPanel.z*1.13));
     }`)
   };
   const shell=new THREE.SkinnedMesh(model?dress(model,wardrobe):finish(),cloth);
@@ -413,51 +493,75 @@ const XionCrew=(()=>{
    begin();
    let faceGeo=model?.face;
    if(!faceGeo){
-    // Face atlas landmarks: eye centre, eye spacing, roll, nose, mouth, chin.
-    // The asymmetric UVs remove the yaw of each original crew portrait.
-    const [cx,ey,span,roll,nose,lip,chin,left,right]=[
-     [214,110,56,-.14,222,226,211,151,276],
-     [629,139,52,.16,626,621,226,558,670],
-     [951,103,62,-.12,947,954,207,900,1031],
-     [1369,106,55,-.16,1376,1382,196,1311,1433]
+    // Each row fits the portrait to a horizontal slice of the skull. Widths
+    // are measured independently on each side to correct for camera yaw.
+    const [cx,ey,span,roll,nose,ny,lip,ly,chin,left,right]=[
+     [215,111,55,-.145,222,135,227,161,211,155,275],
+     [628,138,52,.172,627,171,621,194,225,565,681],
+     [952,102,60,-.137,948,128,955,156,208,897,1021],
+     [1368,106,54,-.144,1376,132,1382,157,194,1319,1426]
     ][id];
-    const faceMask=[];
+    const faceMask=[],beard=[];
     const rings=[
-     [-.122,.021,.057,.031],[-.115,.042,.061,.032],[-.1,.058,.066,.028],[-.082,.069,.075,.017],[-.064,.073,.082,.009],[-.042,.079,.091,0],[-.019,.08,.097,-.003],[0,.078,.099,-.007],[.019,.079,.102,-.007],[.042,.082,.103,-.009],[.066,.08,.099,-.012],[.088,.065,.087,-.013],[.105,.047,.057,-.012],[.113,.006,.019,-.012]
+     [-.124,.001,.002,.06],[-.12,.025,.035,.052],[-.113,.041,.054,.04],[-.099,.057,.066,.026],
+     [-.08,.069,.076,.013],[-.064,.073,.082,.007],[-.042,.078,.09,0],[-.019,.08,.097,-.004],
+     [0,.078,.098,-.006],[.019,.079,.102,-.007],[.042,.081,.103,-.009],[.066,.078,.099,-.012],
+     [.088,.066,.087,-.013],[.105,.045,.057,-.012],[.113,.001,.002,-.012]
     ];
-    const n=small?52:82,m=small?44:70;
+    // Spend the existing vertex budget around the eyes, lips and nose.
+    const n=small?50:80,m=small?42:68;
     faceGeo=panel(n,m,(u,v)=>{
-     const y=blend(-.122,.113,v);let j=1;while(j<rings.length-1&&rings[j][0]<y)j++;
-     const a=(u-.5)*TAU,A=rings[j-1],B=rings[j],t=(y-A[0])/(B[0]-A[0]);
-     const r=blend(A[1],B[1],t)*(lady?.946:1),x=r*sin(a),depth=blend(A[2],B[2],t),z0=blend(A[3],B[3],t);
-     let z=z0+depth*cos(a);
-     if(cos(a)>0){
-      const xx=abs(x),eye=gauss((xx-.032)/.022);
-      z+=.012*gauss((xx-.046)/.021)*gauss((y+.027)/.029);
-      z+=eye*(.006*gauss((y-.015)/.012)-.005*gauss(y/.009));
-      z+=.018*gauss(x/.011)*gauss((y+.018)/.033)+.022*gauss(x/.016)*gauss((y+.035)/.012);
-      z+=.008*gauss(x/.035)*gauss((y+.063)/.016)+.007*gauss(x/.025)*gauss((y+.102)/.013)
+     const y=blend(-.124,.113,v);let j=1;while(j<rings.length-1&&rings[j][0]<y)j++;
+     const angle=(u-.5)*TAU,a=angle-.42*sin(angle);
+     const A=rings[j-1],B=rings[j],t=(y-A[0])/(B[0]-A[0]);
+     const jaw=1-ramp(y,-.102,-.024);
+     const r=blend(A[1],B[1],t)*(lady?.955-.065*jaw:big?1+.058*jaw:1-.03*jaw);
+     const x=r*sin(a),depth=blend(A[2],B[2],t),z0=blend(A[3],B[3],t);
+     const xx=abs(x),front=cos(a);
+     let z=z0+depth*front;
+     if(front>0){
+      const eye=gauss((xx-.032)/.021),mouth=gauss(x/.023);
+      const cheek=.009*gauss((xx-.043)/.023)*gauss((y+.026)/.026);
+      const orbit=eye*(.006*gauss((y-.015)/.011)-.006*gauss((y-.001)/.01)+.003*gauss(y/.004));
+      const bridge=.012*gauss(x/.012)*gauss((y+.016)/.031);
+      const tip=(lady?.011:.014)*gauss(x/.014)*gauss((y+.033)/.011);
+      const ala=.008*gauss((xx-.013)/.007)*gauss((y+.038)/.007);
+      const lips=mouth*(.005*gauss((y+.059)/.005)+.006*gauss((y+.07)/.006));
+      const chinPad=.007*gauss(x/.029)*gauss((y+.101)/.014);
+      z+=ramp(front,.04,.6)*(cheek+orbit+bridge+tip+ala+lips+chinPad+.005*gauss(x/.04)*gauss((y+.062)/.021))
      }
-     const center=blend(blend(cx,nose,ramp(y,.005,-.035)),lip,ramp(y,-.035,-.068));
-     const unit=abs(x)/(.032*(lady?.95:1)),d=x<0?-1:1;
-     const edge=x<0?center-left:right-center;
-     const disp=d*(unit<1?unit*span*.5:blend(span*.5,edge,sat((abs(x)-.032)/(r-.032+.00001))));
-     const py=ey-y*(chin-ey)/.121+disp*roll;
-     faceMask.push(ramp(cos(a),.03,.64)*ramp(y,.094,.059)*ramp(y,-.122,-.109));
-     return [x,y+.125,z,(center+disp)/1536,1-py/1024]
+     const center=blend(blend(cx,nose,ramp(y,.005,-.035)),lip,ramp(y,-.035,-.064));
+     const py=y>0?ey-y*845:y>-.035?blend(ey,ny,-y/.035):y>-.064?blend(ny,ly,(-y-.035)/.029):blend(ly,chin,(-y-.064)/(lady?.064:.055));
+     // Lock the pupils in place, then compress the far cheek inside the
+     // portrait. Fade into actual skin before reaching the background.
+     const unit=xx/(lady?.0305:.032),d=x<0?-1:1;
+     const eyeWidth=gauss(y/.021);
+     const edge=blend(x<0?cx-left:right-cx,lady?37:41,jaw*.82)+eyeWidth*5;
+     const disp=d*(unit<1?unit*span*.5:blend(span*.5,edge,sat((unit-1)/1.45)));
+     const jawUV=lady&&x>0?disp*(1-.18*ramp(y,.001,-.04)-.29*ramp(y,-.059,-.106)):disp;
+     const falloff=(big&&x<0||lady&&x>0)?.01:0;
+     const reach=blend(.076,.061,jaw)-falloff*(1-.54*eyeWidth);
+     faceMask.push(ramp(front,.2,.63)*ramp(xx,reach,reach-.024)*ramp(y,.071,.041)*ramp(y,-.122,-.104));
+     // Continue the two bearded cuts over the jaw and under the chin.
+     const hairline=-.069+.041*ramp(xx,.027,.078);
+     const beardZone=ramp(y,hairline+.012,hairline-.01)*ramp(front,.01,.34);
+     const burn=ramp(xx,.056,.075)*ramp(front,.01,.24)*ramp(y,-.066,-.021);
+     beard.push((big||id===0)&&!boss?Math.max(beardZone,burn)*(.75+random()*.25):0);
+     return [x,y+.125,z,(center+jawUV)/1536,1-(py+disp*roll*(1-.4*jaw))/1024]
     });
     faceGeo.setAttribute('coverage',new THREE.Float32BufferAttribute(faceMask,1));
+    faceGeo.setAttribute('stubble',new THREE.Float32BufferAttribute(beard,1));
     if(model)model.face=faceGeo
    }
    // Face landmarks in head space. The jaw and cheeks follow the bones,
    // while the lids close over the eye texture without stretching the iris.
-   const complex=new THREE.MeshStandardMaterial({map:portrait,roughness:.65});
+   const complex=new THREE.MeshStandardMaterial({map:portrait,roughness:.72});
    complex.onBeforeCompile=sh=>{
     sh.uniforms.complexion={value:linearColor(skin)};
     sh.uniforms.expression={value:expression};
-    sh.vertexShader='attribute float coverage; varying float maskFace; varying vec3 landmark; uniform vec4 expression;\n'+sh.vertexShader
+    sh.vertexShader='attribute float coverage,stubble; varying float beardMask; varying float maskFace; varying vec3 landmark; uniform vec4 expression;\n'+sh.vertexShader
      .replace('#include <begin_vertex>',`#include <begin_vertex>
-      maskFace=coverage;
+      maskFace=coverage;beardMask=stubble;
       landmark=position-vec3(0.,.125,0.);
       float x=abs(landmark.x),y=landmark.y;
       float jaw=(1.-smoothstep(-.089,-.062,y))*smoothstep(-.052,.046,position.z);
@@ -466,7 +570,7 @@ const XionCrew=(()=>{
       transformed.z+=expression.y*.002*brow-.003*jaw*expression.z;
       transformed.y+=.004*expression.w*(1.-smoothstep(.002,.023,abs(y+.062)))*smoothstep(.002,.03,x)*maskFace;
      `);
-    sh.fragmentShader='varying float maskFace; varying vec3 landmark; uniform vec3 complexion; uniform vec4 expression;\n'+sh.fragmentShader
+    sh.fragmentShader='varying float beardMask; varying float maskFace; varying vec3 landmark; uniform vec3 complexion; uniform vec4 expression;\n'+sh.fragmentShader
      .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 eye=vec2((abs(landmark.x)-.032)/.019,landmark.y/.009);
       float lid=1.-smoothstep(.69,1.15,length(eye));
@@ -475,55 +579,122 @@ const XionCrew=(()=>{
       vec3 tint=mix(diffuseColor.rgb*1.04,eyelid*(.93-.61*lash),lid*expression.x);
       float mouth=(1.-smoothstep(.0,.004,abs(landmark.y+.064)))*(1.-smoothstep(.008,.026,abs(landmark.x)));
       tint*=1.-.53*expression.z*mouth;
-      float shade=.79+.21*smoothstep(-.12,-.04,landmark.y);
-      diffuseColor.rgb=mix(complexion*shade,tint,maskFace);
+      // Soften the baked key light on the atlas before scene lighting.
+      tint=tint/(.94+.83*tint);
+      float cheek=smoothstep(.035,.072,abs(landmark.x));
+      tint=mix(tint,complexion,.21*cheek);
+      // A small catchlight follows each eyelid through the blink cycle.
+      vec2 iris=vec2(abs(landmark.x-.001)-.031,landmark.y-.0015);
+      float glint=1.-smoothstep(.0003,.00165,length(iris));
+      tint+=vec3(.19,.176,.15)*glint*(1.-expression.x);
+      float shade=.59+.35*smoothstep(-.12,-.037,landmark.y);
+      shade*=1.-.25*smoothstep(.025,.065,landmark.y);
+      float underJaw=1.-smoothstep(-.115,-.078,landmark.y);
+      vec3 skinSide=complexion*shade*(1.-.84*beardMask);
+      diffuseColor.rgb=mix(skinSide,tint*(1.-.32*underJaw),maskFace);
      `)
    };
    const face=new THREE.Mesh(faceGeo,complex);face.castShadow=true;figure.add(face);
    if(officer)face.scale.set(1.035,1,.968);
    let hairGeo=model?.hair;
    if(!hairGeo){
-    const hair=id===1?0x2a201b:id===3?0x241a17:0x181717;
+    const hair=big?0x211d1b:lady?0x251a16:id===3?0x201817:0x181617;
     for(const s of [-1,1]){
-     oval(skin,head,s*.078,1.676,.004,.014,.028,.016,s*-.15);
-     oval(0x8e5041,head,s*.088,1.675,.006,.005,.016,.008);
-     if(!officer&&(lady||big))oval(hardware,head,s*.087,1.656,.006,.004,.005,.004)
+     const ear=s*(lady?.073:.078);
+     oval(skin,head,ear,1.674,.003,.013,.03,.017,s*-.16);
+     oval(big?0x653427:0x874d39,head,ear+s*.01,1.675,.005,.004,.019,.01);
+     line(skin,head,[[ear+s*.01,1.662,.003],[ear+s*.013,1.683,-.005],[ear+s*.011,1.697,.003],[ear+s*.008,1.69,.013]],.0034,8);
+     if(!officer&&(lady||big))oval(hardware,head,ear+s*.009,1.654,.006,.003,.004,.004)
     }
     if(!boss){
-     // Hairline wraps behind the ears. Swept ridges and flyaways follow it.
+     // A continuous cap follows the temples and nape. The shallow crop
+     // clears the police hat. Other cuts have a separate part and crown.
+     const short=big||!!officer,curly=id===3&&!officer;
+     const crown=short?1.822:lady?1.829:curly?1.85:1.846;
      const hairPoint=(a,v,d=0)=>{
-      const bottom=1.607+.151*ramp(cos(a),-.71,.77)-.026*gauss((abs(a)-1.32)/.22)+.003*sin(9*a)+.002*sin(22*a);
-      const crest=officer?0:(id===0?.004:id===3?.007:.002)*sin(a*5+v*7)*sin(v*PI);
-      const cap=officer?1.791:big?1.817:lady?1.828:id===3?1.849:1.84;
-      const y=blend(bottom,cap,v)+crest,k=sqrt(Math.max(.001,1-((y-1.71)/.142)**2))*(1-ramp(v,.74,1)*.992);
-      const w=officer?.084:big?.087:lady?.092:.091;
-      return [(w*k+d)*sin(a)+.013*v,(y-headY),(.116*k+d)*cos(a)-.023-.019*v]
+      const side=sin(a),front=cos(a),temple=gauss((front-.26)/.13);
+      const edge=1.618+.062*ramp(front,-.91,-.1)+.073*ramp(front,.16,.74)
+       -.022*temple+.006*sin(a*4+.7)+.002*sin(17*a)+.0012*sin(31*a);
+      const wave=short?0:sin(PI*v)*(.0035*sin(a*5+v*6)+.002*cos(9*a+v*5));
+      const y=blend(edge+(big?.013:lady?.008:id===0?.01:0),crown,sin(v*PI*.5));
+      const dome=sqrt(Math.max(0,1-(Math.max(0,y-1.756)/(crown-1.756))**2));
+      const taper=1-.29*ramp(y,1.701,1.608);
+      const k=dome*taper,part=ramp(y,1.753,crown);
+      const rx=short?.084:lady?.087:curly?.097:.093;
+      const rz=short?.111:lady?.119:curly?.123:.12;
+      const volume=(short?0:(lady?.002:.005)*sin(a*3+v*2)*sin(PI*v))-.007*(1-ramp(v,0,.054));
+      return [(rx*k+volume+d)*side+(short?0:.015*part),y+wave,
+       (rz*k+volume+d)*front-.001-(lady?.016:.009)*part]
      };
-     const putHair=(p)=>[p[0],p[1]+headY,p[2]+.012];
-     add(panel(small?48:78,20,(u,v)=>putHair(hairPoint((u-.5)*TAU,v))),hair,head,.18,(x,y,z)=>.8+.28*ramp(y,1.64,1.799));
-     for(let l=0,len=small?56:112;l<len;l++){
-      const a=l/len*TAU-PI,r=big?.00085:lady?.00155:.0011+random()*.0018;
-      const pts=Array.from({length:8},(_,j)=>{
-       const v=j/7,turn=big?.05*v:lady?-.47*sin(a)*v:.82*v+.17*sin(v*7+l*2);
-       const p=putHair(hairPoint(a+turn,v,big?.0005:.0005+sin(PI*v)*(.002+random()*.003)));
-       p[1]+=id===3?.009*sin(12*v+l):.004*cos(9*v+l);
+     const shade=(x,y,z)=>.51+.47*ramp(y,1.66,1.817);
+     const cap=panel(small?48:72,18,(u,v)=>hairPoint((u-.5)*TAU,v));
+     add(cap,hair,head,short?.79:.3,(x,y,z)=>shade(x,y,z)*(short?1+2.9*ramp(y,1.773,1.681):1));
+     // Profiled locks have a wide root, a raised centre and a fine end.
+     // Their arc follows the scalp instead of converging on a single point.
+     function lock(pts,radius,tint,bone,steps){
+      const curve=new THREE.CatmullRomCurve3(pts.map(p=>new V(...p)));
+      const path=curve.getPoints(steps),axis=new V(),right=new V(),out=new V();
+      const geo=panel(3,steps,(u,v,j,i)=>{
+       const p=path[j];
+       if(!i){
+        axis.subVectors(path[Math.min(steps,j+1)],path[Math.max(0,j-1)]).normalize();
+        out.set(p.x,Math.max(0,p.y-1.732),p.z+(bone===pony?.173:0)).normalize();
+        right.crossVectors(axis,out).normalize();out.crossVectors(right,axis)
+       }
+       const r=radius*pow(sin(PI*(.075+v*.924)),.56);
+       return p.clone().addScaledVector(right,(u*2-1)*r).addScaledVector(out,(i===1||i===2?.32:-.18)*r).toArray()
+      },false);
+      add(geo,tint,bone,.17,(x,y,z,i)=>shade(x,y,z)*(i%4===1?1.2:i%4===2?1:.7))
+     }
+     const count=short?(small?8:22):(small?44:100);
+     for(let l=0;l<count;l++){
+      const a=(l+random()*.66)/count*TAU-PI;
+      const curl=curly||(!short&&!lady),phase=TAU*random();
+      const arc=.56+.415*random(),start=short?.015:random()*.26;
+      const pts=Array.from({length:9},(_,j)=>{
+       const v=j/8,t=start+v*(arc-start);
+       const turn=short?.12*v:lady?.18*sin(a)*v+.045*sin(v*5+phase):.86*v+.13*sin(6*v+phase);
+       const wave=curl?sin(v*(curly?14:8)+phase)*.005:0;
+       const p=hairPoint(a+turn,t,(short?0:.001+wave)+sin(PI*v)*(short?.001:curly?.01:.006));
+       p[1]+=wave;
        return p
       });
-      line(l%7===0?0x382b24:l%3===1?0x110f0e:hair,head,pts,r,small?7:12,4)
+      lock(pts,short?.0013:lady?.003:.003+random()*.004,l%7===0?0x35261e:l%3===1?0x120f0e:hair,head,small?6:9)
      }
-     if(lady){
-      oval(hair,pony,0,1.784,-.108,.051,.055,.056);
-      for(let j=0;j<24;j++){
-       const a=j*2.4,k=.012+.024*random();
-       line(j%3?hair:0x37241e,pony,[[0,1.794,-.106],[k*sin(a),1.802,-.161+k*cos(a)],[k*sin(a),1.702,-.182+k*cos(a)],[.012+k*cos(a),1.578,-.193+k*sin(a)],[.023+k*sin(a),1.419+random()*.082,-.21+k*cos(a)]],.009+random()*.008,13,5)
+     if(!short&&!lady){
+      // Loose fringe. Offset curls break up the hairline at the temples.
+      for(let j=0;j<(curly?28:13);j++){
+       const a=(random()-.5)*1.98,phase=random()*TAU;
+       const dip=curly?.011+.019*random():.006+gauss((a+.53)/.2)*.022;
+       const pts=Array.from({length:9},(_,k)=>{
+        const v=k/8,p=hairPoint(a+.24*(1-v)+.11*cos(v*6+phase),.39*(1-v),.004+.01*sin(PI*v));
+        p[1]-=dip*v*v;p[0]+=.012*sin(8*v+phase);p[2]+=.009*v;
+        return p
+       });
+       lock(pts,.003+random()*.005,j%4?hair:0x302019,head,small?7:11)
       }
-      for(const s of [-1,1])line(hair,head,[[s*.068,1.784,.072],[s*.073,1.718,.05],[s*.07,1.626,.071]],.003,8)
+     }
+     if(lady&&!officer){
+      oval(hair,pony,0,1.789,-.103,.048,.048,.056,0,16);
+      for(let j=0;j<(small?22:42);j++){
+       const a=j*2.4,k=.015+.025*random(),end=1.396+.112*random();
+       const pts=Array.from({length:10},(_,i)=>{
+        const v=i/9,r=k*(.55+.58*sin(PI*v)),b=a+1.9*v;
+        return [r*sin(b)+.016*v+.009*sin(10*v+a),1.81-(1.81-end)*v*v,
+         -.105-.09*sin(PI*v*.85)-.052*v*v+r*cos(b)+.01*sin(v*13+a)]
+       });
+       lock(pts,.012+random()*.01,j%4?hair:0x39251d,pony,small?9:15)
+      }
+      for(const s of [-1,1])for(let j=0;j<4;j++){
+       const x=s*(.061+.001*j);
+       lock([[x,1.773,.062],[x+s*.006,1.718,.056],[x-s*.004,1.666,.058],[x-s*.006,1.617+j*.013,.056]],.0025,hair,head,9)
+      }
      }
     }
     hairGeo=finish();
     if(model){model.hair=hairGeo;uniforms.set(key,model)}
    }
-   const locks=new THREE.SkinnedMesh(hairGeo,new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,side:THREE.DoubleSide,roughness:.73}));
+   const locks=new THREE.SkinnedMesh(hairGeo,new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,side:THREE.DoubleSide,roughness:.82}));
    if(!texCache.hair)texCache.hair=cv(512,256,(ctx,w,h)=>{
     const rng=mulb(802);ctx.fillStyle='#cecece';ctx.fillRect(0,0,w,h);
     for(let j=0;j<1700;j++){
@@ -535,6 +706,9 @@ const XionCrew=(()=>{
    texCache.hair.encoding=THREE.LinearEncoding;locks.material.map=texCache.hair;
    g.add(locks);locks.bind(skeleton,new THREE.Matrix4());locks.frustumCulled=false;locks.castShadow=true;figure.userData.locks=locks
   }
+  // Settle the head into the collar after binding the hair to the skeleton.
+  // Leave the positions used by helmets and police accessories unchanged.
+  if(!officer&&!suit)head.position.y-=lady?.014:.018;
   g.scale.set(width,height,height);
   const contact=(w,d)=>{
    if(!texCache.shadow)texCache.shadow=cv(96,96,(ctx)=>{
@@ -687,7 +861,7 @@ const XionCrew=(()=>{
     const pump=cos(TAU*(u-.036))*moving*(1-.83*flight);
     let shoulder=.161+pump*(.397+.569*run)+.25*run-.28*flight+(s===(motion.lead||-1)?.39:-.83)*rising+.34*land+.037*breath*idle+.045*s*weight;
     let elbow=-.35-.14*moving-.86*run+.17*pump-.55*flight-.06*s*idle;
-    let spread=.151+.027*run+.009*breath+.41*rising+.98*falling+.32*land+.35*hurt;
+    let spread=(officer?.151:.094)+.027*run+.009*breath+.41*rising+.98*falling+.32*land+.35*hurt;
     if(fight){shoulder=-.86;elbow=-1.64;spread=.19;if((s===1)===(q.side===1)){shoulder-=.72*punch;elbow+=1.51*punch}}
     if(s>0){shoulder-=2.45*wind+.32*heavy;elbow-=.76*wind;spread+=.27*wind}
     else{shoulder+=.82*heavy;spread+=.42*heavy}
@@ -696,7 +870,7 @@ const XionCrew=(()=>{
     elbow=blend(elbow,-.14,lift)-.29*prep-.43*strong;
     spread=blend(spread+.23*prep+.81*strong,.18,lift);
     upper.rotation.set(shoulder,s*.08,s*spread,'ZXY');fore.rotation.set(elbow,-s*.08,0);hand.rotation.set(-.08+.63*lift,.09*s,.035*s);
-    const curl=blend(.075+.36*run,1,ready)*(1-surrender);
+    const curl=blend(.164+.26*run,1,ready)*(1-surrender);
     limb.knuckles.rotation.z=-s*curl*1.14;limb.tips.rotation.z=-s*curl*1.32;
     if(ready){
      const lead=s===side,extend=lead?push:0,load=lead?cock:0;
@@ -810,13 +984,15 @@ const XionCrew=(()=>{
     if(a.parent===chest)inv.multiply(spine.quaternion).multiply(chest.quaternion);
     c.quaternion.copy(inv.multiply(a.quaternion).multiply(b.quaternion).invert())
    }
-   for(const {s,thigh,shin,foot,upper,fore,hand,contact} of sides){
+   for(const {s,thigh,shin,foot,upper,fore,hand,knuckles,tips,contact} of sides){
     contact.visible=false;
     reach(thigh,shin,foot,bike?new V(s*.29,.594,-.363):new V(.3+s*.095,.168,.042),new V(s*(bike?.62:.13),.8,1));
     foot.rotateX(bike?.18:-.41);
     const grip=bike?bikeGrip(s):new V(.3+s*.136,.71,.2);
     reach(upper,fore,hand,grip.clone().add(new V(0,.036,-.051)),new V(s*.92,-1,.2));
-    hand.rotateX(-.97);hand.rotateY(-s*1.16)
+    hand.rotateX(-.97);hand.rotateY(-s*1.16);
+    // Close the fingers around the controls independently of the last walk pose.
+    knuckles.rotation.z=-s*(bike?.98:.84);tips.rotation.z=-s*(bike?1.1:.96)
    }
   }
   function recover(flat,air,kneel,lift,seat,s){
