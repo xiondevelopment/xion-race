@@ -394,7 +394,7 @@ function createStreetPlay(city){
   const angle=watching?wrap(atan2(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-p.h):0;
   p.gaze+=clamp((abs(angle)<1.45?angle*.75:0)-p.gaze,-dt*2.6,dt*2.6);
   r.pose(p.pace,p.speed,0,false,false,false,{time:a.worldT+p.id*.71,stride,duel:p.move,lateral:p.lateral,
-   gaze:p.gaze,talk:p.pose==='report'||p.pose==='stop',
+   gaze:p.gaze,talk:p===partner&&a.time<p.speaking||p.pose==='report'||p.pose==='stop',
    action:p.stagger>0?{kind:'hit',p:1-p.stagger/.32}:null});
   if(p.hp<=0)r.react('down',p.dead);else if(p.pose)r.react(p.pose,p.pose==='stop'?p.order:a.worldT)
  }
@@ -535,6 +535,79 @@ function createStreetPlay(city){
    p.speed=0;p.dead=0;p.pose='';if(p.officer)p.move=fists()
   }
  }
+ // Keep conversation state on the pedestrian, not the reusable character mesh.
+ const names=['Ari','Sam','Dev','Noor','Jay','Alex','Rae','Kai','Ash','Robin','Sky','Adi'];
+ const tips=[
+  'I work at Volt. Pull in near the pumps and slow down to refill your nitro.',
+  'I take the waterfront route home. The wheel is easy to spot from the marina.',
+  'I ride here every day. The outside lane has parked cars, so watch the doors.',
+  'I walk the bay most mornings. Open the map and try the Bay tour.',
+  'I deliver parcels around here. Try the Courier run on the map.',
+  'I like the view from Copper Bridge. You can see both banks from there.'
+ ];
+ let partner=null,candidate=null,voice=null,until=0;
+ function silence(){
+  if(voice){window.speechSynthesis.cancel();voice=null}
+ }
+ function closeTalk(){
+  silence();partner=candidate=null;hide('streetChat',true)
+ }
+ function say(line){
+  silence();set('chatLine',line);until=a.time+18;
+  partner.speaking=a.time+clamp(line.length/15,1.4,7);
+  const synth=window.speechSynthesis;
+  if(muted||!synth||!window.SpeechSynthesisUtterance)return;
+  const local=synth.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang));
+  if(!local)return;
+  const utterance=new window.SpeechSynthesisUtterance(line);
+  utterance.voice=local;utterance.pitch=.91+.06*(partner.id%4);
+  utterance.onend=utterance.onerror=()=>{if(voice===utterance)voice=null};
+  voice=utterance;synth.speak(utterance)
+ }
+ function approachable(p){
+  return p&&p.rig&&p.hp>0&&!p.panic&&!p.stagger&&!p.call&&p.d2<12.25&&canSee(p.pos,a.pos)
+ }
+ function conversation(){
+  if(!live()||a.car||a.held||a.board||a.drone||a.y>.3||a.stun||a.action||selected||arrest||player.kind||stars){
+   if(candidate||partner)closeTalk();
+   return
+  }
+  if(muted&&voice)silence();
+  if(partner&&(!approachable(partner)||a.time>until))closeTalk();
+  candidate=partner||nearby.find(approachable);
+  hide('streetChat',!candidate);
+  if(!candidate)return;
+  hide('chatBody',!partner);
+  set('chatStart',partner?'Y · Bye':'Y · Talk to '+names[candidate.id%names.length])
+ }
+ function respond(k){
+  if(!candidate||!live())return false;
+  if(k==='KeyY'){
+   if(partner){closeTalk();return true}
+   partner=candidate;
+   const name=names[partner.id%names.length];
+   set('chatName',name+' · '+city.zone(partner.pos));
+   say(partner.met?'Hey, good to see you again! Where are you headed?':
+    ['Hi, I’m '+name+'. First time in '+city.zone(partner.pos)+'?',
+     'Hey! I’m '+name+'. Looking for somewhere to go?',
+     'Need directions? I’m '+name+'. I know these streets pretty well.'][partner.id%3]);
+   partner.met=true;conversation();return true
+  }
+  if(!partner)return false;
+  if(k==='KeyU'){
+   const spot=a.dest||city.spots.reduce((best,p)=>hypot(p.x-a.pos.x,p.z-a.pos.z)<hypot(best.x-a.pos.x,best.z-a.pos.z)?p:best);
+   const dx=spot.x-a.pos.x,dz=spot.z-a.pos.z,d=Math.round(hypot(dx,dz));
+   const bearing=['north','northeast','east','southeast','south','southwest','west','northwest'][(Math.round(atan2(dx,-dz)*4/PI)+8)%8];
+   say(d<18?'You’re right by '+spot.title+'.':spot.title+' is about '+d+' metres '+bearing+' of here. '+(a.dest?'Follow your blue route.':'You can mark it on your map.'))
+  }else if(k==='KeyI'){
+   const busy=traffic.some(v=>v.placed&&v.v>10&&v.pos.distanceToSquared(partner.pos)<14**2);
+   const i=(partner.id+(partner.chats||0))%tips.length;
+   say(busy&&!partner.warned?'Careful crossing here! Someone’s coming through fast.':tips[i]);
+   if(busy&&!partner.warned)partner.warned=true;
+   else partner.chats=(partner.chats||0)+1
+  }else return false;
+  return true
+ }
  function crowd(dt){
   nearby.length=0;
   for(const p of people){
@@ -571,7 +644,7 @@ function createStreetPlay(city){
      if(p.d2<49&&a.car&&abs(a.car.v)>3&&!p.panic){
       p.panic=3;p.dir=(p.pos.x-a.pos.x)*p.e.dx+(p.pos.z-a.pos.z)*p.e.dz>0?1:-1
      }
-     const waiting=p.pause>0||(!p.panic&&p.d2<2.25);
+     const waiting=p===partner||p.pause>0||(!p.panic&&p.d2<2.25);
      const goal=waiting||p.stagger?0:p.panic?4.35+(p.id%3)*.27:p.walk;
      p.speed+=clamp(goal-p.speed,-dt*11,dt*(p.panic?7:3.9));
      p.pose=waiting&&p.panic?(p.call?'report':'cover'):'';
@@ -586,8 +659,9 @@ function createStreetPlay(city){
       else if(gap>0&&!p.panic)p.speed=min(p.speed,max(0,gap-.71)*1.65)
      }
      if(p.d2<5&&!p.panic)lane=p.side*.78;
+     if(p===partner)lane=p.lane;
      p.lane+=clamp(lane-p.lane,-dt*1.8,dt*1.8);
-     if(waiting&&p.d2<2.25&&!p.panic){sidewalk(p);resolve(p.pos,.29);p.h=atan2(a.pos.x-p.pos.x,a.pos.z-p.pos.z)}
+     if(waiting&&(p===partner||p.d2<2.25)&&!p.panic){sidewalk(p);resolve(p.pos,.29);p.h=atan2(a.pos.x-p.pos.x,a.pos.z-p.pos.z)}
      else{
       p.t+=p.dir*p.speed*dt;
       if(p.t<15||p.t>p.e.len-15){
@@ -639,7 +713,7 @@ function createStreetPlay(city){
   part(g,new G.BoxGeometry(.96,.082,.212),navy,0,1.139,-.215);
   part(g,new G.PlaneGeometry(1.05,.26),livery,0,.625,-2.212,PI);
   g.visible=rig.g.visible=false;scene.add(g,rig.g);
-  const u={id,officer:true,car,rig,lamps,pos:g.position,foot:new V(),active:false};
+  const u={id,officer:true,body:{pos:g.position,model:2,get h(){return g.rotation.y}},car,rig,lamps,pos:g.position,foot:new V(),active:false};
   units.push(u);return u
  }
  function retire(u){
@@ -663,6 +737,7 @@ function createStreetPlay(city){
   u.pos.set(spawn.x,0,spawn.z);
   const first=route(u.pos,incident).find(v=>distance(v,u.pos)>.45)||incident;
   u.car.g.rotation.set(0,atan2(first.x-u.pos.x,first.z-u.pos.z),0);u.car.g.visible=u.car.driver.visible=true;
+  if(city.obstruction(u.body,a)){retire(u);nextUnit=a.worldT+.5;return}
   u.rig.g.visible=false;nextUnit=a.worldT+5.5
  }
  function driveUnit(u,saw,d,dt){
@@ -676,10 +751,13 @@ function createStreetPlay(city){
   u.drive+=clamp(desired-u.drive,-17*dt,8*dt);
   if(goal){
    const x=goal.x-u.pos.x,z=goal.z-u.pos.z,dist=hypot(x,z);
+   const lastHeading=g.rotation.y,oldX=u.pos.x,oldZ=u.pos.z;
    g.rotation.y+=wrap(atan2(x,z)-g.rotation.y)*min(dt*8,1);
    const step=min(dist,u.drive*dt,max(0,d-4));
    u.pos.x+=x*step/dist;u.pos.z+=z*step/dist;
-   for(const w of u.car.spokes)w.rotation.x+=step/.34
+   if(city.obstruction(u.body,a)){
+    u.pos.x=oldX;u.pos.z=oldZ;g.rotation.y=lastHeading;u.drive=0;u.nav=0
+   }else for(const w of u.car.spokes)w.rotation.x+=step/.34
   }
   u.brake=stop&&u.drive<.45?u.brake+dt:0;
   if(u.brake<.68)return;
@@ -835,6 +913,7 @@ function createStreetPlay(city){
   return u.hp>0&&saw&&!warn&&a.car&&d<3.08&&abs(a.car.v)<1
  }
  function detain(){
+  closeTalk();
   a.board?.cancel();a.evade=null;arrest=3.5;grip=0;equip(0);resetKeys();if(a.car)a.car.v=0;
   a.action=null;a.travel=a.turn=a.sideSpeed=0;a.drone=0;
   for(const u of units)if(u.weapon)u.weapon.g.visible=u.beam.visible=false
@@ -952,6 +1031,7 @@ function createStreetPlay(city){
  function armed(){return !!(selected&&!a.car&&!a.held&&!a.drone&&!a.action&&!arrest)}
  function key(k){
   if(arrest){resetKeys();return true}
+  if(respond(k))return true;
   if(k==='KeyH'&&stars){detain();return true}
   if(a.board||a.evade)return true;
   if(k==='KeyV'&&!selected&&!a.car&&!a.held&&!a.drone){
@@ -978,6 +1058,7 @@ function createStreetPlay(city){
   a.heading-=dx*sensitivity;pitch=clamp(pitch-dy*sensitivity,-.53,.64);a.orbit=0
  }
  function start(player){
+  closeTalk();
   flags=deadline=0;entry='';
   a=player;stars=arrest=grip=seen=nextLoss=siren=0;lastShot=-100;resetFight();a.lookPitch=a.sideSpeed=a.dodgeAt=a.counterUntil=0;a.evade=null;a.manualLook=-9;
   rounds=guns.map(g=>g?.size||0);equip(0);
@@ -988,6 +1069,7 @@ function createStreetPlay(city){
   crowd(0);hide('street',false);hide('detained',true);hud()
  }
  function exit(){
+  closeTalk();
   flags=deadline=0;entry='';
   equip(0);hide('street',true);$('roam').classList.remove('engaged');
   for(const u of units)retire(u);
@@ -1011,7 +1093,7 @@ function createStreetPlay(city){
    to(gn.gain,muted?0:(selected||stars?.53:0));
    for(const ch of [SF.eg,SF.wg,SF.bg,SF.tg,SF.rg,SF.cg])to(ch.gain,0)
   }
-  crowd(frozen?0:dt);police(frozen?0:dt,guard)
+  crowd(frozen?0:dt);police(frozen?0:dt,guard);conversation()
  }
  function hud(){
   const weapon=guns[selected],active=armed(),waiting=a.worldT<callAt;
