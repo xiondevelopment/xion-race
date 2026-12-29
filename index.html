@@ -279,6 +279,13 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
  .inPort #combatBox #riders,.inPort #combatBox #lockName{font-size:10px}
  .inPort #combatBox #arms button{width:100%;height:34px;margin-top:3px}
 }
+#streetChat{position:absolute;top:16%;left:50%;transform:translateX(-50%);width:min(390px,85vw);text-align:center;z-index:6}
+#chatBody{border:1px solid #a8dbea66;border-radius:14px;background:#081423f2;color:white;padding:12px;margin-bottom:5px;line-height:1.35;font-size:15px}
+#chatName{color:#87e3ff}
+#chatLine{margin:6px 0 10px}
+#roam #streetChat button{font-size:13px;padding:9px 10px}
+#roam #chatStart{background:#8deaff;color:#082030;font-weight:700}
+@media(max-height:550px){#streetChat{top:9%;width:46vw}#chatBody{font-size:12px;padding:5px}#roam #streetChat button{font-size:11px;padding:6px}}
 #roam #portCamera{position:absolute;top:clamp(10px,2vw,28px);right:calc(2vw + 126px);font-size:12px;line-height:1.4}
 .inPort #walkPad button{font-variant-emoji:text}
 .inPort #portMap{z-index:96}
@@ -540,6 +547,15 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
 <div id="wactions"><button id="interact"></button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
 <div id="street" class="hide">
+ <div id="streetChat" class="hide">
+  <div id="chatBody" class="hide">
+   <strong id="chatName"></strong>
+   <p id="chatLine" aria-live="polite"></p>
+   <button data-w="KeyU">U · Directions</button>
+   <button data-w="KeyI">I · Local tips</button>
+  </div>
+  <button id="chatStart" data-w="KeyY">Y · Talk</button>
+ </div>
  <div id="wanted" class="hide"><strong id="starCount"></strong><span id="patrolState"></span><i id="arrestFill"></i></div>
  <button id="giveUp" class="hide" data-w="KeyH">H · Surrender</button>
  <div id="vitality" class="hide" aria-label="Health"><b>+</b><i><span id="healthBar"></span></i><span id="healthValue">100</span></div>
@@ -595,7 +611,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <button id="offlineGame" hidden>↓ Download for offline</button><span id="offlineHint" role="status"></span><label>Driver name<input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off"></label>
 <label id="phoneGraphics" style="display:none">Graphics<select id="graphicsQuality" style="width:100%"><option value="ultra">Ultra · Shadows and bloom</option><option value="normal">Normal · Balanced</option><option value="low">Low · Faster rendering</option></select><small style="display:block;margin-top:6px;letter-spacing:0;text-transform:none">Changing quality reloads the circuit.</small></label>
 <details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p><p>In Chill Mode, press V or tap Cruise to follow the road. Steer, accelerate or brake to take over.</p></details>
-<details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles · M for the city map</p></details>
+<details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles · M for the city map · Y to talk or say goodbye · U for directions · I for local tips</p></details>
 <button id="screenMode">Enter fullscreen</button><button id="installApp" class="install-btn">↓ Install app</button></dialog>
 <div id="battleUI" class="ov hide"><div id="combatBox"><strong id="riders"></strong><div id="life"><i id="armor"></i></div><span id="lockName"></span>
 <div id="arms"><button data-key="KeyJ">J · Gun</button><button id="plasmaKey" data-key="KeyK">K · Plasma</button></div></div><div id="combatNote"></div><div id="aimMark"></div></div>

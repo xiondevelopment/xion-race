@@ -71,28 +71,76 @@ function createPortAzure(){
   p.x=x;p.z=z;return hit
  }
  const tmp=new V();
+ // Project the two oriented footprints onto both vehicles' local axes.
+ // A positive result gives the shortest displacement out of the other body.
+ const contact={x:0,z:0,depth:0};
+ const dimensions=v=>v.d||CARS[v.model];
+ function overlap(v,u){
+  const x=v.pos.x-u.pos.x,z=v.pos.z-u.pos.z;
+  if(x*x+z*z>36)return false;
+  const a=dimensions(v),b=dimensions(u),s=sin(v.h),c=cos(v.h),t=sin(u.h),d=cos(u.h);
+  const parallel=abs(s*t+c*d),cross=abs(s*d-c*t);
+  const aw=a.w*.5,al=a.L*.5,bw=b.w*.5,bl=b.L*.5;
+  contact.depth=Infinity;
+  function axis(nx,nz,r){
+   const delta=x*nx+z*nz,depth=r-abs(delta);
+   if(depth<=0)return false;
+   if(depth<contact.depth){
+    const sign=delta<0?-1:1;
+    contact.depth=depth;contact.x=nx*sign;contact.z=nz*sign
+   }
+   return true
+  }
+  return axis(c,-s,aw+parallel*bw+cross*bl)&&axis(s,c,al+parallel*bl+cross*bw)&&
+   axis(d,-t,bw+parallel*aw+cross*al)&&axis(t,d,bl+parallel*al+cross*aw)
+ }
+ function obstruction(v,a){
+  for(const u of a.park)if(u!==v&&u!==a.held&&u.pos.y<.6&&overlap(v,u))return u;
+  for(const u of parked)if(overlap(v,u))return u;
+  for(const u of a.law?.units||[])if(u.active&&u.body!==v&&overlap(v,u.body))return u.body;
+  for(const u of traffic)if(u!==v&&u.placed&&!u.racer?.fall&&overlap(v,u))return u;
+  return null
+ }
  function constrain(c){
-  const p=c.pos,r=c.d.type==='bike'?.48:c.d.w*.45,h=max(0,c.d.L*.44-r);
-  const other=roam.car===c?roam.park.find(o=>o!==c):null;
-  let hit=false;
-  for(const d of [0,h,-h]){
-   const x=d*sin(c.h),z=d*cos(c.h);
-   tmp.set(p.x+x,0,p.z+z);
-   let touch=resolve(tmp,r);
-   if(other&&other.pos.distanceToSquared(tmp)<20){
-    const u=tmp.x-other.pos.x,v=tmp.z-other.pos.z,s=sin(other.h),t=cos(other.h);
-    const radius=other.d.type==='bike'?.49:other.d.w*.46,reach=max(0,other.d.L*.45-radius);
-    const along=clamp(u*s+v*t,-reach,reach);
-    const nx=u-s*along,nz=v-t*along,sep=hypot(nx,nz);
-    if(sep<radius+r&&sep>.0001){
-     tmp.x+=nx*((radius+r)/sep-1);tmp.z+=nz*((radius+r)/sep-1);touch=true
+  const p=c.pos,r=c.d.type==='bike'?.44:c.d.w*.48,h=max(0,c.d.L*.48-r);
+  const driving=roam.car===c,prev=c.m.g.position;
+  const dx=driving?p.x-prev.x:0,dz=driving?p.z-prev.z:0;
+  // Sample every 35 cm so even a boosted bike cannot skip a narrow contact.
+  const steps=max(1,Math.ceil(hypot(dx,dz)/.35));
+  p.x-=dx;p.z-=dz;
+  let impact=0;
+  for(let i=0;i<steps;i++){
+   const safeX=p.x,safeZ=p.z;
+   p.x+=dx/steps;p.z+=dz/steps;
+   for(let pass=0;pass<4;pass++){
+    for(const offset of [0,h,-h]){
+     const x=offset*sin(c.h),z=offset*cos(c.h);
+     tmp.set(p.x+x,0,p.z+z);
+     if(resolve(tmp,r)){p.x=tmp.x-x;p.z=tmp.z-z;impact=1}
+    }
+    const other=obstruction(c,roam);
+    if(!other)break;
+    const {x,z,depth}=contact;
+    p.x+=x*(depth+.002);p.z+=z*(depth+.002);
+    const closing=-(sin(c.h-c.slip)*x+cos(c.h-c.slip)*z)*Math.sign(c.v);
+    impact=max(impact,closing);
+    if(other.path)other.v=0;
+    // Opposing contacts can alternate forever in a gap narrower than
+    // the bike. Return to the last clear pose instead of forcing it in.
+    if(pass===3&&driving&&obstruction(c,roam)){
+     p.x=safeX;p.z=safeZ;
+     if(obstruction(c,roam)){
+      p.x=prev.x;p.z=prev.z;c.h=c.m.g.rotation.y
+     }
+     impact=1
     }
    }
-   if(touch){p.x=tmp.x-x;p.z=tmp.z-z;hit=true}
+   if(impact>.75)break
   }
-  if(hit){
-   if(abs(c.v)>6)sparks(p.x,p.z);
-   c.v*=abs(c.v)>3?-.13:0
+  if(impact>0){
+   if(abs(c.v)*impact>6)sparks(p.x,p.z);
+   // Lose only the normal component on a scrape. Hard impacts rebound.
+   c.v*=impact>.75?(abs(c.v)>3?-.13:0):1-impact*impact
   }
   c.pos.y=0;c.lat=0
  }
@@ -110,7 +158,7 @@ function createPortAzure(){
  scene.add(skyDome);
  scene.fog=new G.FogExp2(night?0x162944:dawn?0xdab99f:0xbad5e3,low?.0037:mobileMode?.00275:night?.00245:.00186);
  const sunlight=new G.DirectionalLight(night?0x95b7ff:lighting[5],night?1.48:3.55);
- sunlight.castShadow=true;sunlight.shadow.mapSize.setScalar(mobileMode?1024:3072);
+ sunlight.castShadow=true;sunlight.shadow.mapSize.setScalar(min(R.capabilities.maxTextureSize||3072,mobileMode?1024:ultra?4096:2048));
  Object.assign(sunlight.shadow.camera,{left:-83,right:83,top:83,bottom:-83,near:1,far:550});
  sunlight.shadow.bias=-.00024;sunlight.shadow.normalBias=.035;
  scene.add(sunlight,sunlight.target,new G.HemisphereLight(night?0xb8d4ff:0xe5efff,night?0x614d69:0xb7a597,night?.72:1.04));
@@ -121,6 +169,50 @@ function createPortAzure(){
  const cube=new G.BoxGeometry(),plane=new G.PlaneGeometry(1,1).rotateX(-pi/2),cyl=new G.CylinderGeometry(.5,.5,1,10),dummy=new G.Object3D();
  const batches=new Map(),tiles=[];
  const masonry=metal(0xffffff),brushed=metal(0xffffff,.38,.59),bright=basic(0xffffff,night?2.6:1.13);
+ // Reuse a fixed number of lights so moving between blocks never changes
+ // shader variants. Distant lamps keep their inexpensive ground decals.
+ const fixtures=[],localLights=[];
+ if(night&&ultra){
+  for(let i=0;i<(mobileMode?1:3);i++){
+   const light=new G.PointLight(0xffffff,0,18,2);
+   scene.add(light);localLights.push({light,source:null,fade:0})
+  }
+ }
+ function fixture(x,y,z,color,power,range){
+  if(localLights.length)fixtures.push({x,y,z,color:colour(color),power,range,score:0})
+ }
+ const closest=[];
+ function lightStreet(p,dt){
+  if(!localLights.length)return;
+  closest.length=0;
+  for(const f of fixtures){
+   const d2=(f.x-p.x)**2+(f.z-p.z)**2;
+   if(d2>f.range*f.range)continue;
+   f.score=1-d2/(f.range*f.range);
+   let i=0;
+   while(i<closest.length&&closest[i].score>=f.score)i++;
+   if(i<localLights.length){
+    closest.splice(i,0,f);
+    if(closest.length>localLights.length)closest.pop()
+   }
+  }
+  for(const slot of localLights){
+   const light=slot.light;
+   if(!closest.includes(slot.source)){
+    slot.fade=max(0,slot.fade-dt*9);
+    if(!slot.fade){
+     slot.source=closest.find(f=>!localLights.some(q=>q.source===f));
+     if(slot.source){
+      const f=slot.source;
+      light.position.set(f.x,f.y,f.z);light.color.copy(f.color);light.distance=f.range
+     }
+    }
+   }
+   const f=slot.source;
+   if(f&&closest.includes(f))slot.fade=min(1,slot.fade+dt*6);
+   light.intensity=f?f.power*slot.fade*min(1,f.score*2.5):0
+  }
+ }
  // Compact near scenery in instanced buffers. No per-building draw loop.
  function add(m,g,x,y,z,w,h,d,tint=0xffffff,angle=0,range=360,cast=true,tilt=0,roll=0){
   const key=[m.id,g.id,range,+cast].join('/');
@@ -186,6 +278,18 @@ function createPortAzure(){
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
    const v=159+rand()*16;ctx.fillStyle='rgb('+v+','+v+','+(v-2)+')';ctx.fillRect(i*128+1,j*128+1,126,126)
   }
+  // Bevels and mineral flecks are baked once into the pavement map.
+  if(!low){
+   const grain=mulb(819);
+   for(let x=0;x<w;x+=128)for(let y=0;y<h;y+=128){
+    ctx.fillStyle='#fff4';ctx.fillRect(x+2,y+2,124,2);ctx.fillRect(x+2,y+2,2,124);
+    ctx.fillStyle='#37251944';ctx.fillRect(x+2,y+124,124,2);ctx.fillRect(x+124,y+2,2,124);
+    for(let i=0;i<155;i++){
+     ctx.fillStyle=grain()>.5?'#fff3':'#42393140';
+     ctx.fillRect(x+grain()*125,y+grain()*125,1+grain()*3,1+grain()*2)
+    }
+   }
+  }
   for(let i=0;i<27000;i++){ctx.fillStyle=rand()<.5?'#fff2':'#110d0822';ctx.fillRect(rand()*w,rand()*h,rand()*3,2)}
  });
  const paving=tiled(metal(0xe2dcd3,.84,.05,{map:stoneTex,bumpMap:stoneTex,bumpScale:.018}),4.2,4.2);
@@ -237,6 +341,7 @@ function createPortAzure(){
     rod([x,7.1,z],[x+dx*2,7.88,z+dz*2],.09,0x485158,210);
     box(x+dx*2,7.85,z+dz*2,.97,.164,.37,0x26313d,brushed,e.dx?pi/2:0,215);
     box(x+dx*2,7.752,z+dz*2,.85,.04,.31,0xffe1ac,bright,e.dx?pi/2:0,215,false);
+    fixture(x+dx*2,7.52,z+dz*2,0xffdda9,104,21);
     if(night)sheet(lightPool,x+dx*3.4,.028,z+dz*3.4,16,16,0xffdead,0,265)
    }
   }
@@ -324,6 +429,7 @@ function createPortAzure(){
   cull(a.pos);
   sunlight.position.copy(a.pos).addScaledVector(SD,226);sunlight.position.y+=83;sunlight.target.position.copy(a.pos);
   if(night){
+   lightStreet(a.pos,dt);
    const d=new V(sin(a.heading),0,cos(a.heading));
    lamp.intensity=a.car?198:0;lamp.position.copy(a.pos).addScaledVector(d,1.95);lamp.position.y+=.95;
    lamp.target.position.copy(a.pos).addScaledVector(d,19)
@@ -350,7 +456,7 @@ function createPortAzure(){
  function glazing(mat,kind,cols,rows){
   const shop=kind===4,glass=kind<2;
   const inset=glass?'0.023,0.073':shop?'0.028,0.1':'0.16,0.163';
-  const detail=!low&&!mobileMode;
+  const detail=ultra||(!low&&!mobileMode);
   mat.customProgramCacheKey=()=>['azureGlass',kind,+night,+dawn,+detail].join('_');
   mat.onBeforeCompile=s=>{
    s.vertexShader='varying vec3 facadeView;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -517,6 +623,17 @@ function createPortAzure(){
    box(door+s*.8,1.45,edge+S*.27,1.49,2.33,.065,0x456072,brushed,0,190);
    box(door+s*.19,1.39,edge+S*.35,.047,.82,.09,cap,brushed,0,190);
   }
+  fixture(door,2.48,edge+S*1.14,0xffc489,13,8);
+  if(ultra){
+   // Illuminated soffit and a pair of deep-set metal window displays.
+   box(door,2.685,edge+S*1.08,2.68,.039,.21,0xffe4bd,bright,0,180,false);
+   for(const side of [-1,1]){
+    const center=door+side*w/6;
+    box(center,.41,edge+S*.12,w/6-.48,.74,.32,frame,masonry,0,195);
+    box(center,.8,edge+S*.17,w/6-.42,.07,.43,cap,masonry,0,195);
+    box(center,1.74,edge+S*.16,.089,1.87,.21,frame,masonry,0,195)
+   }
+  }
   if(night)sheet(lightPool,door,.056,edge+S*1.4,8,5,0xffc798,0,265);
  }
  function building(x,z,w,d,h,kind,face,retail=true){
@@ -646,7 +763,8 @@ function createPortAzure(){
     box(u,3.1,v,.61,6,.59,0x444d57);
     box(u+1,1.19,v,.89,2.11,.76,0x23676e);
     box(u+1,1.55,v,.94,.65,.79,ink);box(u+1,1.55,v+.41*s,.58,.4,.05,cyan,bright);
-    box(u,5.82,v,4,.06,.74,white,bright)
+    box(u,5.82,v,4,.06,.74,white,bright);
+    fixture(u,5.36,v,0xc4f5ff,68,15)
    }
   }
   pole(x-18,z-16,9,.34);
@@ -929,30 +1047,49 @@ function createPortAzure(){
  function roadLife(a,dt,frozen,guard){
   fleet.begin();lightsTick(a);
   for(const v of traffic){
+   if(!v.placed)continue;
    const e=v.path[v.seg],gap=e.len-v.s;
    let want=v.limit;
    if(gap<39&&gap>13.2&&light(e.b,!!e.dz,a.worldT)!==0)want=min(want,max(0,(gap-16.4)*1.35));
    const next=v.path[(v.seg+1)%v.path.length];
    if(gap<20&&(next.dx!==e.dx||next.dz!==e.dz))want=min(want,7.4);
    const dx=sin(v.h),dz=cos(v.h);
-   const follow=(p,margin,speed)=>{
+   const body=dimensions(v);
+   const follow=(p,margin,speed,clearance=body.w*.5+.44)=>{
     const x=p.x-v.pos.x,z=p.z-v.pos.z,d=x*dx+z*dz;
-    if(d>0&&d<26&&abs(x*dz-z*dx)<1.84)want=min(want,max(0,(d-margin)*1.48+speed*.41))
+    if(d>0&&d<26&&abs(x*dz-z*dx)<clearance)want=min(want,max(0,(d-margin)*1.48+speed*.41))
    };
-   for(const u of traffic)if(v!==u&&v.path[v.seg].b===u.path[u.seg].b)follow(u.pos,6.3,u.v);
-   follow(a.pos,a.car?6:4.3,0);
+   function yieldTo(u,speed){
+    if(u.pos.distanceToSquared(v.pos)>676)return;
+    const other=dimensions(u),angle=u.h-v.h;
+    const width=abs(cos(angle))*other.w+abs(sin(angle))*other.L;
+    follow(u.pos,(body.L+other.L)*.5+1.12,speed,(body.w+width)*.5+.12)
+   }
+   for(const u of traffic)if(v!==u&&u.placed&&!u.racer?.fall&&v.path[v.seg].b===u.path[u.seg].b)yieldTo(u,u.v);
+   if(!a.car)follow(a.pos,4.3,0);
    for(const u of a.law?.units||[])if(u.active){
-    follow(u.pos,5.6,0);
+    yieldTo(u.body,0);
     if(u.officerOn)follow(u.foot,3.7,0)
    }
-   for(const c of a.park)if(c!==a.held&&c!==a.car)follow(c.pos,5,0);
+   for(const c of a.park)if(c!==a.held&&c.pos.y<.6)yieldTo(c,0);
+   for(const c of parked)yieldTo(c,0);
    if(v.alarm>a.worldT&&want===v.limit)want*=v.urgency;
    if(v.stopUntil>a.worldT)want=0;
    if(!frozen&&!v.racer?.fall){
     v.v+=clamp(want-v.v,-dt*13,dt*4.1);
-    v.s+=v.v*dt;v.spin=((v.spin||0)+v.v*dt/.36)%(2*pi);
-    if(v.s>=e.len){v.s-=e.len;v.seg=(v.seg+1)%v.path.length}
-    locate(v)
+    // Reserve each small advance before rendering it. At crossings the
+    // second vehicle waits at its last clear position instead of clipping.
+    for(let left=v.v*dt;left>0;){
+     const oldS=v.s,oldSeg=v.seg,step=min(.45,left);
+     const length=v.path[v.seg].len;
+     v.s+=step;
+     if(v.s>=length){v.s-=length;v.seg=(v.seg+1)%v.path.length}
+     locate(v);
+     if(obstruction(v,a)){
+      v.s=oldS;v.seg=oldSeg;v.v=0;locate(v);break
+     }
+     left-=step;v.spin=((v.spin||0)+step/.36)%(2*pi)
+    }
    }
    const d2=v.pos.distanceToSquared(a.pos),c=v.racer;
    if(c){
@@ -962,12 +1099,9 @@ function createPortAzure(){
     for(const w of c.m.wh)w.sp.rotation.x+=dt*c.v/w.r;
     c.m.g.visible=c.m.contact.visible=d2<(mobileMode?112:210)**2;sync(c)
    }else fleet.vehicle(v,d2);
-   if(a.y<.86&&!a.stun&&d2<(a.car?2.82:1.06)**2&&(abs(a.car?.v||0)>3||v.v>2)){
+   if(!a.car&&a.y<.86&&!a.stun&&d2<1.06**2&&v.v>2){
     v.v=0;a.stun=guard?.2:.52;
-    if(a.car){
-     a.car.v*=guard?.73:-.18;sparks(a.pos.x,a.pos.z);
-
-    }else if(!guard)gesture(a,'hit',.56)
+    if(!guard)gesture(a,'hit',.56)
    }
   }
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
@@ -1127,6 +1261,7 @@ function createPortAzure(){
   $('portHud').classList.remove('hide');
   a.visited=new Set();try{a.visited=new Set(JSON.parse(localStorage.getItem('xion.port.places')||'[]'))}catch{}
   destination(a,null);a.navTime=0;
+  for(const v of traffic)v.placed=false;
   traffic.forEach((v,i)=>{
    v.racer=a.traffic[i];v.v=8;v.stopUntil=v.alarm=v.damage=0;
    if(v.racer){
@@ -1136,7 +1271,14 @@ function createPortAzure(){
     if(n>=0){v.seg=n;v.s=26+i*25}
     c.m.g.visible=c.m.contact.visible=true
    }
-   locate(v)
+   // Skip occupied spawn slots, including overlaps on shared routes.
+   for(let i=0;i<80;i++){
+    locate(v);
+    if(!obstruction(v,a)){v.placed=true;break}
+    v.s+=6;
+    if(v.s>v.path[v.seg].len-12){v.seg=(v.seg+1)%v.path.length;v.s=12}
+   }
+   if(!v.placed&&v.racer)v.racer.m.g.visible=v.racer.m.contact.visible=false
   });
   a.park.forEach(c=>{c.idx=a.idx});
   a.avatar.g.position.copy(a.pos);a.avatar.g.rotation.y=a.heading;
@@ -1155,5 +1297,5 @@ function createPortAzure(){
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  bake();
- return {scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }
