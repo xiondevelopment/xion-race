@@ -90,14 +90,30 @@ window.XionFX={install(THREE,R,mobile=false){
  }`);
  const bright=mat({t:{value:null}},'uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float peak=max(c.r,max(c.g,c.b));float mask=max(smoothstep(.81,.995,l),smoothstep(.77,.993,peak)*smoothstep(.22,.65,peak-l));gl_FragColor=vec4(c*mask,1.);}');
  const blur=mat({t:{value:null},s:{value:new THREE.Vector2()}},'uniform sampler2D t;uniform vec2 s;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+s*1.385).rgb+texture2D(t,v-s*1.385).rgb)*.316;c+=(texture2D(t,v+s*3.231).rgb+texture2D(t,v-s*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}');
- const grade=mat({aoMap:{value:occlusion.texture},useAO:{value:useAO},t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},style:{value:new THREE.Vector4()},strength:{value:1},speed:{value:0}},
- `uniform sampler2D t,a,b,c,aoMap;uniform bool useAO;uniform vec4 style;uniform float strength,speed;void main(){
+ const grade=mat({texel:{value:new THREE.Vector2()},cityLook:{value:false},aoMap:{value:occlusion.texture},useAO:{value:useAO},t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},style:{value:new THREE.Vector4()},strength:{value:1},speed:{value:0}},
+ `uniform sampler2D t,a,b,c,aoMap;uniform bool useAO,cityLook;uniform vec2 texel;uniform vec4 style;uniform float strength,speed;void main(){
   vec4 base=texture2D(t,v);
   vec3 col=base.rgb;
+  if(cityLook){
+   // Resolve fine foliage and subpixel cables along the local edge.
+   vec3 lum=vec3(.25,.64,.11);
+   float p=dot(col,lum);
+   float l=dot(texture2D(t,v-vec2(texel.x,0.)).rgb,lum);
+   float r=dot(texture2D(t,v+vec2(texel.x,0.)).rgb,lum);
+   float u=dot(texture2D(t,v+vec2(0.,texel.y)).rgb,lum);
+   float d=dot(texture2D(t,v-vec2(0.,texel.y)).rgb,lum);
+   float spread=max(p,max(max(l,r),max(u,d)))-min(p,min(min(l,r),min(u,d)));
+   if(spread>.085){
+    vec2 tangent=vec2(u-d,l-r);
+    tangent=texel*.74*tangent/(.028+length(tangent));
+    vec3 pair=.5*(texture2D(t,v+tangent).rgb+texture2D(t,v-tangent).rgb);
+    col=mix(col,pair,.65*smoothstep(.085,.37,spread));
+   }
+  }
   if(useAO){
    vec4 lighting=texture2D(aoMap,v);
    float water=max(0.,.94-base.a);
-   col=(col*(1.-.29*water)+lighting.rgb*water)*lighting.a;
+   col=(col*(1.-.29*water)+lighting.rgb*water)*pow(max(.001,lighting.a),cityLook?1.18:1.);
   }
   vec2 delta=v-.5;
   float amount=smoothstep(.22,.64,length(delta))*speed;
@@ -113,6 +129,15 @@ window.XionFX={install(THREE,R,mobile=false){
   col+=vec3(.012,.017,.023)*(1.-smoothstep(.025,.37,l));
   col=mix(col,col*col*(3.-2.*col),style.y);
   col*=mix(vec3(1.-style.z,1.0,1.+style.z),vec3(1.+style.w,1.0,1.-style.w),smoothstep(.1,.8,l));
+  if(cityLook){
+   // Retain blue skylight in the shadows and warm specular highlights.
+   float y=dot(col,vec3(.2126,.7152,.0722));
+   vec3 ink=mix(vec3(.945,.986,1.035),vec3(1.045,1.008,.953),smoothstep(.11,.83,y));
+   col=mix(vec3(y),col,.885)*ink;
+   col+=(y-.42)*(.126*(1.-smoothstep(.59,1.,y))*smoothstep(.02,.36,y));
+   col+=vec3(.012,.014,.017)*(1.-smoothstep(.05,.29,y));
+   col+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.005;
+  }
   vec2 d=v-.5;col*=1.-dot(d,d)*.24;
   gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
  const query=new URLSearchParams(location.search);
@@ -147,6 +172,8 @@ window.XionFX={install(THREE,R,mobile=false){
 
   R.getDrawingBufferSize(size);
   if(size.x!==W||size.y!==H){W=size.x;H=size.y;full.setSize(W,H);if(useAO){occlusion.setSize(Math.ceil(W/2),Math.ceil(H/2));ao.uniforms.pixel.value.set(1/W,1/H)}mips.forEach(m=>{const w=Math.max(1,W/m.d|0),h=Math.max(1,H/m.d|0);m.a.setSize(w,h);m.b.setSize(w,h)})}
+  grade.uniforms.texel.value.set(1/W,1/H);
+  grade.uniforms.cityLook.value=!!S.userData?.xionCity;
   R.setRenderTarget(full);draw(S,C);
   if(useAO){
    ao.uniforms.camProj.value.copy(C.projectionMatrix);

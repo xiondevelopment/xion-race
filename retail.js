@@ -15,6 +15,12 @@ const XionRetail=(()=>{
   key:cut+'-'+i,cut,name,palette,group:cuts[cut],price:[1650,1050,1450,450,850][k]+i*100
  })));
  const original={key:'original',name:'Original outfit',group:'Essentials',price:0};
+ // The free cuts stay outside the revolving shop stock and its SKU indices.
+ const suits=[
+  ['Midnight navy',0x303c4c,0x852b36,0x2a3341,0xf4f3ee,0x2c211e],
+  ['Charcoal',0x393a3e,0x161921,0x34363a,0xf1f3f6,0x201e1e],
+  ['Ivory dinner jacket',0xddd2bd,0x241f1a,0x2e2d30,0xfffcfa,0x211f1e]
+ ].map(([name,...palette],i)=>({key:'tailored-'+i,cut:'tailored',name,palette,group:'Suits',price:0}));
  const prices=[79000,86500,125000,49500,29600,61500,2900,185000,29000,39500,1450,51500,41750,33000,54000,21700,37500,27900,34900];
  function stock(){
   return factory.map((d,i)=>({key:'ride-'+i,i,name:d.n,bike:d.type==='bike',group:vehicleClass(d),
@@ -25,8 +31,9 @@ const XionRetail=(()=>{
   if(!Array.isArray(p.owned))p.owned=[];
   return p
  }
- const owns=(p,row)=>row===original||p.owned.includes(row.key);
- const equipped=p=>apparel.find(row=>row.key===p.outfit&&owns(p,row))||original;
+ const owns=(p,row)=>row===original||suits.includes(row)||p.owned.includes(row.key);
+ const equipped=p=>p.outfit===original.key?original:suits.find(r=>r.key===p.outfit)||
+  apparel.find(row=>row.key===p.outfit&&owns(p,row))||suits[0];
  const slot=row=>row.i==null?'outfit':row.bike?'bike':'car';
  function wear(id,row){
   return row.palette?XionCrew.create(id,false,false,row.palette,0,row.cut):XionCrew.create(id)
@@ -111,9 +118,9 @@ const XionRetail=(()=>{
   }
   function open(a,p,id,start){
    const library=id==='closet',clothes=id==='threads'||library;
-   const rows=clothes?[original,...apparel].filter(r=>!library||owns(p,r)):stock();
+   const rows=clothes?[original,...suits,...apparel].filter(r=>!library||owns(p,r)):stock();
    const title=library?'My wardrobe':clothes?'Xion Threads':'Xion Motors';
-   const groupNames=clothes?Object.values(cuts):classes;
+   const groupNames=clothes?['Suits',...Object.values(cuts)]:classes;
    if(!studioScene)setupScene();
    panel.replaceChildren();panel.classList.add('retail');document.body.classList.add('shopping');
    function node(tag,cls,label,parent){

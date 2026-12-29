@@ -125,6 +125,7 @@ Keep new scenery files in the offline list in sw.js. Increment the cache version
 
 Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Park outside and walk through the automatic doors. Press **P** near a member of staff or tap their name to use the counter. The indoor map shows staff in gold, your position in cyan and the exit in green. **M** still opens the city map. At South Docks, use **P** within 15 metres of the terminal marker.
 
+- On foot, open **P → My wardrobe → Suits**. Midnight navy, Charcoal and Ivory dinner jacket are free for all four characters. New characters start in navy. Each character keeps their saved outfit. Use **All → Original outfit** to switch back to casual clothes.
 - Faiz owns both South Docks terminals and the five-star Crown Grand. The bank credits ₹1,00,000 and ₹30,000 respectively per active minute in Xion City, even while you control another character. Maps, service menus and hidden tabs pause the clock.
 - Each character starts with ₹5,000 cash and a separate bank account. The tellers and three ATMs at Xion Bank accept deposits and withdrawals. The vault officer also handles transfers between cash and your account. Purchases spend cash first and draw any remainder from the bank.
 - Check in at the Crown Grand reception desk. Walk past the brasserie to the Deluxe suite on the left or the Penthouse on the right. Your booking unlocks that suite until you check out at reception. Visit the host for dinner or speak to your suite attendant for rest and room service.
