@@ -1130,6 +1130,100 @@ function createPortAzure(){
   }
   shade(x,z,48,30)
  }
+ // South Docks. Preserve the road graph, collision footprints and city seed.
+ const hoists=[],dockRand=mulb(17577);
+ const freight=[['AZURE MARINE','#1b586f'],['WEST   LINE','#a64029'],['NORTHSTAR','#d6d1bc'],['QUAY  LOGISTICS','#276358'],['AXIS','#253854']].map(([name,color],i)=>{
+  const map=cv(low?512:1024,low?128:256,(c,w,h)=>{
+   c.scale(w/1024,h/256);c.fillStyle=color;c.fillRect(0,0,1024,256);
+   c.fillStyle=i===2?'#19354d':'#f5eace';c.font='bold 73px sans-serif';c.fillText(name,62,143,756);
+   c.font='bold 19px monospace';c.fillText('PAZU   52'+(171+i*79)+'  4',824,44);
+   c.fillText('45G1',824,69);c.fillStyle='#ffbf39';c.fillRect(837,165,73,42);
+   c.fillStyle='#222';c.font='bold 14px monospace';c.fillText('CAUTION',844,191);
+   for(let x=0;x<1024;x+=32){
+    c.fillStyle='#07142160';c.fillRect(x,0,6,256);c.fillStyle='#ffffff36';c.fillRect(x+7,0,3,256)
+   }
+   for(let k=0;k<1100;k++){
+    c.fillStyle=k%3?'#38180531':'#ffecbc35';c.fillRect(dockRand()*1024,k%2?0:256,1+dockRand()*4,(k%2?1:-1)*70*dockRand()**4)
+   }
+   for(const y of [0,245]){c.fillStyle=color;c.fillRect(0,y,1024,11);c.fillStyle='#10090787';c.fillRect(0,y+8,1024,3)}
+  });
+  return metal(0xffffff,.65,.23,{map,bumpMap:map,bumpScale:.016})
+ });
+ const freightColors=[0x1b586f,0xa64029,0xd6d1bc,0x276358,0x253854];
+ function dockYard(x,z,key){
+  const amberSteel=0xe59327,iron=0x27333b,rail=0xb9bcbc,cz=z+32;
+  const label=lettering(key===17?'WEST   /   01':'EAST   /   02','#152831');
+  for(let u=0;u<3;u++)for(let v=0;v<5;v++){
+   const px=x-29+u*29,pz=z-31+v*12,n=rand()<.5?1:2;
+   wall(px,pz,15,5,n*3.2);shade(px,pz,20,8);
+   for(let j=0;j<n;j++){
+    const y=1.64+j*3.2,i=(key+3*u+v+j*2)%5;
+    box(px,y,pz,14.86,3.14,4.88,0xffffff,freight[i],0,670);
+    for(const s of [-1,1]){
+     const end=px+s*7.45;
+     box(end,y,pz,.085,3.13,4.91,freightColors[i],masonry,0,360);
+     box(end+s*.045,y,pz,.018,3.08,.055,iron,masonry,0,195);
+     for(const q of [-1,1]){
+      box(end,y,pz+q*2.39,.095,3.15,.14,iron,masonry,0,360);
+      box(end,y+q*1.49,pz,.096,.134,4.79,iron,masonry,0,360);
+      box(px,y-1.51,pz+q*2.442,14.91,.127,.07,iron,masonry,0,360);
+      for(const offset of [.45,1.91]){
+       const p=pz+q*offset;
+       box(end+s*.054,y,p,.06,2.94,.055,rail,brushed,0,190);
+       if(!low)box(end+s*.082,y-.56,p+q*.147,.05,.066,.36,rail,brushed,0,190)
+      }
+     }
+    }
+   }
+   for(const s of [-1,1])sheet(paint,px,.046,pz+s*2.84,16,.12,amber,0,350)
+  }
+  for(const s of [-1,1]){
+   const px=x+s*31;
+   wall(px,cz,2,2);
+   box(px,.73,cz,2,1.4,2,iron,masonry,0,670);
+   box(px,13,cz,1.66,24,1.65,amberSteel,masonry,0,710);
+   for(let i=0;i<4;i++)box(px,1.52+i*.48,cz,1.72,.21,1.71,iron,masonry,0,360);
+   for(const k of [-1,1]){
+    rod([px,10,cz],[px-s*11,24,cz+k*2.1],.71,amberSteel,710);
+    rod([px,9,cz],[px,24,cz+k*5],.53,amberSteel,710);
+    if(s===1){
+     const edge=cz+k*2.2;
+     for(const y of [24,28])box(x,y,edge,77,.61,.54,amberSteel,masonry,0,710);
+     for(let i=0;i<16;i++)rod([x-38+i*4.75,24+i%2*4,edge],[x-38+(i+1)*4.75,28-i%2*4,edge],.27,amberSteel,710);
+    }
+    box(px,23.5,cz+k*2.25,2,.22,.57,white,bright,0,360,false)
+   }
+   box(px,24,cz,2,.72,11,amberSteel,masonry,0,710);
+   box(px,28.6,cz,.32,.65,.32,0xff3524,bright,0,670,false);
+   fixture(px,19,cz,0xffe7bb,210,25);
+   sheet(paint,x+s*14.5,.048,z, .135,93,ivory,0,350);
+   for(let i=0;i<10;i++)sheet(paint,x+s*14.5,.05,z-44+i*9,1.83,.28,amber,.57,350)
+  }
+  box(x,27.66,cz,77,.32,4.6,iron,masonry,0,710);
+  for(const s of [-1,1])sign(label,x,26,cz+s*2.57,13,2.9,s===1?0:pi,530);
+  const group=new G.Group();scene.add(group);
+  function part(mat,w,h,d,x,y,z){
+   const m=new G.Mesh(cube,mat);m.scale.set(w,h,d);m.position.set(x,y,z);
+   m.castShadow=ultra;m.receiveShadow=true;group.add(m);return m
+  }
+  const yellow=metal(amberSteel),dark=metal(iron);
+  part(yellow,10,1.52,5,0,22.83,0);
+  part(dark,3.4,2.5,2.55,2.9,20.95,1.05);
+  part(metal(0x46778e,.19,.43),3.51,1.45,2.61,2.9,21.17,1.06);
+  const cargo=part(freight[key===17?1:0],14.86,3.14,4.88,0,12,0);
+  const spreader=part(yellow,14.4,.46,4.53,0,13.8,0),cables=[];
+  for(const side of [-1,1])for(const k of [-1,1])cables.push(part(dark,.079,8,.079,side*4,18,k*1.74));
+  hoists.push(a=>{
+   group.visible=abs(a.pos.x-x)<420&&abs(a.pos.z-cz)<420;
+   if(!group.visible)return;
+   const phase=a.worldT*.23+key;
+   group.position.set(x+19*sin(phase),0,cz);
+   cargo.position.y=12+2.5*cos(phase*2);spreader.position.y=cargo.position.y+1.79;
+   for(const cable of cables){
+    cable.scale.y=22.1-spreader.position.y;cable.position.y=22.1-cable.scale.y*.5
+   }
+  })
+ }
  for(const b of blocks){
   const {i,j,x,z,w,d}=b,key=i*10+j,core=i>=2&&i<=5&&j>=3&&j<=5;
   // Reserve the North Beach square. Keep the same seed for the next block.
@@ -1142,20 +1236,7 @@ function createPortAzure(){
    for(let j=0;j<4;j++)tree(16,35+j*28,3,12.3+rand()*3);
    continue
   }
-  if(key===17||key===77){
-   for(let u=0;u<3;u++)for(let v=0;v<5;v++){
-    const px=x-29+u*29,pz=z-31+v*12,h=rand()<.5?3.2:6.4;
-    wall(px,pz,15,5,h);box(px,h/2,pz,15,h,5,[0xc46239,0x305b70,0x8a9d92,0xc0a277][v%4],brushed)
-   }
-   for(const s of [-1,1]){
-    const px=x+s*31;pole(px,z+32,43,1.65,0,0xd89331);wall(px,z+32,2,2);
-    box(px,35,z+39,1.69,2,68,0xf2a63c,masonry,0,710);
-    rod([px,43,z+32],[px,36,z+70],.19,ink);
-    rod([px,43,z+32],[px,36,z+8],.19,ink);
-    box(px,32,z+16,5,5,7,ink)
-   }
-   continue
-  }
+  if(key===17||key===77){dockYard(x,z,key);continue}
   if(key===34||key===41||key===55){
    const h=key===34?172:139;
    proxy=building(x,z,w*.48,d*.55,h,1,true);
@@ -1412,6 +1493,7 @@ function createPortAzure(){
  }
  function updateDistricts(a){
   tide.value=a.worldT;
+  for(const move of hoists)move(a);
   metro.position.x=Math.sin(a.worldT*.054)*394;
   wheelGroup.rotation.z=a.worldT*.06;
   const c=wheelGroup.userData.cabs;c.count=0;
