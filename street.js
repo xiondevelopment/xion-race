@@ -1,4 +1,4 @@
-// Port Azure shares the garage's geometry, paint and equipment. Near vehicles
+// Xion City shares the garage's geometry, paint and equipment. Near vehicles
 // borrow the original meshes. Distant ones weld those same surfaces on a grid.
 function createGarageFleet(scene){
  const G=THREE,V=G.Vector3,library=new Map(),queue=[],slots=[],farMat=new G.MeshStandardMaterial({vertexColors:true,side:G.DoubleSide,metalness:.33,roughness:.43});
@@ -319,7 +319,7 @@ function makeStreetWeapon({kind,long,end,label,k}){
  return {g,upper,mag,muzzle,flash,support,pump}
 }
 
-// This simulation belongs to a Port Azure session. The geometry and rig
+// This simulation belongs to a Xion City session. The geometry and rig
 // pools are reused across visits, while all incident state is reset.
 function createStreetPlay(city){
  const {scene,roads,traffic,solids,cell,resolve,route,project,fleet}=city;
@@ -1277,7 +1277,7 @@ function createStreetPlay(city){
   cross.classList.toggle('hot',!!target);cross.classList.toggle('hit',hit>0);
   hud()
  }
- return {units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
+ return {restore(amount){health=min(100,health+amount)},settleFine:clearPursuit,units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
   get framing(){return framing},get duel(){return player},get health(){return health},get surrender(){return arrest?clamp((3.5-arrest)/.69,0,1):0},
   get rush(){return !!(flags&4)},get stopped(){return !!(flags&8)},get leap(){return !!(flags&16)},get stars(){return stars},get selected(){return selected},
   get detained(){return arrest>0},get ammo(){return rounds[selected]},bikeShot(){alarm();report(2)}}

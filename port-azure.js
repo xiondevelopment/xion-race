@@ -1,4 +1,4 @@
-// Port Azure. East is +X and north is -Z. Lengths are in metres.
+// Xion City. East is +X and north is -Z. Lengths are in metres.
 // Phase 1. A common street graph for driving, walking, navigation and traffic.
 function createPortAzure(){
  const G=THREE,V=G.Vector3,pi=Math.PI,{sin,cos,abs,min,max,sqrt,hypot}=Math;
@@ -531,14 +531,14 @@ function createPortAzure(){
  function exit(a){
   for(const c of cars){c.inCity=false;S.add(c.m.g,c.m.contact)}
   S.add(marks,...fx.map(q=>q.s));marks.count=0;
-  palace.exit();endLife(a)
+  business.save();palace.exit();endLife(a)
  }
  function tick(a,dt,frozen,guard){
   scene.environment=S.environment;
   if(asphalt.map!==roadMat.map){
    Object.assign(asphalt,{map:roadMat.map,normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap,needsUpdate:true})
   }
-  palace.tick(a,dt,frozen);cull(a.pos);
+  business.tick(a);greet(a);palace.tick(a,dt,frozen);cull(a.pos);
   sunlight.position.copy(a.pos).addScaledVector(SD,226);sunlight.position.y+=dawn?38:68;sunlight.target.position.copy(a.pos);
   if(night){
    lightStreet(a.pos,dt);
@@ -854,7 +854,7 @@ function createPortAzure(){
    if(night){mat.emissiveMap=mat.map;mat.emissive.setHex(0xd8e6ff);mat.emissiveIntensity=.103}
    for(const lot of landmarks)if(lot.asset===name){
     const mesh=lot.mesh=new G.Mesh(geo,mat);
-    mesh.name='Port Azure / '+name;mesh.rotation.y=lot.face>0?0:pi;
+    mesh.name='Xion City / '+name;mesh.rotation.y=lot.face>0?0:pi;
     mesh.position.set(lot.x,lot.y-.16,lot.z);
     mesh.scale.set(lot.w*.977,lot.height,lot.d*.974);
     mesh.visible=false;mesh.castShadow=ultra;mesh.receiveShadow=true;scene.add(mesh)
@@ -913,7 +913,21 @@ function createPortAzure(){
    }
   }
  }
- function building(x,z,w,d,h,kind,face,retail=true){
+ const counters=[],hosts=[];
+ function greet(a){
+  for(const host of hosts){
+   const dx=a.pos.x-host.x,dz=a.pos.z-host.z,d=hypot(dx,dz);
+   if(d>35){if(host.actor)host.actor.g.visible=false;continue}
+   if(!host.actor){
+    host.actor=XionCrew.create(host.skin,false,false,[host.color,0xf3d19b,0x263447]);
+    host.actor.g.position.set(host.x,.05,host.z);scene.add(host.actor.g)
+   }
+   host.actor.g.visible=true;
+   host.actor.g.rotation.y=d<9?Math.atan2(dx,dz):host.angle;
+   host.actor.pose(0,0,0,false,false,false,{time:a.worldT})
+  }
+ }
+ function building(x,z,w,d,h,kind,face,retail=true,desk){
   const tone=trim[kind],S=face?1:-1,y=retail?4.65:.07,high=h>53;
   const lot=landmark(x,z,w,d,h,y,S);
   wall(x,z,w,d,lot?max(h,lot.height):h);
@@ -922,7 +936,33 @@ function createPortAzure(){
    box(x,4.67,z,w+.88,.45,d+.88,tone);
    const edge=z+S*(d/2+.076);
    for(let k=0;k<=6;k++)box(x+w*(k/6-.5),2.29,edge,.36,4.52,.48,tone,masonry,0,195);
-   sign(signs[Math.floor(rand()*signs.length)],x,3.63,edge+S*.29,9.2,1.36,face?0:pi);
+   const shop=signs[Math.floor(rand()*signs.length)];
+   if(!desk)sign(shop,x,3.63,edge+S*.29,9.2,1.36,face?0:pi);
+   else{
+    const [id,title,bg,accent]=desk,angle=face?0:pi;
+    counters.push({id,title,x,z:edge+S*5});
+    const staff={house:[3,0x18392e],food:[1,0x9d4029],gear:[2,0x43236a],hotel:[3,0x472c1b]}[id];
+    if(staff)hosts.push({skin:staff[0],color:staff[1],x:x+2,z:edge+S*2.7,angle});
+    const plaque=lettering(title.toUpperCase(),bg);
+    sign(plaque,x,3.76,edge+S*.54,14,1.65,angle,350);
+    box(x,2.4,edge,7.5,4.8,.35,0x102a39);
+    for(const k of [-1,1]){
+     box(x+k*3.8,1.48,edge+S*.38,.16,2.96,.18,accent,bright);
+     box(x+k*.22,1.18,edge+S*.24,.06,.7,.08,accent,brushed);
+    }
+    sheet(paint,x,.055,edge+S*3,6,5,accent);
+    if(id==='house'||id==='bank'){
+     for(const k of [-10,-7,7,10])box(x+k,3.2,edge+S*1.1,.83,6.4,.85,0xe5dcc8);
+     box(x,6.5,edge+S*1.1,23,.65,3,0xe5dcc8);
+     if(id==='house'){pole(x,edge+S*1.1,8,.09,6.8);box(x+1.65,13.7,edge+S*1.1,3.3,1.9,.08,accent)}
+    }
+    if(id==='hotel'){
+     sign(plaque,x,h*.67,edge+S*.5,26,4,angle,650);
+     sign(lettering('★ ★ ★ ★ ★',bg,'#ffd277'),x,6.2,edge+S*.6,12,2,angle,320);
+     for(const k of [-1,1])box(x+k*8,4,edge+S*.5,.22,8,.25,accent,bright)
+    }
+    if(id==='police')for(const k of [-1,1])box(x+k*6,5.2,edge+S*.5,2,.32,.5,k<0?0x208cff:0xff4639,bright)
+   }
    if(rand()<.83){
     const side=rand()>.5?1:-1;
     sign(signs[Math.floor(rand()*signs.length)],x+side*(w/2+.035),3.62,z,10.2,1.58,side*pi/2);
@@ -1152,6 +1192,8 @@ function createPortAzure(){
  const freightColors=[0x1b586f,0xa64029,0xd6d1bc,0x276358,0x253854];
  function dockYard(x,z,key){
   const amberSteel=0xe59327,iron=0x27333b,rail=0xb9bcbc,cz=z+32;
+  sign(lettering('FAIZ  /  SOUTH DOCKS','#152831'),x,4,z-46,18,2.5,pi,380);
+  for(const k of [-8,8])pole(x+k,z-46,4);
   const label=lettering(key===17?'WEST   /   01':'EAST   /   02','#152831');
   for(let u=0;u<3;u++)for(let v=0;v<5;v++){
    const px=x-29+u*29,pz=z-31+v*12,n=rand()<.5?1:2;
@@ -1230,8 +1272,8 @@ function createPortAzure(){
   if(key===61){for(let j=0;j<160;j++)rand();continue}
   if([33,43,15,76].includes(key)){square(x,z,w,d,key===43);continue}
   if(key===44){
-   station(43,51);building(119,49,41,46,38,2,true);
-   building(85,116,96,32,17,1,false);
+   station(43,51);building(119,49,41,46,38,2,true,true,['bank','Xion Bank','#10504b',0x63e4bc]);
+   building(85,116,96,32,17,1,false,true,['police','Police Station','#132f61',0x74cfff]);
    for(let i=0;i<12;i++)sheet(paint,25+i*3.42,.04,90,.13,6.1,ivory);
    for(let j=0;j<4;j++)tree(16,35+j*28,3,12.3+rand()*3);
    continue
@@ -1239,7 +1281,7 @@ function createPortAzure(){
   if(key===17||key===77){dockYard(x,z,key);continue}
   if(key===34||key===41||key===55){
    const h=key===34?172:139;
-   proxy=building(x,z,w*.48,d*.55,h,1,true);
+   proxy=building(x,z,w*.48,d*.55,h,1,true,true,key===34?['hotel','Crown Grand','#472c1b',0xffc76c]:key===41?['house','President’s House','#18392e',0x48c295]:null);
    box(x,h+7,z,w*.27,15,d*.32,0x303840,brushed,0,1350);
    box(x,h+24,z,.92,35,.92,0xe0d6c7,brushed,0,1350);
    proxy=null;
@@ -1253,10 +1295,11 @@ function createPortAzure(){
   const blockHeight=(core?52:(i===0||i===7||j===7)?10:j===1||j===6?19:30)+rand()*(core?62:23);
   for(const s of [-1,1])for(const t of [-1,1]){
    const bw=w*(.262+rand()*.135),bd=d*(.26+rand()*.139),q=x+s*(w/2-8-bw/2),r=z+t*(d/2-8-bd/2);
-   if(rand()<.13){for(let k=0;k<3;k++)tree(q-8+k*8,r,2,11);continue}
+   const mart=s===-1&&t===1&&(key===53||key===45);
+   if(rand()<.13&&!mart){for(let k=0;k<3;k++)tree(q-8+k*8,r,2,11);continue}
    if(j===6&&((i===1&&s<0)||(i===6&&s>0))&&t<0)continue;
    const ht=clamp(blockHeight*(.48+rand()*.71),10,146);
-   building(q,r,bw,bd,ht,ht>47?rand()<.5?1:0:rand()>.51?2:3,t>0)
+   building(q,r,bw,bd,ht,ht>47?rand()<.5?1:0:rand()>.51?2:3,t>0,true,mart?(key===53?['food','Meera Mart','#9d4029',0xff8159]:['gear','Kabir Market','#43236a',0xc699ff]):null)
   }
   for(const s of [-1,1]){
    for(let k=-1;k<2;k++){
@@ -1642,8 +1685,11 @@ function createPortAzure(){
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
  }
  // A north-up street atlas and a local GPS share the same road geometry.
- for(const [title,x,z] of [['Volt station',9,51],['Halo Park',-83,0],['Marina Wheel',80,0],['East Quay',590,28],['Copper Bridge',0,-233],['Summit Plaza',-82,154],['West Bypass',-460,227],['Northline',312,298],['Container port',527,444],['Azure Palace',palace.x,-311]])
+ for(const [title,x,z] of [['Volt station',9,51],['Halo Park',-83,0],['Marina Wheel',80,0],['East Quay',590,28],['Copper Bridge',0,-233],['Summit Plaza',-82,154],['West Bypass',-460,227],['Northline',312,298],['South Docks',527,456],['Azure Palace',palace.x,-311]])
   spots.push({title,x,z});
+ spots[8].id='dock';
+ spots.push(...counters);
+ const business=createCityDesk([spots[8],...counters],p=>destination(roam,p));
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
  const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=1290;
@@ -1715,8 +1761,8 @@ function createPortAzure(){
  function closeMap(a){a.map=false;a.teleportMap=false;display.classList.add('hide');resetKeys()}
  function showMap(a,teleport=false){
   if(a.map){closeMap(a);return}
-  palace.hide();a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
-  $('portTitle').textContent=teleport?'Teleport':'Port Azure';
+  business.save();palace.hide();a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
+  $('portTitle').textContent=teleport?'Teleport':'Xion City';
   $('portHint').textContent=teleport?'Choose a street to teleport.':'Tap a street or place to set your GPS.';
   $('portTours').classList.toggle('hide',teleport);
   $('portClear').disabled=!a.dest&&!a.tour;
@@ -1837,5 +1883,141 @@ function createPortAzure(){
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  bake();
- return {palace,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {business,palace,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+}
+
+// Local, single-player accounts. Only the city clock earns revenue.
+function createCityDesk(places,navigate){
+ const key='xion.city.accounts.1',panel=$('cityDesk'),button=$('cityCash');
+ const money=n=>'₹'+n.toLocaleString('en-IN');
+ const fresh=()=>({bank:0,cash:5000,room:'',food:0,kits:0,log:[]});
+ let state={accounts:crew.map(fresh),elapsed:0,minutes:0},temporary=false;
+ try{
+  const data=JSON.parse(localStorage.getItem(key));
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  if(data&&valid(data.minutes)&&data.elapsed>=0&&data.elapsed<60000&&Number.isFinite(data.elapsed)
+    &&data.accounts.length===crew.length&&data.accounts.every(p=>[p.bank,p.cash,p.food,p.kits].every(valid)&&Array.isArray(p.log)&&['','Deluxe','Penthouse'].includes(p.room)))state=data
+ }catch{}
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify(state))}catch{temporary=true}
+ }
+ let last=null,lastLabel='',previous=0;
+ function stop(){last=null;save()}
+ document.addEventListener('visibilitychange',stop);
+ window.addEventListener('pagehide',stop);
+ const near=a=>places.find(p=>Math.hypot(p.x-a.pos.x,p.z-a.pos.z)<=15);
+ function record(p,label,n){
+  p.log.unshift(label+'  '+(n<0?'−':'+')+money(Math.abs(n)));p.log.length=Math.min(10,p.log.length)
+ }
+ function tick(a){
+  if(document.hidden||a.map){last=null;return}
+  const now=performance.now();
+  if(last!==null)state.elapsed+=now-last;
+  last=now;
+  while(state.elapsed>=60000){
+   state.elapsed-=60000;state.minutes++;
+   const owner=state.accounts[0];
+   owner.bank+=130000;
+   record(owner,'South Docks',100000);record(owner,'Crown Grand',30000);
+   save();toast('Faiz · '+money(130000)+' credited to Xion Bank')
+  }
+  if(now-previous<200)return;
+  previous=now;
+  const here=near(a),label=here?'◆ '+here.title:'P · '+money(state.accounts[a.id].bank);
+  if(label!==lastLabel)button.textContent=lastLabel=label
+ }
+ function close(){
+  panel.close();resetKeys();last=null;
+  if(roam)roam.map=false
+ }
+ panel.oncancel=e=>{e.preventDefault();close()};
+ panel.onkeydown=e=>e.stopPropagation();
+ button.onclick=open;
+ function open(){
+  const a=roam;
+  if(!a?.city||a.map||a.board||a.law?.detained)return;
+  releaseLook();resetKeys();stop();a.map=true;
+  render();panel.showModal()
+ }
+ function render(message=''){
+  const a=roam,p=state.accounts[a.id],here=near(a),id=here?.id;
+  panel.replaceChildren();
+  function el(tag,text,parent=panel){
+   const node=document.createElement(tag);node.textContent=text;parent.append(node);return node
+  }
+  function action(label,fn,parent){
+   const b=el('button',label,parent);
+   b.onclick=()=>{if(panel.open&&b.isConnected){const result=fn();save();if(panel.open)render(result)}};
+   return b
+  }
+  function buy(label,cost,apply){
+   const price=state.policy==='market'&&['gear','food'].includes(id)?Math.floor(cost*.9):cost;
+   action(label+' · '+money(price),()=>{
+    if(p.cash+p.bank<price)return 'Insufficient funds';
+    const cash=Math.min(price,p.cash);p.cash-=cash;p.bank-=price-cash;
+    record(p,label,-price);apply();return label+' · Paid '+money(price)
+   })
+  }
+  action('Close',close);
+  el('small','XION CITY   /   '+crew[a.id][0].toUpperCase());
+  el('h2',here?.title||'City services');
+  const summary=el('section','Xion Bank');
+  el('strong',money(p.bank),summary);
+  el('div','Cash '+money(p.cash)+' · Cash first, then bank',summary);
+  el('output',message+(temporary?' · Storage unavailable, session only':''));
+  if(id==='bank'){
+   for(const amount of [1000,5000,30000])for(const deposit of [true,false]){
+    const label=deposit?'Deposit':'Withdraw';
+    action(label+' '+money(amount),()=>{
+     const n=deposit?amount:-amount;
+     if(p.cash<n||p.bank< -n)return 'Insufficient funds';
+     p.bank+=n;p.cash-=n;record(p,label,n);return 'Transfer complete'
+    })
+   }
+  }else if(id==='hotel'){
+   el('div','★★★★★  ·  Owned by Faiz');
+   if(p.room){
+    el('h2',p.room+' · Room '+((p.room==='Deluxe'?301:501)+a.id));
+    action('Rest · Full health',()=>{a.law.restore(100);return 'Fully rested'});
+    buy('Room service meal',450,()=>p.food++);
+    action('Check out',()=>{p.room='';return 'Checked out'})
+   }else{
+    el('p','Check in for unlimited rest until checkout. The penthouse includes two first aid kits.');
+    buy('Deluxe',3500,()=>p.room='Deluxe');
+    buy('Penthouse',12000,()=>{p.room='Penthouse';p.kits+=2})
+   }
+  }else if(id==='police'){
+   const stars=a.law.stars;
+   el('p',stars?'Wanted level '+stars:'No outstanding fines');
+   if(stars)buy('Settle fine',stars*1000,()=>a.law.settleFine())
+  }else if(id==='house'){
+   el('p','President Ayaan Khan · Office of Xion City');
+   el('div',state.policy==='market'?'Market Day is in force. Both marts offer 10% off.':'Standard prices are in force.');
+   action('Request presidential decree',()=>{
+    state.policy=state.policy==='market'?'standard':'market';return 'President Khan has approved the new market policy.'
+   })
+  }else if(id==='food'||id==='gear'){
+   el('p',id==='food'?'Meera Shah · Groceries and meals':'Kabir Rao · Health supplies');
+   if(id==='food'){buy('Meal',200,()=>p.food++);buy('Family pack · 5 meals',850,()=>p.food+=5)}
+   else{buy('First aid kit',750,()=>p.kits++);buy('Travel pack · 3 kits',1950,()=>p.kits+=3)}
+  }else if(id==='dock')el('p','Faiz Logistics · Freight terminals 01 and 02');
+  else el('p','Choose a GPS destination, then open this panel within 15 m of the counter.');
+  for(const [item,label,hp] of [['food','Meal',25],['kits','First aid',65]])if(p[item]){
+   action(label+' × '+p[item]+' · +'+hp+' HP',()=>{
+    if(a.law.health>=100)return 'Already at full health';
+    p[item]--;a.law.restore(hp);return 'Health restored'
+   })
+  }
+  const income=el('section','Faiz · Business income per minute');
+  el('div','South Docks '+money(100000)+' + Crown Grand '+money(30000),income);
+  el('div','Next bank credit in '+Math.ceil((60000-state.elapsed)/1000)+'s of play',income);
+  el('small','GPS  /  CITY DIRECTORY');
+  const list=el('div','');
+  for(const place of places)action(place.title,()=>{close();a.tour=null;navigate(place)},list);
+  if(p.log.length){
+   const log=el('section','Recent activity');
+   for(const entry of p.log)el('div',entry,log)
+  }
+ }
+ return {tick,open,save:stop}
 }

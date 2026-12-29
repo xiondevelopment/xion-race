@@ -1,4 +1,4 @@
-// A small articulated solver for Port Azure knockdowns. Sample the live
+// A small articulated solver for Xion City knockdowns. Sample the live
 // joints at impact, so a runner and someone blocking fall differently.
 const XionMotion=(()=>{
  const G=THREE,V=G.Vector3,{sin,cos,abs,max,min,PI}=Math;

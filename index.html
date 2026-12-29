@@ -256,8 +256,8 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 #homeCard>div:last-child{display:flex;gap:7px;justify-content:center}
 #roam #homeCard button{background:#e8c990;color:#151d24;font-size:13px;padding:7px 12px;border:0;border-radius:6px}
 #roam #homeCard #homeExtra{background:#334457;color:#fffcf7}
-#roam #portPlaces button:last-child{border-color:#d3b677a8;color:#f7dcac}
-#roam #portPlaces button:last-child b{background:#eaca8b}
+#roam #portPlaces button:nth-child(10){border-color:#d3b677a8;color:#f7dcac}
+#roam #portPlaces button:nth-child(10) b{background:#eaca8b}
 @media(max-height:550px),(max-width:760px){
  #homeCard{bottom:auto;top:11%;padding:6px 8px;max-width:46vw}
  #homeWho{font-size:9px}#homeWords{font-size:11px}
@@ -331,7 +331,21 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 }
 
 </style>
-</head><body><style>
+<style>
+#roam #cityCash{position:absolute;right:2vw;top:10px;background:#08252c;color:#95f4cb;font:bold 12px system-ui;padding:8px;border:1px solid #479d87;max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cityDesk{pointer-events:auto;color:#e9f6fa;background:linear-gradient(145deg,#153642,#091620 65%);width:min(440px,86vw);max-height:80dvh;border:1px solid #56838b;border-radius:18px;padding:18px;font:14px/1.45 system-ui;text-shadow:none}
+#cityDesk::backdrop{background:#030a12aa}
+#cityDesk h2{margin:4px 0;font-size:23px}
+#cityDesk small{color:#7be2ca;letter-spacing:1px}
+#cityDesk section{background:#ffffff0b;padding:12px;border-radius:10px;margin:10px 0}
+#cityDesk strong{display:block;font-size:22px;color:#ffda93}
+#roam #cityDesk button{margin:3px 3px 3px 0;font-size:13px;padding:9px;background:#224350}
+#roam #cityDesk>button:first-child{float:right}
+#cityDesk output{display:block;color:#ffdc9f;margin:6px 0}
+#portMap .portTools{justify-content:flex-start;box-sizing:border-box}
+#roam #portPlaces button:nth-child(10){color:#f7dcac}
+@media(max-height:560px),(pointer:coarse){#roam #cityCash{font-size:10px;max-width:92px;padding:6px;right:6px}}
+</style></head><body><style>
 #routeLoad,#rotatePhone{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#233553,#0b121f 54%,#060a11);color:white;z-index:9999;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none}
 #routeLoad{transition:opacity .27s;isolation:isolate}
 #routeLoad.ready{opacity:0;pointer-events:none}
@@ -592,16 +606,18 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
   </div>
  </div>
  <div id="cross" class="hide"></div>
- <div id="detained" class="hide"><span>Port Azure Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
+ <div id="detained" class="hide"><span>Xion City Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
 </div>
 <div id="portHud" class="hide">
+ <button id="cityCash" aria-label="City services and bank, P"></button>
+ <dialog id="cityDesk" aria-label="Xion City services"></dialog>
  <div id="homeCard" class="hide">
   <small id="homeWho"></small>
   <div id="homeWords" aria-live="polite"></div>
   <div><button id="homeAct"></button><button id="homeExtra"></button></div>
  </div>
  <button id="portCamera" class="hide">Cockpit · C</button>
- <button id="portMiniButton" aria-label="Open Port Azure street map" title="Open map (M)">
+ <button id="portMiniButton" aria-label="Open Xion City street map" title="Open map (M)">
   <canvas id="portMini" width="312" height="312"></canvas>
   <span id="portZone"></span><span id="portNav"></span><b>Map · M</b>
  </button>
@@ -609,7 +625,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
   <div class="portPanel">
    <canvas id="portAtlas" width="1100" height="1100" aria-label="Tap any street to place a destination"></canvas>
    <div class="portTools">
-    <header><div><small id="portProgress"></small><h2 id="portTitle">Port Azure</h2></div><button id="portClose" aria-label="Close map">×</button></header>
+    <header><div><small id="portProgress"></small><h2 id="portTitle">Xion City</h2></div><button id="portClose" aria-label="Close map">×</button></header>
     <div id="portHint"></div><div id="portPlaces"></div>
     <div id="portTours"><button id="portTour">Bay tour</button><button id="portRun">Courier run</button><button id="portClear">Clear GPS</button></div>
    </div>
@@ -623,7 +639,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div id="menu" class="ov hide"><main class="panel">
 <header><h1><i></i>XION <em>RACE</em></h1><button id="options" aria-label="Player name, controls and app settings"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span id="driverName">Player</span><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h7m4 0h7M3 17h11m4 0h3M10 4v6M17 14v6"/></svg></button></header>
 <nav aria-label="Play mode"><button id="raceTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0M4 9q4-3 8 0t8 0M9 3v10m6-8v10"/></svg> Race</button><button id="chillTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.8A9.2 9.2 0 0 1 10.2 3.2a9.2 9.2 0 1 0 10.6 10.6Z"/><path d="M18 2v6m-3-3h6"/></svg> Chill</button><button id="worldTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> Free roam</button><button id="wifiTab"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 20h.1"/></svg> Wi-Fi</button></nav>
-<section class="setup"><label id="worldLocation" class="hide">Location<select id="worldPick"><option value="city">Port Azure · City</option><option value="track">Race circuit</option></select></label><label id="portHours" class="hide">City light<select id="portTime" style="width:100%;display:block;margin-top:4px;padding:9px;background:#172333;color:white;border:1px solid #ffffff55;border-radius:7px"><option value="coast">Daylight</option><option value="sunset">Sunset</option><option value="aurora">Night</option></select></label><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option><option id="fightOption" value="fight">Fight Mode</option></select></label><div class="hide" id="fightGuide">Bikes only · Finish 3 laps first or be the last rider. Hold J to fire. K launches super plasma. Use nitro to dodge.</div><div id="modeInfo"></div></section>
+<section class="setup"><label id="worldLocation" class="hide">Location<select id="worldPick"><option value="city">Xion City</option><option value="track">Race circuit</option></select></label><label id="portHours" class="hide">City light<select id="portTime" style="width:100%;display:block;margin-top:4px;padding:9px;background:#172333;color:white;border:1px solid #ffffff55;border-radius:7px"><option value="coast">Daylight</option><option value="sunset">Sunset</option><option value="aurora">Night</option></select></label><label>Track<select id="mapPick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sunset">Sunset Circuit</option><option value="alpine">Alpine Pass</option><option value="coast">Coastal Highway</option><option value="desert">Desert Canyon</option></select></label><label id="format">Race format<select id="modePick" style="display:block;width:100%;margin-top:4px;padding:9px;background:#171727;color:#fff;border:1px solid #ffffff55;border-radius:7px"><option value="sprint">Sprint · 1 lap</option><option value="grandprix">Grand Prix · 3 laps</option><option value="endurance">Endurance · 6 laps</option><option id="fightOption" value="fight">Fight Mode</option></select></label><div class="hide" id="fightGuide">Bikes only · Finish 3 laps first or be the last rider. Hold J to fire. K launches super plasma. Use nitro to dodge.</div><div id="modeInfo"></div></section>
 <section class="vehicle"><div class="line"><strong>Vehicle</strong><button id="openGarage"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 19h18M3 19V8l9-5 9 5v11M7 19v-9h10v9M7 13h10M7 16h10"/></svg> Garage</button></div>
 <div class="picker"><button id="prev" aria-label="Previous vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="cname" aria-live="polite"></div><div id="chips"></div></div><button id="next" aria-label="Next vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="metrics"><div>Top speed<i><b id="b0"></b></i></div><div>Acceleration<i><b id="b1"></b></i></div><div>Handling<i><b id="b2"></b></i></div></div>

@@ -2,11 +2,11 @@
 
 Serve the repository root over HTTP. The web game caches its scenery locally. External ad images have local fallback artwork. The separately distributed Wi-Fi host retains its own graphics package.
 
-## Port Azure in Free Roam
+## Xion City in Free Roam
 
-Select **Free roam**, choose **Port Azure · City** and a lighting preset, then pick your vehicle and character. Use **Race circuit** under Location to explore the selected racetrack instead. Direct city links include `?mode=world&map=coast` for daylight, `?mode=world&map=sunset` for sunset and `?mode=world&map=aurora` for night. Add `&bike=2` to start beside the Apex RR. Changing City light reloads the environment and keeps the selected vehicle.
+Select **Free roam**, choose **Xion City** and a lighting preset, then pick your vehicle and character. Use **Race circuit** under Location to explore the selected racetrack instead. Direct city links include `?mode=world&map=coast` for daylight, `?mode=world&map=sunset` for sunset and `?mode=world&map=aurora` for night. Add `&bike=2` to start beside the Apex RR. Changing City light reloads the environment and keeps the selected vehicle.
 
-1. **Street network**. Port Azure is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Other city buildings have exterior models.
+1. **Street network**. Xion City is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Other city buildings have exterior models.
 2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
 3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of ten places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
 
@@ -34,7 +34,7 @@ On foot, press **Space** or tap **Jump**. Your lead foot, arm swing and landing 
 
 Press **E** near your vehicle. Your character approaches a door or swings a leg over the bike. Wait for the camera to return to chase view before driving. Brake to a stop and press **E** again to get out. Taking a hit can interrupt the movement. Opening the map pauses it.
 
-### Fighting and police in Port Azure
+### Fighting and police in Xion City
 
 With empty hands, press **J** to strike. Hold it to chain a jab, cross and kick. Hold **K** to guard while facing an attacker. In mouse look, use the left button to strike and hold the right button to guard. On touchscreens, use **Strike** and **Guard**. An officer can block or counter. An attack only connects at the moment of impact, so you can back away during the windup.
 
@@ -110,3 +110,13 @@ The following [Poly Haven assets](https://polyhaven.com/license) are available u
 | Leaf and needle samples | [Island Tree 01](https://polyhaven.com/a/island_tree_01), [Fir Tree 01](https://polyhaven.com/a/fir_tree_01) | Rob Tuytel, Rico Cilliers |
 
 Keep new scenery files in the offline list in sw.js. Increment the cache version when shipping changes.
+
+### Xion City services
+
+Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Within 15 metres of the marker, open services again for the local counter.
+
+- Faiz owns both South Docks terminals and the five-star Crown Grand. The bank credits ₹1,00,000 and ₹30,000 respectively per active minute in Xion City, even while you control another character. Maps, service menus and hidden tabs pause the clock.
+- Each character starts with ₹5,000 cash and a separate bank account. Xion Bank accepts deposits and withdrawals. Purchases spend cash first and draw any remainder from the bank.
+- The Crown Grand offers deluxe rooms and penthouses. Rest, order meals and check out at reception. A booking lasts until checkout.
+- Meera Mart sells meals and Kabir Market sells first aid kits. Use supplies from the services panel. Request Market Day at the President’s House for a citywide 10% mart discount. Pay outstanding fines at the Police Station.
+- Progress is local to the browser. Run `node tests/city-economy.cjs` to exercise transactions and the payout clock.
