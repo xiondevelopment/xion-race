@@ -168,15 +168,15 @@ const XionCrew=(()=>{
   form(coat,torso,shape,0,.0034,small?26:42,.94,1);
   // V-shaped shirt opening, double zipper tape, yoke and collar.
   // The wide jacket opening tapers where the collar narrows.
-  const opening=(y,r)=>Math.min(r*.96,suit?.003:blend(id===0?.017:big?.046:.011,big?.094:.045,ramp(y,base,1.48)));
+  const opening=(y,r)=>Math.min(r*.96,suit||officer?.003:blend(id===0?.017:big?.046:.011,big?.094:.045,ramp(y,base,1.48)));
   add(panel(10,shape.length-3,(u,v,j)=>{
    const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y,rx);
    return [x,y,cz+rz*sqrt(1-(x/rx)**2)+.006]
   },false),shirt,torso);
   form(coat,collar,[[1.477,.123,.104,-.008],[1.503,.105,.098,-.006],[1.529,.094,.09,-.008],[1.535,.091,.086,-.008]],0,.001);
   form(rubber,collar,[[1.527,.096,.091,-.008],[1.535,.093,.087,-.008],[1.536,.077,.078,-.003],[1.53,.068,.068,-.003]]);
-  const hardware=0x93959a,thread=id===3?0xb7a990:big?0x757354:0x46464b;
-  for(const s of [-1,1]){
+  const hardware=0x93959a,thread=officer?0x394758:id===3?0xb7a990:big?0x757354:0x46464b;
+  if(!officer)for(const s of [-1,1]){
    const edge=shape.slice(0,-2).map(([y,r,d,z=0])=>[s*opening(y,r),y,z+d*sqrt(1-(opening(y,r)/r)**2)+.006]);
    line(big?coat:rubber,torso,edge,big?.009:.006,22);
    if(!big)line(hardware,torso,edge.map(([x,y,z])=>[x-s*.002,y,z+.005]),.0017,22);
@@ -202,6 +202,9 @@ const XionCrew=(()=>{
     form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.31,.076,.076]],x,.001);
     form(coat,arm,[[1.234,.09,.091],[1.248,.091,.093],...sleeve.slice(10)],x,.0045,segments,1,2);
     if(s===1){form(rubber,fore,[[.919,.044,.04],[.955,.046,.04]],x);oval(hardware,fore,x+.044,.934,.003,.012,.026,.024);oval(0x162435,fore,x+.051,.934,.003,.008,.019,.018)}
+   }else if(officer){
+    form(coat,arm,sleeve,x,.004,segments,1,2);
+    form(0x192432,fore,[[.887,.05,.052],[.894,.052,.054],[.929,.053,.054],[.937,.05,.051]],x)
    }else{
     form(coat,arm,sleeve,x,.005,segments,1,2);
     form(stripe,fore,[[.889,.048,.05],[.899,.051,.052],[.904,.051,.052],[.915,.049,.049]],x);
@@ -211,18 +214,19 @@ const XionCrew=(()=>{
     if(id===3||lady)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
     if(lady)patch(rubber,upper,x+s*.08,1.331,.001,.015,.084,.092)
    }
+   const glove=officer?0x222933:skin;
    // Thumb crosses the palm. Fingers are relaxed around separate knuckles.
-   form(skin,hand,[[.793,.021,.035],[.817,.027,.043],[.847,.028,.045],[.879,.031,.034],[.916,.032,.031]],x);
+   form(glove,hand,[[.793,.021,.035],[.817,.027,.043],[.847,.028,.045],[.879,.031,.034],[.916,.032,.031]],x);
    for(let f=0;f<4;f++){
     const z=(f-1.5)*.019,end=.729+[.018,.004,0,.009][f],r=.0098;
     const pts=[[x,.816,z],[x+s*.002,.79,z],[x-s*.012,end+.025,z+.003],[x-s*.024,end,z+.009]];
     const grip=(x,y)=>y>.784?two(hand,knuckles,ramp(y,.815,.794)):two(knuckles,tips,ramp(y,.78,.756));
-    line(skin,grip,pts,r,8,6);oval(skin,tips,...pts[3],r,r,r,0,6);
-    oval(skin,hand,x+s*.016,.811,z,.009,.016,.011,0,6)
+    line(glove,grip,pts,r,8,6);oval(glove,tips,...pts[3],r,r,r,0,6);
+    oval(glove,hand,x+s*.016,.811,z,.009,.016,.011,0,6)
    }
-   line(skin,hand,[[x-s*.009,.852,.019],[x-s*.027,.829,.041],[x-s*.036,.798,.046]],.014,5);
+   line(glove,hand,[[x-s*.009,.852,.019],[x-s*.027,.829,.041],[x-s*.036,.798,.046]],.014,5);
    const leg=(x,y)=>y>.78?two(thigh,root,ramp(y,.775,.931)):two(shin,thigh,ramp(y,.435,.582));
-   const cargo=big||lady||id===3,f=big?1.1:lady?1.04:1.015;
+   const cargo=officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
    const pants=[[.116,.063,.073],[.138,.069,.076,-.007,0,.007],[.154,.061,.067,0,0,.01],[.166,.076,.08,-.003,0,.009],[.184,.061,.072,0,0,.012],[.214,.063,.072,0,0,.012],[.241,.061,.069,-.005,0,.007],[.318,.069,.084,-.014],[.375,.074,.081,-.009],[.417,.07,.077,0,0,.012],[.441,.067,.077,0,0,.01],[.462,.074,.085,.003,0,.013],[.476,.068,.083,.008,0,.01],[.514,.075,.087,.009],[.546,.076,.082,.003,0,.009],[.585,.076,.089,0,0,.008],[.69,.086,.096,.006],[.767,.096,.108,.006],[.839,.1,.124,-.006,-.004*s,.007],[.879,.099,.12,-.012,-.006*s,.007],[.931,.09,.12,-.012,-s*.012],[.974,.076,.105,0,-s*.013]];
    form(trousers,leg,pants.map(([y,r,d,...o])=>[y,r*f,d,...o]),h,.005,segments,1,3);
    line(thread,leg,pants.slice(5,-1).map(([y,r])=>[h+s*r*f,y,-.012]),.0019,22);
@@ -237,12 +241,12 @@ const XionCrew=(()=>{
    patch(rubber,foot,h,.095,-.08,.084,.087,.012);
    for(let j=0;j<4;j++){
     const y=.083+j*.013,z=.153-j*.022;
-    line(big?0x29231d:sole,foot,[[h-.039,y-.011,z-.014],[h,y,z],[h+.039,y+.003,z-.026]],.0035,4,4)
+    line(officer?0x41484d:big?0x29231d:sole,foot,[[h-.039,y-.011,z-.014],[h,y,z],[h+.039,y+.003,z-.026]],.0035,4,4)
    }
-   if(lady||id===3)line(stripe,foot,[[h+.065*s,.071,-.055],[h+.068*s,.066,.016],[h+.055*s,.073,.105]],.007)
+   if(!officer&&(lady||id===3))line(stripe,foot,[[h+.065*s,.071,-.055],[h+.068*s,.066,.016],[h+.055*s,.073,.105]],.007)
   }
   // Hem band, back yoke, hip pockets and stitched reinforcement.
-  if(!suit){
+  if(!suit&&!officer){
    form(coat,torso,[[base-.009,.178,.136],[base+.013,.181,.137],[base+.025,.178,.136]],0,.001,segments,.92);
    for(const s of [-1,1]){
     const seam=[[s*.153,base+.08,-.06],[s*.133,1.205,-.079],[s*.148,1.326,-.101],[s*.174,1.41,-.083]];
@@ -295,6 +299,71 @@ const XionCrew=(()=>{
     patch(hardware,torso,-.037,y,.132,.014,.018,.007);
     patch(0x525459,torso,-.034,y-.013,.137,.008,.025,.003,.2)
    }
+  }
+  if(officer){
+   // The carrier, webbing and belt are skinned with the shirt. The belt
+   // follows the hips while the shoulder panels turn with the upper back.
+   const vest=0x202c3d,tape=0x3e5166,web=0x304155,boot=0x171d23,brass=0xd4ba7b;
+   const chestW=big?.224:.212;
+   form(vest,torso,[
+    [1.072,.155,.11],[1.082,.199,.144],[1.096,.201,.148],[1.109,.196,.145],
+    [1.21,.195,.146],[1.27,.203,.153],[1.336,chestW,.164],
+    [1.389,chestW,.166],[1.428,.173,.154],[1.447,.139,.131],[1.452,.113,.107]
+   ],0,.0015,small?24:36,.78);
+   form(boot,root,[[.941,.167,.124],[.95,.199,.152],[.961,.201,.154],
+    [1.014,.2,.155],[1.026,.198,.151],[1.03,.171,.124]],0,0,26,.88);
+   patch(0x677582,root,0,.986,.155,.085,.05,.011);
+   patch(boot,root,0,.986,.162,.064,.031,.006);
+   patch(0x536270,root,0,.986,.166,.013,.027,.003);
+   // Flush fabric panels carry the printed chest and back patches.
+   patch(web,chest,0,1.361,.155,.204,.069,.031);
+   patch(web,chest,0,1.352,-.154,.266,.081,.032);
+   for(const s of [-1,1]){
+    const limb=sides[s===1?1:0],x=s*.127;
+    // Woven shoulder yoke. Follow the collar from the front to the back.
+    const strap=[[1.362,.133],[1.427,.127],[1.462,.103],[1.494,.067],[1.505,.006],[1.494,-.074],[1.454,-.11],[1.394,-.128]];
+    add(panel(7,strap.length-1,(u,v,j)=>{
+     const [y,z]=strap[j],q=(u-.5)*.061;
+     return [x+q,y-.003*(2*u-1)**2,z-.48*s*q*Math.sign(z)]
+    },false),web,chest,.11);
+    for(const dx of [-.025,.025])line(tape,chest,strap.map(([y,z])=>[x+dx,y,z-.48*s*dx*Math.sign(z)]),.0016,12,4);
+    patch(boot,chest,x,1.425,.139,.066,.022,.018,0,s*.46);
+    patch(tape,chest,x,1.427,.147,.048,.009,.008,0,s*.46);
+    // Utility pouches, seams, snaps and side cinch bands.
+    for(const j of [0,1]){
+     const a=s*(.031+.059*j),z=.169-.013*j;
+     patch(web,torso,a,1.215,z-.016,.055,.125,.039,0,s*(.13+.24*j));
+     patch(tape,torso,a,1.248,z+.006,.056,.045,.016,0,s*(.13+.24*j));
+     oval(boot,torso,a,1.235,z+.015,.006,.006,.005,0,7)
+    }
+    for(let j=0;j<3;j++){
+     const y=1.147+j*.054;
+     line(web,torso,[[s*.093,y,.134],[s*.161,y,.097],[s*.197,y,.053],[s*.2,y,-.024],[s*.181,y,-.079],[s*.115,y,-.131]],.011,12,5);
+     line(tape,torso,[[s*.147,y,-.118],[s*.094,y,-.14],[0,y,-.153]],.004,7,4)
+    }
+    patch(boot,root,s*.186,.979,.046,.066,.117,.091,0,s*.33);
+    patch(web,root,s*.205,1.011,.053,.04,.039,.095,0,s*.33);
+    patch(boot,root,s*.095,.983,.147,.055,.093,.04,0,s*.38);
+    oval(tape,root,s*.096,.991,.17,.007,.007,.006);
+    // Shield sewn to the sleeve. The patch follows the arm as it bends.
+    const outer=s*(armX+.085);
+    oval(vest,limb.upper,outer,1.346,0,.009,.059,.046);
+    for(const [col,d,r] of [[brass,.007,.003],[web,.009,.0013]]){
+     line(col,limb.upper,[[.035,.032],[.04,0],[.035,-.032],[-.012,-.029],[-.043,0],[-.012,.029],[.035,.032]]
+      .map(([y,z])=>[outer+s*d,1.346+y,z]),r,16,4)
+    }
+    for(const dy of [-.01,.006])line(0xc2ccdb,limb.upper,[[outer+s*.011,1.348+dy,-.018],[outer+s*.011,1.36+dy,0],[outer+s*.011,1.348+dy,.018]],.0036,4,4);
+    // High-laced duty boots, ankle cuff and padded heel.
+    const h=s*hipX;
+    form(boot,limb.shin,[[.129,.073,.078],[.169,.073,.081],[.181,.078,.084],[.197,.075,.079],[.201,.066,.073]],h);
+    form(0x0e141c,limb.foot,[[.003,.062,.141,.049],[.011,.071,.155,.048],[.03,.07,.153,.048]],h,0,segments,.76);
+    for(let j=0;j<3;j++)patch(boot,limb.foot,h,.013,.15-j*.083,.139,.02,.032)
+   }
+   // Shoulder radio and coiled lead.
+   patch(boot,chest,-.133,1.331,.146,.065,.091,.036,0,-.48);
+   for(let j=0;j<5;j++)patch(0x4c5e6c,chest,-.14,1.314+.009*j,.163,.043,.003,.006,0,-.48);
+   line(boot,chest,[[-.135,1.377,.14],[-.142,1.438,.123],[-.138,1.497,.058],[-.134,1.5,-.023]],.005,12);
+   oval(0x83b6be,chest,-.131,1.365,.17,.004,.004,.004)
   }
   const cloth=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,map:surface(),roughness:id===0||suit?.55:.88,side:THREE.DoubleSide});
   cloth.onBeforeCompile=shader=>{
@@ -467,10 +536,14 @@ const XionCrew=(()=>{
    // remains fixed on the ground throughout the loaded part of each step.
    inv.copy(root.quaternion).invert();
    temp.set(x,y,z).sub(root.position).applyQuaternion(inv).sub(thigh.position);
-   const length=Math.max(.01,temp.length()),bend=2*Math.acos(sat(length/(2*L)));
-   thigh.rotation.set(-atan2(temp.z,Math.hypot(temp.x,temp.y))-.5*bend,0,atan2(temp.x,-temp.y),'ZXY');
-   // A pooled rig can retain twist and roll from a previous knockdown.
-   shin.rotation.set(bend,0,0);
+   // A recycled body can still have twist and roll left by a fall.
+   // Set every axis of the knee and solve with the actual bone lengths.
+   const lower=-foot.position.y,upper=-shin.position.y;
+   const length=Math.max(.01,temp.length());
+   const angle=(a,b,c)=>Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-c*c)/(2*a*b))));
+   const lift=angle(upper,length,lower),bend=PI-angle(upper,lower,length);
+   thigh.rotation.set(-atan2(temp.z,Math.hypot(temp.x,temp.y))-lift,0,atan2(temp.x,-temp.y),'ZXY');
+   shin.rotation.set(bend,0,0,'XYZ');
    inv.copy(root.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert();
    foot.rotation.set(pitch,yaw,0,'YXZ');foot.quaternion.premultiply(inv);
    contact.position.set(x,.009,z+.04);contact.material.opacity=.95*(1-ramp(y,.09,.28))
@@ -504,22 +577,28 @@ const XionCrew=(()=>{
    const cock=sin(PI*sat(r/.48)),drive=ramp(r,.28,.54)*(1-ramp(r,.58,.97));
    const push=duel.kind==='kick'?0:drive,boot=duel.kind==='kick'?drive:0;
    const chamber=duel.kind==='kick'?ramp(r,.03,.36)*(1-ramp(r,.64,1)):0;
+   const sight=motion.sight||0;
    const surrender=motion.surrender||0;
-   const idle=(1-moving)*(1-ready)*(1-flight),weight=sin(now*.86+id)*idle;
+   const idle=(1-moving)*(1-ready)*(1-flight)*(1-sight),weight=sin(now*.86+id)*idle;
    const focus=motion.gaze||0,evade=motion.evade||0,bend=motion.bend||0;
    const rising=flight*ramp(motion.vertical||0,-2,4),falling=flight-rising;
    const glance=sin(now*.63+id*1.8)*ramp(cos(now*1.56+id),.12,.9)*idle;
    const effort=run*moving*.84+ready*.56+.45*drive+.38*land;
-   mood(now,effort,hurt,motion.talk?1:0,idle*.5);
+   mood(now,effort+sight*.6,hurt,motion.talk?1:0,idle*.5);
    const shift=-.085*evade+idle*.014+weight*.019+ready*(.014*sin(now*4.7)+side*.052*push-side*.087*chamber);
    const pivot=ready*(.14+side*(.23*cock-.52*push-.27*boot));
    const fight=!!this.combat,stance=blend(.59,.33,run),stepBeat=sin(TAU*(wave-stance*.5));
-   const drop=.18*bend+.151*land+.26*heavy+.25*duck+.164*prep+.078*crouch+.067*(fight?1:0)+ready*(.076+.021*block+.013*cos(now*5)-.032*drive)+.27*surrender+.037*hurt;
-   const sway=-.038*stepBeat*walking*(1-flight),twist=.115*cos(TAU*(wave+.04))*moving;
+   const drop=.062*sight+.18*bend+.151*land+.26*heavy+.25*duck+.164*prep+.078*crouch+.067*(fight?1:0)+ready*(.076+.021*block+.013*cos(now*5)-.032*drive)+.27*surrender+.037*hurt;
+   const sway=-.038*stepBeat*walking*(1-flight),twist=.115*cos(TAU*(wave+.04))*moving*(1-.8*sight);
    const bob=blend(.911-.021*cos(2*t-.29),.857-.045*cos(2*t-1.47),run);
    root.position.set(sway+shift,blend(pelvisY-.011,bob,walking)+air/height-drop+.004*breath,.004*breath-.042*land+.102*push-.054*cock-.071*hurt);
-   root.rotation.set(0,twist+pivot*.31,-.038*walking*stepBeat-.038*turn-.029*weight);
-   const lean=.33*bend+.11*rising-.06*falling+(.054+.216*run)*moving+.24*land+.48*heavy+.17*prep+.12*crouch-.26*hurt-.19*kick+.25*release-.085*lift+.026*idle+.115*ready+.084*push-.31*boot+.102*surrender;
+   if(officer){
+    // Transfer weight over the support leg on a kick and sit into the stance.
+    root.position.x-=side*.066*chamber;
+    root.position.z-=.045*sight
+   }
+   root.rotation.set(0,twist+pivot*.31+.11*sight,-.038*walking*stepBeat-.038*turn-.029*weight);
+   const lean=.18*sight+.33*bend+.11*rising-.06*falling+(.054+.216*run)*moving+.24*land+.48*heavy+.17*prep+.12*crouch-.26*hurt-.19*kick+.25*release-.085*lift+.026*idle+.115*ready+.084*push-.31*boot+.102*surrender;
    spine.rotation.set(lean*.58,-twist*1.28,.026*stepBeat*walking+.12*hurt-.10*turn*moving);
    chest.rotation.set(lean*.42+.009*breath+.11*duck-.13*wind,-twist*1.12+turn*.105+(q.side?1:-1)*punch*.44-.52*wind+.44*heavy+.19*cast,.16*heavy+.25*duck);
    spine.rotation.y+=pivot*.38-.064*weight;chest.rotation.y+=pivot*.57+.13*hurt;
@@ -547,7 +626,17 @@ const XionCrew=(()=>{
     forward*=Math.sqrt(Math.max(0,1-lateral*lateral));
     forward+=s*ready*.114*(1-moving*.73)+s*.14*surrender+(s===side?.084*push:0);
     const wide=hipX+.092*bend+.026*(1-moving)+.04*abs(turn)+.083*heavy+.058*ready;
-    legPose(limb,s*wide+stepX,ankleY+high*walking+(motion.slope||0)*forward,forward,pitch,-s*(.126-.076*moving+.106*ready));
+    let x=s*wide+stepX,y=ankleY+high*walking,roll=pitch;
+    if(officer){
+     // Short shuffles under a stable upper body. Never let the moving
+     // foot cross the opposite boot during a lateral step or a turn.
+     const brace=Math.max(sight,ready);
+     x=s*Math.max(.09,wide+.021*(1-run)+.073*sight+s*stepX*(1-.54*brace));
+     forward=forward*(1-.42*sight)+s*.143*sight;
+     roll*=1-.69*brace;
+     y=ankleY+Math.max(high*walking*(1-.57*brace),.183*sin(roll),-.09*sin(roll))
+    }
+    legPose(limb,x,y+(motion.slope||0)*forward,forward,roll,-s*(.126-.076*moving+.106*ready+.096*sight));
     if(chamber&&s===side){
      thigh.rotation.x=blend(thigh.rotation.x,-1.52-.45*boot,chamber);
      shin.rotation.x=blend(shin.rotation.x,1.91-1.72*boot,chamber);
@@ -606,9 +695,18 @@ const XionCrew=(()=>{
   // the moving weapon as the player walks, aims, reloads or absorbs recoil.
   const downAxis=new V(0,-1,0);
   function hold(point,rotation,long,reload,kick,stroke=0){
-   spine.rotation.x*=.32;chest.rotation.x=kick*.05+.045;
-   chest.rotation.y=-.13;neck.rotation.y=.09;
-   head.rotation.set(.061+.31*reload,.08,.047);
+   if(officer){
+    // Face down the sight line with some forward lean. Keep a little
+    // flex in both elbows so the wrists can follow recoil.
+    spine.rotation.x=.11;chest.rotation.x=.092-.034*kick;
+    spine.rotation.y=-.052;chest.rotation.y=-.11;
+    neck.rotation.set(-.09,.033,.025);
+    head.rotation.set(-.068-.037*kick,.035,.059)
+   }else{
+    spine.rotation.x*=.32;chest.rotation.x=kick*.05+.045;
+    chest.rotation.y=-.13;neck.rotation.y=.09;
+    head.rotation.set(.061+.31*reload,.08,.047)
+   }
    chest.updateWorldMatrix(true,false);
    for(const {s,upper,fore,hand} of sides){
     const right=s<0;
@@ -618,7 +716,7 @@ const XionCrew=(()=>{
     const reach=dest.length(),l=.313,r=.26;
     const stretch=Math.max(1,(reach+.005)/(l+r));
     const dist=Math.max(.08,reach),d=dest.normalize();
-    const bend=new V(s*.86,-1,-.07);bend.addScaledVector(d,-bend.dot(d)).normalize();
+    const bend=new V(s*(officer?.56:.86),-1,-.07);bend.addScaledVector(d,-bend.dot(d)).normalize();
     const proj=((l*l-r*r)*stretch*stretch+dist*dist)/(2*dist);
     const joint=d.clone().multiplyScalar(proj).addScaledVector(bend,sqrt(Math.max(0,l*l*stretch*stretch-proj*proj)));
     upper.quaternion.setFromUnitVectors(downAxis,joint.clone().normalize());

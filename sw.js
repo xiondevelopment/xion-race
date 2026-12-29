@@ -1,5 +1,6 @@
-const CACHE='xion-race-mobile-31';
+const CACHE='xion-race-mobile-32';
 const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js','aurora.js','chill.js','crew.js','bikes.js','movement.js','street.js','port-azure.js','scenery/crew.webp',
+ 'art-deco-skyscraper.glb','modern-apartment-building.glb','abandoned-hospital-building.glb',
  'scenery/coupe.glb','scenery/patina.webp','scenery/bund.webp','scenery/ridge.webp',
  'scenery/aggregate.webp',
  'scenery/boughs.webp',

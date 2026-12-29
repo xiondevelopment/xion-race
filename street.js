@@ -394,7 +394,7 @@ function createStreetPlay(city){
   const angle=watching?wrap(atan2(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-p.h):0;
   p.gaze+=clamp((abs(angle)<1.45?angle*.75:0)-p.gaze,-dt*2.6,dt*2.6);
   r.pose(p.pace,p.speed,0,false,false,false,{time:a.worldT+p.id*.71,stride,duel:p.move,lateral:p.lateral,
-   gaze:p.gaze,talk:p===partner&&a.time<p.speaking||p.pose==='report'||p.pose==='stop',
+   gaze:p.gaze,sight:p.sight,talk:p===partner&&a.time<p.speaking||p.pose==='report'||p.pose==='stop',
    action:p.stagger>0?{kind:'hit',p:1-p.stagger/.32}:null});
   if(p.hp<=0)r.react('down',p.dead);else if(p.pose)r.react(p.pose,p.pose==='stop'?p.order:a.worldT)
  }
@@ -684,26 +684,42 @@ function createStreetPlay(city){
  function part(parent,geo,mat,x,y,z,angle=0){
   const o=new G.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.y=angle;parent.add(o);return o
  }
+ const clothLabel=new G.MeshBasicMaterial({map:cv(512,144,(x,w,h)=>{
+  x.fillStyle='#121e2a';x.fillRect(0,0,w,h);
+  x.strokeStyle='#687987';x.lineWidth=3;x.setLineDash([8,5]);x.strokeRect(7,7,w-14,h-14);
+  x.fillStyle='#ecf2ef';x.textAlign='center';x.font='900 116px Arial';x.fillText('POLICE',w/2,113,457);
+ })});
+ const crown=new G.MeshStandardMaterial({color:linearColor(0x23364d),roughness:.85});
+ const band=new G.MeshStandardMaterial({color:linearColor(0x111720),roughness:.6});
+ const brass=new G.MeshStandardMaterial({color:linearColor(0xe4c687),metalness:.36,roughness:.45});
+ function fitUniform(head,chest){
+  part(chest,new G.PlaneGeometry(.197,.057),clothLabel,0,.106,.172);
+  part(chest,new G.PlaneGeometry(.258,.072),clothLabel,0,.097,-.172,PI);
+  // Tailored crown, band, curved peak and a raised shield on the front.
+  const profile=[[.094,.17],[.1,.19],[.104,.222],[.096,.247],[.07,.263],[.02,.27],[0,.27]];
+  part(head,new G.LatheGeometry(profile.map(p=>new G.Vector2(...p)),32),crown,0,0,-.005).scale.z=1.14;
+  part(head,new G.CylinderGeometry(.101,.1,.022,36),band,0,.182,-.005).scale.z=1.154;
+  const peak=part(head,new G.CylinderGeometry(.095,.095,.009,32),band,0,.171,.095);
+  peak.rotation.x=.16;peak.scale.z=.94;
+  const line=(pts,r,m)=>part(head,new G.TubeGeometry(new G.CatmullRomCurve3(pts.map(p=>new V(...p))),15,r,5),m,0,0,0);
+  line([[-.101,.19,0],[-.085,.185,.059],[0,.181,.112],[.085,.185,.059],[.101,.19,0]],.0023,brass);
+  for(const s of [-1,1]){
+   part(head,new G.SphereGeometry(.008,9,6),brass,.101*s,.186,.009);
+   line([[s*.063,.195,.084],[s*.064,.225,.09],[s*.044,.255,.071],[0,.27,0]],.0016,band)
+  }
+  const shield=new G.Shape([[-.019,.016],[0,.023],[.019,.016],[.016,-.005],[0,-.022],[-.016,-.005]].map(p=>new G.Vector2(...p)));
+  part(head,new G.ExtrudeGeometry(shield,{depth:.004,bevelThickness:.001,bevelSize:.001,bevelSegments:1}),brass,0,.217,.112);
+  part(head,new G.CircleGeometry(.011,6),navy,0,.218,.118);
+  part(head,new G.CircleGeometry(.005,5),brass,0,.218,.119);
+  batchRigid(head,2);batchRigid(chest,2)
+ }
  function newPatrol(id){
   const car=fleet.copy(2),g=car.g,lamps=[];
   const face=[3,2,0].filter(k=>k!==a.id);
-  const rig=XionCrew.create(face[id%face.length],false,false,[0x1b3047,0x506678,0x192838],id+1);
+  const rig=XionCrew.create(face[id%face.length],false,false,[0x405974,0x273851,0x293c51],id+1);
   const {head,chest}=rig.mounts;
-  const cap=part(head,new G.SphereGeometry(1,22,9,0,PI*2,0,PI*.53),navy,0,.183,-.014);
-  cap.scale.set(.11,.098,.13);
-  part(head,new G.CylinderGeometry(.109,.11,.024,28),navy,0,.186,-.014).scale.z=1.17;
-  part(head,new G.CylinderGeometry(.099,.1,.014,18),navy,0,.177,.091).scale.x=.88;
-  part(head,new G.CircleGeometry(.02,6),new G.MeshStandardMaterial({color:0xf1c67f,metalness:.5}),0,.216,.112);
-  // Fitted carrier, shoulder straps and duty belt move with the torso.
-  const shell=new G.CylinderGeometry(.218,.184,.314,28);
-  part(chest,shell,navy,0,.023,0).scale.z=.775;
-  const trim=new G.MeshStandardMaterial({color:linearColor(0x273a50),roughness:.87});
-  part(rig.mounts.root,new G.CylinderGeometry(.186,.183,.067,24),navy,0,.085,0).scale.z=.765;
+  fitUniform(head,chest);
   for(const side of [-1,1]){
-   part(chest,new G.BoxGeometry(.049,.13,.194),trim,side*.129,.172,0).rotation.z=side*.11;
-   part(rig.mounts.root,new G.BoxGeometry(.056,.102,.076),navy,side*.18,.068,.03);
-   part(chest,new G.BoxGeometry(.073,.101,.041),trim,side*.078,-.046,.145);
-   part(chest,new G.PlaneGeometry(.216,.054),livery,0,.093,side*.174,side<0?PI:0);
    part(g,new G.PlaneGeometry(1.57,.39),livery,side*1.016,.56,-.05,side*PI/2);
    const color=side<0?0xff172d:0x197aff;
    const panel=part(g,new G.BoxGeometry(.43,.102,.19),new G.MeshBasicMaterial({color,toneMapped:false}),side*.235,1.221,-.215);
@@ -733,7 +749,7 @@ function createStreetPlay(city){
   }
   if(!spawn)return;
   Object.assign(u,{hp:135,hits:0,lastHit:-10,fall:null,gaze:0,dead:0,active:true,officerOn:false,returning:false,speed:0,pace:0,pose:'',stagger:0,
-   path:[],nav:0,drive:13,obstacle:null,brake:0,wait:.47,order:0,combo:u.id,move:fists(),draw:0,recoil:0,flash:0,lateral:0});
+   path:[],nav:0,drive:13,obstacle:null,brake:0,wait:.47,order:0,combo:u.id,move:fists(),sight:0,draw:0,recoil:0,flash:0,lateral:0,back:false});
   u.pos.set(spawn.x,0,spawn.z);
   const first=route(u.pos,incident).find(v=>distance(v,u.pos)>.45)||incident;
   u.car.g.rotation.set(0,atan2(first.x-u.pos.x,first.z-u.pos.z),0);u.car.g.visible=u.car.driver.visible=true;
@@ -765,8 +781,8 @@ function createStreetPlay(city){
   const side=(incident.x-u.pos.x)*cos(g.rotation.y)-(incident.z-u.pos.z)*sin(g.rotation.y)>0?1:-1;
   u.foot.copy(u.pos);u.foot.x+=side*1.55*cos(g.rotation.y);u.foot.z-=side*1.55*sin(g.rotation.y);
   resolve(u.foot,.35);u.h=atan2(incident.x-u.foot.x,incident.z-u.foot.z);
-  // Place and pose the rig before its first visible frame, including redispatch.
-  u.speed=u.lateral=u.pace=0;u.back=false;u.pose='';
+  // Pose before showing the reused character, even on the first frame.
+  u.speed=u.lateral=u.pace=u.sight=0;u.back=false;u.pose='';
   u.rig.g.rotation.set(0,u.h,0);animate(u,0)
  }
  // Only respond at range to a drawn weapon. Commit to a visible aim
@@ -783,8 +799,11 @@ function createStreetPlay(city){
   const target=u.draw<.76?probe.copy(a.pos).setY(1.27+a.y):u.mark;
   const x=target.x-u.foot.x,z=target.z-u.foot.z;
   const up=atan2(target.y-1.48,hypot(x,z));
-  rotation.setFromEuler(new G.Euler(-up+.76*max(0,1-u.draw*2)-u.recoil*.14,wrap(atan2(x,z)-m.rotation.y),0,'YXZ'));
-  point.set(-.189,1.46-.21*max(0,1-u.draw*2),.438-u.recoil*.037);
+  // The initial draw is separate from the fire timer. Between shots the
+  // elbows absorb recoil without dropping both arms back to the belt.
+  const raise=u.sight*u.sight*(3-2*u.sight),low=1-raise;
+  rotation.setFromEuler(new G.Euler(-up+.62*low-u.recoil*.134,wrap(atan2(x,z)-m.rotation.y),0,'YXZ'));
+  point.set(-.041-.082*low,1.49-.278*low+u.recoil*.032,.553-.206*low-u.recoil*.043);
   u.rig.hold(point,rotation,false,0,u.recoil);
   w.g.visible=true;w.g.scale.copy(m.scale);w.g.position.copy(point);m.localToWorld(w.g.position);
   w.g.quaternion.copy(m.quaternion).multiply(rotation);
@@ -872,7 +891,8 @@ function createStreetPlay(city){
    }
   }
   if(!melee){m.kind='';m.p=0}
-  if(!ranged)u.draw=u.flash=0;
+  if(!ranged)u.draw=u.flash=u.recoil=0;
+  u.sight=clamp(u.sight+dt*(ranged?2.65:-5),0,1);
   u.h+=wrap(angle-u.h)*min(dt*(m.kind?1.6:9),1);
   u.wait=max(0,u.wait-dt);
   const guardUp=melee&&!m.kind&&u.wait>.42&&!u.stagger;
@@ -909,7 +929,7 @@ function createStreetPlay(city){
   }else if(u.stagger)u.speed=0;
   if(a.car&&abs(a.car.v)>5&&f.distanceTo(a.pos)<1.88&&dt){injure(u,140);a.car.v*=.77}
   animate(u,dt);
-  if(ranged&&!arrest)coverUnit(u,dt,guard);
+  if(ranged&&u.hp&&!arrest)coverUnit(u,dt,guard);
   return u.hp>0&&saw&&!warn&&a.car&&d<3.08&&abs(a.car.v)<1
  }
  function detain(){

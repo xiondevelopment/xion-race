@@ -12,6 +12,14 @@ Select **Free roam**, choose **Port Azure · City** and a lighting preset, then 
 
 Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
+### Exploring the waterfront
+
+From Volt station, drive north past the Marina Wheel and the twin curved hotel towers. Cross Copper Bridge toward the Art Deco spire. Try the same route at sunset for warmer reflections, or at night for the illuminated bridge rails and shop windows.
+
+The city uses three existing building models from the project root. The Art Deco skyscraper, apartment blocks and old hospital have simpler stand-ins that remain in place while their detailed models load. Keep the three GLB files alongside the game scripts when hosting the web version. The offline cache includes them. Low graphics limits building textures to 512 pixels and draws full tree meshes within 23 metres.
+
+Road wear follows street coordinates across junctions and bridge decks. The glazing combines the selected sky with a shared skyline texture. Desktop ambient occlusion and screen-space reflections use the existing post-processing pipeline.
+
 ### Character movement
 
 On foot, press **Space** or tap **Jump**. Your lead foot, arm swing and landing depend on your stride. The four crew members have fitted clothes, idle head turns and facial reactions. Nearby pedestrians can glance at you as they pass.
@@ -26,13 +34,15 @@ Press **V** or tap **Dodge** with empty hands. Hold **A** or **D** as you dodge 
 
 Gunfire, vehicle strikes and assaults raise a five-star wanted level. A one-star report takes 12 seconds to dispatch, two stars take 9 seconds and higher levels take 7 seconds. Units drive to the last reported location, brake, dismount and issue a warning. The map shows responding patrols. Officers approach on foot and can return fire if you keep a weapon drawn. Holster it with **B** to end the armed response. Break sight and stay away until the search expires. Health recovers away from pursuit. The map pauses the encounter.
 
+Officers have fitted vests, radios, duty belts and boots. Their legs reset when they leave a car or recover from a fall. They can maintain a two-handed grip between shots.
+
 You can surrender with **H**, or tap **Surrender**. Losing all health or staying in a stopped vehicle as the arrest meter fills also leads to detention. After arrest you return to the waterfront.
 
 ### Weapons
 
 On foot, press **G** or tap **Weapons** to draw the Kestrel 9. Press again to cycle through the Vela C carbine, Flux SMG, Breaker shotgun, Lynx MR scoped rifle and Warden revolver, then back to empty hands. **B** puts it away. Drag on the scene to aim, use **Z** or right-click for a closer view and tap the scene or press **J** to fire. Hold **J** or the Fire button for automatic fire with the carbine or SMG. The Breaker spreads a shot across nearby targets, the Lynx has a magnified scope and the six-shot Warden has heavier recoil. **T** reloads. Empty magazines refill automatically after the reload animation. Entering a vehicle holsters the weapon. The bike keeps its own mounted controls.
 
-The city uses a fixed rotation of the garage's eight cars and five bikes for moving and parked vehicles. Nearby vehicles share their original meshes. Distant copies use lower-detail geometry derived from those same models. Police use a Solaris X with patrol markings and lights. Civilian and officer behavior runs locally and resets when you leave Free Roam.
+The city uses a fixed rotation of the garage's 14 four-wheel vehicles and five bikes for moving and parked vehicles. Nearby vehicles share their original meshes. Distant copies use lower-detail geometry derived from those same models. Police use a Solaris X with patrol markings and lights. Civilian and officer behavior runs locally and resets when you leave Free Roam.
 
 ## Aurora Bay and Chill Mode
 
