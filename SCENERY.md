@@ -8,9 +8,9 @@ Select **Free roam**, choose **Xion City** and a lighting preset, then pick your
 
 1. **Street network**. Xion City is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Other city buildings have exterior models.
 2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
-3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of ten places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
+3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or a destination. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
 
-Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
+Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between wide and close views on foot or cockpit and chase while driving, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
 ### Azure Palace
 
@@ -113,10 +113,10 @@ Keep new scenery files in the offline list in sw.js. Increment the cache version
 
 ### Xion City services
 
-Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Within 15 metres of the marker, open services again for the local counter.
+Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Park outside and walk through the automatic doors. Press **P** near a member of staff or tap their name to use the counter. The indoor map shows staff in gold, your position in cyan and the exit in green. **M** still opens the city map. At South Docks, use **P** within 15 metres of the terminal marker.
 
 - Faiz owns both South Docks terminals and the five-star Crown Grand. The bank credits ₹1,00,000 and ₹30,000 respectively per active minute in Xion City, even while you control another character. Maps, service menus and hidden tabs pause the clock.
-- Each character starts with ₹5,000 cash and a separate bank account. Xion Bank accepts deposits and withdrawals. Purchases spend cash first and draw any remainder from the bank.
-- The Crown Grand offers deluxe rooms and penthouses. Rest, order meals and check out at reception. A booking lasts until checkout.
-- Meera Mart sells meals and Kabir Market sells first aid kits. Use supplies from the services panel. Request Market Day at the President’s House for a citywide 10% mart discount. Pay outstanding fines at the Police Station.
-- Progress is local to the browser. Run `node tests/city-economy.cjs` to exercise transactions and the payout clock.
+- Each character starts with ₹5,000 cash and a separate bank account. The tellers and three ATMs at Xion Bank accept deposits and withdrawals. The vault officer also handles transfers between cash and your account. Purchases spend cash first and draw any remainder from the bank.
+- Check in at the Crown Grand reception desk. Walk past the brasserie to the Deluxe suite on the left or the Penthouse on the right. Your booking unlocks that suite until you check out at reception. Visit the host for dinner or speak to your suite attendant for rest and room service.
+- Meera Mart sells meals and Kabir Market sells first aid kits. Use supplies from the services panel. At the President’s House, visit the chief of staff for directions and ask President Khan in the rear office to declare Market Day for a 10% discount at both marts. At the Police Station, pay fines at the front desk or request first aid at dispatch.
+- Progress is local to the browser. Run `node tests/city-economy.cjs` for transactions and the payout clock. Run `node tests/city-venues.cjs` for walkable paths, staff access, suite locks and camera collision.

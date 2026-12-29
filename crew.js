@@ -8,7 +8,23 @@ const XionCrew=(()=>{
  const gauss=x=>Math.exp(-x*x);
  const portrait=new THREE.TextureLoader().load('./scenery/crew.webp');
  portrait.encoding=THREE.sRGBEncoding;portrait.anisotropy=4;
- const texCache={};
+ const texCache={},uniforms=new Map();
+ // Share the bind-pose mesh across pedestrians and staff. Uniform colour,
+ // skeleton, expressions and animation remain independent for each person.
+ function dress(model,palette){
+  const geo=new THREE.BufferGeometry(),base=model.body;
+  geo.setIndex(base.index);
+  for(const [key,attr] of Object.entries(base.attributes))geo.setAttribute(key,attr);
+  const colors=base.attributes.color.clone(),tints=palette.map(c=>linearColor(c));
+  for(const [start,end,slot] of model.panels){
+   const tint=tints[slot];
+   for(let i=start;i<end;i++){
+    const light=colors.getX(i);
+    colors.setXYZ(i,light*tint.r,light*tint.g,light*tint.b)
+   }
+  }
+  return geo.setAttribute('color',colors)
+ }
  function surface(){
   if(!texCache.weave){
    texCache.weave=cv(512,512,(ctx,w,h)=>{
@@ -28,7 +44,11 @@ const XionCrew=(()=>{
   const g=new THREE.Group(),lady=id===1,big=id===2;
   const small=low||mobileMode,random=mulb(627+id),segments=small?16:26;
   const height=officer?.992+officer*.012:lady?.948:big?1.046:1,width=officer?1.042:lady?.885:big?1.13:1;
-  const info=wardrobe?[...crew[id].slice(0,3),...wardrobe,crew[id][6]]:crew[id],coat=boss?0x1f1e23:info[3],stripe=boss?0xa81d28:info[4],trousers=suit?coat:info[5];
+  // Negative material IDs distinguish the three editable panels even if
+  // two garments, or a garment and the face, have the same colour.
+  const key=wardrobe&&!boss&&!suit?id+':'+Number(!!officer):null;
+  const palette=key?[-1,-2,-3]:wardrobe;
+  const info=palette?[...crew[id].slice(0,3),...palette,crew[id][6]]:crew[id],coat=boss?0x1f1e23:info[3],stripe=boss?0xa81d28:info[4],trousers=suit?coat:info[5];
   const shirt=wardrobe?0x24303d:id===0?0xd8cfc0:id===3?0x162337:0x17191d,skin=suit?0x252634:info[6];
   const shoe=officer?0x171d24:big?0x714831:id===3?0xe5e6e1:0x201f23,rubber=0x171619,sole=officer?0x13171d:lady||id===3?0xe1ded8:big?0x342920:0x0f1011;
   const armX=big?.225:lady?.192:.207, hipX=lady?.094:.099;
@@ -77,10 +97,12 @@ const XionCrew=(()=>{
    }
    return [px/1536,1-py/1024,amount,base/255]
   }
+  const model=key?(uniforms.get(key)||{panels:[]}):null,hardware=0x93959a;
   const colours=new Map();
   const two=(a,b,t)=>[a,b,t];
   const add=(geo,col,weight,grain=0,light=1,zone=0)=>{
    const {position:p,normal:n,uv}=geo.attributes,off=packet.p.length/3;
+   if(model&&col<0){model.panels.push([off,off+p.count,-col-1]);col=0xffffff}
    if(!colours.has(col))colours.set(col,linearColor(col));
    const color=colours.get(col);
    for(let i=0;i<p.count;i++){
@@ -153,217 +175,220 @@ const XionCrew=(()=>{
   const torso=(x,y)=>y<1.15?two(root,spine,ramp(y,.97,1.15)):two(spine,chest,ramp(y,1.15,1.35));
   const collar=(x,y)=>two(chest,neck,ramp(y,1.495,1.57));
   const waist=lady?.142:big?.182:.171,bust=lady?.19:big?.223:.207,base=lady?1.04:big?.927:.937;
-  form(trousers,root,[[.816,.062,.05],[.85,.135,.095,-.008],[.89,.168,.12,-.013],[.932,.18,.127,-.008],[.967,.175,.119,-.005],[1.016,.162,.107],[1.065,.156,.104]],0,.004);
-  form(shirt,torso,[[.982,.139,.097],[1.007,.15,.094],[1.08,.144,.081],[1.184,.143,.088],[1.225,.146,.096],[1.42,.189,.113],[1.51,.076,.073]]);
-  form(skin,collar,[[1.44,.119,.093],[1.496,.09,.076],[1.543,.071,.068],[1.586,.061,.064,.003],[1.634,.064,.066,.009],[1.667,.069,.071,.022]]);
-  const shape=[[base,.164,.124],[base+.018,.167,.125],[base+.046,.17,.127,-.005,0,.005],[base+.061,.167,.123,0,0,.007],[base+.076,.17,.13,0,0,.008],[1.107,waist-.002,.125,-.009,0,.005],[1.184,waist,.119,-.006,0,.008],[1.201,waist+.006,.123,-.005,0,.006],[1.22,waist,.118,-.003,0,.009],[1.265,waist+.011,.128,-.001,0,.006],[1.328,bust-.016,.135,0],[1.378,bust,.141,.001],[1.421,armX+.003,.123,-.006],[1.461,armX+.003,.104,-.01],[1.485,armX-.019,.088,-.01],[1.507,.118,.083,-.002],[1.522,.078,.077]];
-  // Sculpt the trapezius and shoulder cap. Give the back a natural arc.
-  for(let j=0;j<shape.length;j++){
-   const row=shape[j];
-   if(j<5)row[1]+=lady?.002:.011;
-   if(j>9){row[3]=(row[3]||0)-.009*gauss((row[0]-1.406)/.066);
-    row[2]+=.01*gauss((row[0]-1.375)/.072)}
-   if(j===14)row[1]-=.022
-  }
-  form(coat,torso,shape,0,.0034,small?26:42,.94,1);
-  // V-shaped shirt opening, double zipper tape, yoke and collar.
-  // The wide jacket opening tapers where the collar narrows.
-  const opening=(y,r)=>Math.min(r*.96,suit||officer?.003:blend(id===0?.017:big?.046:.011,big?.094:.045,ramp(y,base,1.48)));
-  add(panel(10,shape.length-3,(u,v,j)=>{
-   const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y,rx);
-   return [x,y,cz+rz*sqrt(1-(x/rx)**2)+.006]
-  },false),shirt,torso);
-  form(coat,collar,[[1.477,.123,.104,-.008],[1.503,.105,.098,-.006],[1.529,.094,.09,-.008],[1.535,.091,.086,-.008]],0,.001);
-  form(rubber,collar,[[1.527,.096,.091,-.008],[1.535,.093,.087,-.008],[1.536,.077,.078,-.003],[1.53,.068,.068,-.003]]);
-  const hardware=0x93959a,thread=officer?0x394758:id===3?0xb7a990:big?0x757354:0x46464b;
-  if(!officer)for(const s of [-1,1]){
-   const edge=shape.slice(0,-2).map(([y,r,d,z=0])=>[s*opening(y,r),y,z+d*sqrt(1-(opening(y,r)/r)**2)+.006]);
-   line(big?coat:rubber,torso,edge,big?.009:.006,22);
-   if(!big)line(hardware,torso,edge.map(([x,y,z])=>[x-s*.002,y,z+.005]),.0017,22);
-   if(big){
-    patch(coat,chest,s*.122,1.362,.117,.096,.1,.019,s*.05,s*.66);
-    patch(0x727252,chest,s*.125,1.394,.128,.099,.033,.012,s*.05,s*.66);
-    oval(0x2b2a24,chest,s*.121,1.393,.139,.006,.006,.006)
-   }else{
-    line(stripe,chest,[[s*.065,1.478,.071],[s*.123,1.472,.081],[s*.201,1.443,.064],[s*.23,1.4,.052]],.005);
-    line(stripe,chest,[[s*.083,1.485,-.095],[s*.149,1.464,-.098],[s*.207,1.432,-.086]],.005);
-    line(thread,torso,[[s*.157,1.383,-.084],[s*.116,1.299,-.112],[s*.108,1.204,-.098],[s*.105,base+.04,-.105]],.0024);
-    line(rubber,torso,[[s*.141,base+.145,.087],[s*.116,base+.1,.106],[s*.085,base+.036,.112]],.006)
+  if(!model?.body){
+   form(trousers,root,[[.816,.062,.05],[.85,.135,.095,-.008],[.89,.168,.12,-.013],[.932,.18,.127,-.008],[.967,.175,.119,-.005],[1.016,.162,.107],[1.065,.156,.104]],0,.004);
+   form(shirt,torso,[[.982,.139,.097],[1.007,.15,.094],[1.08,.144,.081],[1.184,.143,.088],[1.225,.146,.096],[1.42,.189,.113],[1.51,.076,.073]]);
+   form(skin,collar,[[1.44,.119,.093],[1.496,.09,.076],[1.543,.071,.068],[1.586,.061,.064,.003],[1.634,.064,.066,.009],[1.667,.069,.071,.022]]);
+   const shape=[[base,.164,.124],[base+.018,.167,.125],[base+.046,.17,.127,-.005,0,.005],[base+.061,.167,.123,0,0,.007],[base+.076,.17,.13,0,0,.008],[1.107,waist-.002,.125,-.009,0,.005],[1.184,waist,.119,-.006,0,.008],[1.201,waist+.006,.123,-.005,0,.006],[1.22,waist,.118,-.003,0,.009],[1.265,waist+.011,.128,-.001,0,.006],[1.328,bust-.016,.135,0],[1.378,bust,.141,.001],[1.421,armX+.003,.123,-.006],[1.461,armX+.003,.104,-.01],[1.485,armX-.019,.088,-.01],[1.507,.118,.083,-.002],[1.522,.078,.077]];
+   // Sculpt the trapezius and shoulder cap. Give the back a natural arc.
+   for(let j=0;j<shape.length;j++){
+    const row=shape[j];
+    if(j<5)row[1]+=lady?.002:.011;
+    if(j>9){row[3]=(row[3]||0)-.009*gauss((row[0]-1.406)/.066);
+     row[2]+=.01*gauss((row[0]-1.375)/.072)}
+    if(j===14)row[1]-=.022
    }
-  }
-  line(thread,chest,[[-.194,1.429,-.068],[-.131,1.435,-.112],[0,1.405,-.14],[.131,1.435,-.112],[.194,1.429,-.068]],.003,16);
-  line(thread,torso,[[-.122,base+.028,-.092],[0,base+.028,-.131],[.122,base+.028,-.092]],.004);
-  for(const {s,upper,fore,hand,knuckles,tips,thigh,shin,foot} of sides){
-   const x=s*armX,h=s*hipX;
-   const arm=(x,y)=>y>1.39?two(upper,chest,.37*ramp(y,1.398,1.534)):two(fore,upper,ramp(y,1.076,1.207));
-   const short=big&&!suit&&!officer;
-   const sleeve=[[.891,.047,.046],[.921,.05,.046],[.947,.047,.047,0,0,.007],[.964,.056,.057,.004,0,.009],[1.035,.061,.059,.001],[1.075,.065,.066,-.005,0,.011],[1.095,.062,.06,-.003,0,.01],[1.115,.072,.068,-.003,0,.01],[1.143,.067,.068,0,0,.012],[1.18,.067,.067],[1.265,.077,.076],[1.29,.08,.081,0,0,.006],[1.363,.082,.089],[1.416,.086,.097],[1.439,.082,.092,0,-s*.003],[1.461,.069,.082,0,-s*.009],[1.482,.047,.065,0,-s*.022],[1.49,.002,.004,0,-s*.051]];
-   if(short){
-    form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.31,.076,.076]],x,.001);
-    form(coat,arm,[[1.234,.09,.091],[1.248,.091,.093],...sleeve.slice(10)],x,.0045,segments,1,2);
-    if(s===1){form(rubber,fore,[[.919,.044,.04],[.955,.046,.04]],x);oval(hardware,fore,x+.044,.934,.003,.012,.026,.024);oval(0x162435,fore,x+.051,.934,.003,.008,.019,.018)}
-   }else if(officer){
-    form(coat,arm,sleeve,x,.004,segments,1,2);
-    form(0x192432,fore,[[.887,.05,.052],[.894,.052,.054],[.929,.053,.054],[.937,.05,.051]],x)
-   }else{
-    form(coat,arm,sleeve,x,.005,segments,1,2);
-    form(stripe,fore,[[.889,.048,.05],[.899,.051,.052],[.904,.051,.052],[.915,.049,.049]],x);
-    const path=sleeve.slice(1,-3).map(([y,r])=>[x+s*r,y,-.012]);
-    line(stripe,arm,path,lady?.004:.006,19,6);
-    line(thread,arm,path.map(([x,y,z])=>[x-s*.003,y,z-.018]),.002,19);
-    if(id===3||lady)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
-    if(lady)patch(rubber,upper,x+s*.08,1.331,.001,.015,.084,.092)
+   form(coat,torso,shape,0,.0034,small?26:42,.94,1);
+   // V-shaped shirt opening, double zipper tape, yoke and collar.
+   // The wide jacket opening tapers where the collar narrows.
+   const opening=(y,r)=>Math.min(r*.96,suit||officer?.003:blend(id===0?.017:big?.046:.011,big?.094:.045,ramp(y,base,1.48)));
+   add(panel(10,shape.length-3,(u,v,j)=>{
+    const [y,rx,rz,cz=0]=shape[j],x=(2*u-1)*opening(y,rx);
+    return [x,y,cz+rz*sqrt(1-(x/rx)**2)+.006]
+   },false),shirt,torso);
+   form(coat,collar,[[1.477,.123,.104,-.008],[1.503,.105,.098,-.006],[1.529,.094,.09,-.008],[1.535,.091,.086,-.008]],0,.001);
+   form(rubber,collar,[[1.527,.096,.091,-.008],[1.535,.093,.087,-.008],[1.536,.077,.078,-.003],[1.53,.068,.068,-.003]]);
+   const thread=officer?0x394758:id===3?0xb7a990:big?0x757354:0x46464b;
+   if(!officer)for(const s of [-1,1]){
+    const edge=shape.slice(0,-2).map(([y,r,d,z=0])=>[s*opening(y,r),y,z+d*sqrt(1-(opening(y,r)/r)**2)+.006]);
+    line(big?coat:rubber,torso,edge,big?.009:.006,22);
+    if(!big)line(hardware,torso,edge.map(([x,y,z])=>[x-s*.002,y,z+.005]),.0017,22);
+    if(big){
+     patch(coat,chest,s*.122,1.362,.117,.096,.1,.019,s*.05,s*.66);
+     patch(0x727252,chest,s*.125,1.394,.128,.099,.033,.012,s*.05,s*.66);
+     oval(0x2b2a24,chest,s*.121,1.393,.139,.006,.006,.006)
+    }else{
+     line(stripe,chest,[[s*.065,1.478,.071],[s*.123,1.472,.081],[s*.201,1.443,.064],[s*.23,1.4,.052]],.005);
+     line(stripe,chest,[[s*.083,1.485,-.095],[s*.149,1.464,-.098],[s*.207,1.432,-.086]],.005);
+     line(thread,torso,[[s*.157,1.383,-.084],[s*.116,1.299,-.112],[s*.108,1.204,-.098],[s*.105,base+.04,-.105]],.0024);
+     line(rubber,torso,[[s*.141,base+.145,.087],[s*.116,base+.1,.106],[s*.085,base+.036,.112]],.006)
+    }
    }
-   const glove=officer?0x222933:skin;
-   // Thumb crosses the palm. Fingers are relaxed around separate knuckles.
-   form(glove,hand,[[.793,.021,.035],[.817,.027,.043],[.847,.028,.045],[.879,.031,.034],[.916,.032,.031]],x);
-   for(let f=0;f<4;f++){
-    const z=(f-1.5)*.019,end=.729+[.018,.004,0,.009][f],r=.0098;
-    const pts=[[x,.816,z],[x+s*.002,.79,z],[x-s*.012,end+.025,z+.003],[x-s*.024,end,z+.009]];
-    const grip=(x,y)=>y>.784?two(hand,knuckles,ramp(y,.815,.794)):two(knuckles,tips,ramp(y,.78,.756));
-    line(glove,grip,pts,r,8,6);oval(glove,tips,...pts[3],r,r,r,0,6);
-    oval(glove,hand,x+s*.016,.811,z,.009,.016,.011,0,6)
+   line(thread,chest,[[-.194,1.429,-.068],[-.131,1.435,-.112],[0,1.405,-.14],[.131,1.435,-.112],[.194,1.429,-.068]],.003,16);
+   line(thread,torso,[[-.122,base+.028,-.092],[0,base+.028,-.131],[.122,base+.028,-.092]],.004);
+   for(const {s,upper,fore,hand,knuckles,tips,thigh,shin,foot} of sides){
+    const x=s*armX,h=s*hipX;
+    const arm=(x,y)=>y>1.39?two(upper,chest,.37*ramp(y,1.398,1.534)):two(fore,upper,ramp(y,1.076,1.207));
+    const short=big&&!suit&&!officer;
+    const sleeve=[[.891,.047,.046],[.921,.05,.046],[.947,.047,.047,0,0,.007],[.964,.056,.057,.004,0,.009],[1.035,.061,.059,.001],[1.075,.065,.066,-.005,0,.011],[1.095,.062,.06,-.003,0,.01],[1.115,.072,.068,-.003,0,.01],[1.143,.067,.068,0,0,.012],[1.18,.067,.067],[1.265,.077,.076],[1.29,.08,.081,0,0,.006],[1.363,.082,.089],[1.416,.086,.097],[1.439,.082,.092,0,-s*.003],[1.461,.069,.082,0,-s*.009],[1.482,.047,.065,0,-s*.022],[1.49,.002,.004,0,-s*.051]];
+    if(short){
+     form(skin,arm,[[.859,.034,.026],[.914,.035,.031],[.986,.042,.039],[1.06,.057,.052],[1.107,.058,.058],[1.147,.054,.057],[1.215,.066,.067],[1.31,.076,.076]],x,.001);
+     form(coat,arm,[[1.234,.09,.091],[1.248,.091,.093],...sleeve.slice(10)],x,.0045,segments,1,2);
+     if(s===1){form(rubber,fore,[[.919,.044,.04],[.955,.046,.04]],x);oval(hardware,fore,x+.044,.934,.003,.012,.026,.024);oval(0x162435,fore,x+.051,.934,.003,.008,.019,.018)}
+    }else if(officer){
+     form(coat,arm,sleeve,x,.004,segments,1,2);
+     form(0x192432,fore,[[.887,.05,.052],[.894,.052,.054],[.929,.053,.054],[.937,.05,.051]],x)
+    }else{
+     form(coat,arm,sleeve,x,.005,segments,1,2);
+     form(stripe,fore,[[.889,.048,.05],[.899,.051,.052],[.904,.051,.052],[.915,.049,.049]],x);
+     const path=sleeve.slice(1,-3).map(([y,r])=>[x+s*r,y,-.012]);
+     line(stripe,arm,path,lady?.004:.006,19,6);
+     line(thread,arm,path.map(([x,y,z])=>[x-s*.003,y,z-.018]),.002,19);
+     if(id===3||lady)form(stripe,upper,[[1.247,.081,.08],[1.27,.081,.082]],x);
+     if(lady)patch(rubber,upper,x+s*.08,1.331,.001,.015,.084,.092)
+    }
+    const glove=officer?0x222933:skin;
+    // Thumb crosses the palm. Fingers are relaxed around separate knuckles.
+    form(glove,hand,[[.793,.021,.035],[.817,.027,.043],[.847,.028,.045],[.879,.031,.034],[.916,.032,.031]],x);
+    for(let f=0;f<4;f++){
+     const z=(f-1.5)*.019,end=.729+[.018,.004,0,.009][f],r=.0098;
+     const pts=[[x,.816,z],[x+s*.002,.79,z],[x-s*.012,end+.025,z+.003],[x-s*.024,end,z+.009]];
+     const grip=(x,y)=>y>.784?two(hand,knuckles,ramp(y,.815,.794)):two(knuckles,tips,ramp(y,.78,.756));
+     line(glove,grip,pts,r,8,6);oval(glove,tips,...pts[3],r,r,r,0,6);
+     oval(glove,hand,x+s*.016,.811,z,.009,.016,.011,0,6)
+    }
+    line(glove,hand,[[x-s*.009,.852,.019],[x-s*.027,.829,.041],[x-s*.036,.798,.046]],.014,5);
+    const leg=(x,y)=>y>.78?two(thigh,root,ramp(y,.775,.931)):two(shin,thigh,ramp(y,.435,.582));
+    const cargo=officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
+    const pants=[[.116,.063,.073],[.138,.069,.076,-.007,0,.007],[.154,.061,.067,0,0,.01],[.166,.076,.08,-.003,0,.009],[.184,.061,.072,0,0,.012],[.214,.063,.072,0,0,.012],[.241,.061,.069,-.005,0,.007],[.318,.069,.084,-.014],[.375,.074,.081,-.009],[.417,.07,.077,0,0,.012],[.441,.067,.077,0,0,.01],[.462,.074,.085,.003,0,.013],[.476,.068,.083,.008,0,.01],[.514,.075,.087,.009],[.546,.076,.082,.003,0,.009],[.585,.076,.089,0,0,.008],[.69,.086,.096,.006],[.767,.096,.108,.006],[.839,.1,.124,-.006,-.004*s,.007],[.879,.099,.12,-.012,-.006*s,.007],[.931,.09,.12,-.012,-s*.012],[.974,.076,.105,0,-s*.013]];
+    form(trousers,leg,pants.map(([y,r,d,...o])=>[y,r*f,d,...o]),h,.005,segments,1,3);
+    line(thread,leg,pants.slice(5,-1).map(([y,r])=>[h+s*r*f,y,-.012]),.0019,22);
+    if(cargo){
+     patch(trousers,thigh,h+s*.087,.68,.006,.034,.162,.152,.062*s);
+     patch(trousers,thigh,h+s*.101,.739,.006,.02,.047,.161,.044*s);
+     for(const z of [-.054,.055])oval(rubber,thigh,h+s*.113,.731,z,.004,.006,.006)
+    }
+    // Shaped toe cap, tread, upper, tongue, heel and crossed laces.
+    form(sole,foot,[[0,.057,.136,.049],[.011,.067,.15,.05],[.031,.068,.15,.05],[.038,.066,.146,.049]],h,0,segments,.77);
+    form(shoe,foot,[[.032,.065,.144,.05],[.062,.064,.141,.047],[.081,.061,.122,.031],[.103,.061,.095,.011],[.146,.062,.077,-.006],[.169,.059,.073,-.009]],h,.001,segments,.77);
+    patch(rubber,foot,h,.095,-.08,.084,.087,.012);
+    for(let j=0;j<4;j++){
+     const y=.083+j*.013,z=.153-j*.022;
+     line(officer?0x41484d:big?0x29231d:sole,foot,[[h-.039,y-.011,z-.014],[h,y,z],[h+.039,y+.003,z-.026]],.0035,4,4)
+    }
+    if(!officer&&(lady||id===3))line(stripe,foot,[[h+.065*s,.071,-.055],[h+.068*s,.066,.016],[h+.055*s,.073,.105]],.007)
    }
-   line(glove,hand,[[x-s*.009,.852,.019],[x-s*.027,.829,.041],[x-s*.036,.798,.046]],.014,5);
-   const leg=(x,y)=>y>.78?two(thigh,root,ramp(y,.775,.931)):two(shin,thigh,ramp(y,.435,.582));
-   const cargo=officer||big||lady||id===3,f=big?1.1:lady?1.04:1.015;
-   const pants=[[.116,.063,.073],[.138,.069,.076,-.007,0,.007],[.154,.061,.067,0,0,.01],[.166,.076,.08,-.003,0,.009],[.184,.061,.072,0,0,.012],[.214,.063,.072,0,0,.012],[.241,.061,.069,-.005,0,.007],[.318,.069,.084,-.014],[.375,.074,.081,-.009],[.417,.07,.077,0,0,.012],[.441,.067,.077,0,0,.01],[.462,.074,.085,.003,0,.013],[.476,.068,.083,.008,0,.01],[.514,.075,.087,.009],[.546,.076,.082,.003,0,.009],[.585,.076,.089,0,0,.008],[.69,.086,.096,.006],[.767,.096,.108,.006],[.839,.1,.124,-.006,-.004*s,.007],[.879,.099,.12,-.012,-.006*s,.007],[.931,.09,.12,-.012,-s*.012],[.974,.076,.105,0,-s*.013]];
-   form(trousers,leg,pants.map(([y,r,d,...o])=>[y,r*f,d,...o]),h,.005,segments,1,3);
-   line(thread,leg,pants.slice(5,-1).map(([y,r])=>[h+s*r*f,y,-.012]),.0019,22);
-   if(cargo){
-    patch(trousers,thigh,h+s*.087,.68,.006,.034,.162,.152,.062*s);
-    patch(trousers,thigh,h+s*.101,.739,.006,.02,.047,.161,.044*s);
-    for(const z of [-.054,.055])oval(rubber,thigh,h+s*.113,.731,z,.004,.006,.006)
+   // Hem band, back yoke, hip pockets and stitched reinforcement.
+   if(!suit&&!officer){
+    form(coat,torso,[[base-.009,.178,.136],[base+.013,.181,.137],[base+.025,.178,.136]],0,.001,segments,.92);
+    for(const s of [-1,1]){
+     const seam=[[s*.153,base+.08,-.06],[s*.133,1.205,-.079],[s*.148,1.326,-.101],[s*.174,1.41,-.083]];
+     line(thread,torso,seam,.0018,12);
+     line(rubber,torso,seam.map(([x,y,z])=>[x-s*.004,y,z-.001]),.003,12);
+     const loop=[[s*.088,.916,-.135],[s*.09,.953,-.132],[s*.093,.988,-.119]];
+     line(trousers,root,loop,.011,6);
+     const pocket=[[s*.056,.899,-.133],[s*.1,.892,-.132],[s*.147,.881,-.103]];
+     line(thread,root,pocket,.002,7);
+     for(let k=0;k<5;k++)oval(thread,root,s*(.064+k*.016),.896-k*.002,-.134+k*.005,.0016,.001,.002,0,6)
+    }
+    line(thread,torso,[[.155,1.384,-.093],[.082,1.363,-.135],[0,1.35,-.143],[-.082,1.363,-.135],[-.155,1.384,-.093]],.002,17);
+    if(id===0||id===1){
+     line(hardware,torso,[[.133,1.27,.095],[.095,1.255,.116],[.061,1.244,.128]],.0028,9);
+     patch(hardware,torso,.066,1.232,.129,.009,.027,.005,.16);
+     for(const s of [-1,1])oval(hardware,collar,s*.052,1.514,.074,.004,.004,.003)
+    }
    }
-   // Shaped toe cap, tread, upper, tongue, heel and crossed laces.
-   form(sole,foot,[[0,.057,.136,.049],[.011,.067,.15,.05],[.031,.068,.15,.05],[.038,.066,.146,.049]],h,0,segments,.77);
-   form(shoe,foot,[[.032,.065,.144,.05],[.062,.064,.141,.047],[.081,.061,.122,.031],[.103,.061,.095,.011],[.146,.062,.077,-.006],[.169,.059,.073,-.009]],h,.001,segments,.77);
-   patch(rubber,foot,h,.095,-.08,.084,.087,.012);
-   for(let j=0;j<4;j++){
-    const y=.083+j*.013,z=.153-j*.022;
-    line(officer?0x41484d:big?0x29231d:sole,foot,[[h-.039,y-.011,z-.014],[h,y,z],[h+.039,y+.003,z-.026]],.0035,4,4)
-   }
-   if(!officer&&(lady||id===3))line(stripe,foot,[[h+.065*s,.071,-.055],[h+.068*s,.066,.016],[h+.055*s,.073,.105]],.007)
-  }
-  // Hem band, back yoke, hip pockets and stitched reinforcement.
-  if(!suit&&!officer){
-   form(coat,torso,[[base-.009,.178,.136],[base+.013,.181,.137],[base+.025,.178,.136]],0,.001,segments,.92);
-   for(const s of [-1,1]){
-    const seam=[[s*.153,base+.08,-.06],[s*.133,1.205,-.079],[s*.148,1.326,-.101],[s*.174,1.41,-.083]];
-    line(thread,torso,seam,.0018,12);
-    line(rubber,torso,seam.map(([x,y,z])=>[x-s*.004,y,z-.001]),.003,12);
-    const loop=[[s*.088,.916,-.135],[s*.09,.953,-.132],[s*.093,.988,-.119]];
-    line(trousers,root,loop,.011,6);
-    const pocket=[[s*.056,.899,-.133],[s*.1,.892,-.132],[s*.147,.881,-.103]];
-    line(thread,root,pocket,.002,7);
-    for(let k=0;k<5;k++)oval(thread,root,s*(.064+k*.016),.896-k*.002,-.134+k*.005,.0016,.001,.002,0,6)
-   }
-   line(thread,torso,[[.155,1.384,-.093],[.082,1.363,-.135],[0,1.35,-.143],[-.082,1.363,-.135],[-.155,1.384,-.093]],.002,17);
-   if(id===0||id===1){
-    line(hardware,torso,[[.133,1.27,.095],[.095,1.255,.116],[.061,1.244,.128]],.0028,9);
-    patch(hardware,torso,.066,1.232,.129,.009,.027,.005,.16);
-    for(const s of [-1,1])oval(hardware,collar,s*.052,1.514,.074,.004,.004,.003)
-   }
-  }
-  // Layer a lined neck opening over the knit base layer. The pocket
-  // flaps and stitching follow the same joints as the underlying fabric.
-  if(!suit&&!officer){
-   const edge=id===0?0x343435:big?0x40412e:lady?0x522c22:0x465066;
-   for(const s of [-1,1]){
-    const a=s*.109;
-    // Tailored rear pockets give the pelvis and upper legs a continuous silhouette.
-    const pocket=panel(9,8,(u,v)=>{
-     const q=(u-.5)*.12,y=.812+v*.106+.032*abs(u-.5)*(1-v);
-     const z=-.009-(.107+.018*v)*sqrt(1-(q/.108)**2)-.011*sin(PI*u)*sin(PI*v);
-     return [a+q,y,z]
-    },false);
-    const joint=sides[s===1?1:0].thigh,weight=(x,y)=>two(joint,root,ramp(y,.798,.921));
-    add(pocket,trousers,weight,.08,1.18,3);
-    line(thread,weight,[[a-.053,.909,-.12],[a,.907,-.138],[a+.053,.909,-.12]],.0013,9);
-    line(edge,torso,[[s*.152,base+.032,-.066],[s*.123,1.212,-.096],[s*.143,1.36,-.119],[s*.166,1.427,-.084]],.004,13);
-    if(!big){
-     const band=panel(8,4,(u,v)=>{
-      const x=(u-.5)*.111,y=1.289+v*.066;
-      return [s*(armX+.079*sqrt(1-(x/.087)**2)+.003),y,x-.007]
+   // Layer a lined neck opening over the knit base layer. The pocket
+   // flaps and stitching follow the same joints as the underlying fabric.
+   if(!suit&&!officer){
+    const edge=id===0?0x343435:big?0x40412e:lady?0x522c22:0x465066;
+    for(const s of [-1,1]){
+     const a=s*.109;
+     // Tailored rear pockets give the pelvis and upper legs a continuous silhouette.
+     const pocket=panel(9,8,(u,v)=>{
+      const q=(u-.5)*.12,y=.812+v*.106+.032*abs(u-.5)*(1-v);
+      const z=-.009-(.107+.018*v)*sqrt(1-(q/.108)**2)-.011*sin(PI*u)*sin(PI*v);
+      return [a+q,y,z]
      },false);
-     const sleeve=sides[s===1?1:0].upper;
-     add(band,edge,sleeve,.08);
-     for(const z of [-.017,.008])line(stripe,sleeve,[[s*(armX+.078),1.302,z-.013],[s*(armX+.082),1.324,z],[s*(armX+.079),1.34,z+.02]],.0032,6);
+     const joint=sides[s===1?1:0].thigh,weight=(x,y)=>two(joint,root,ramp(y,.798,.921));
+     add(pocket,trousers,weight,.08,1.18,3);
+     line(thread,weight,[[a-.053,.909,-.12],[a,.907,-.138],[a+.053,.909,-.12]],.0013,9);
+     line(edge,torso,[[s*.152,base+.032,-.066],[s*.123,1.212,-.096],[s*.143,1.36,-.119],[s*.166,1.427,-.084]],.004,13);
+     if(!big){
+      const band=panel(8,4,(u,v)=>{
+       const x=(u-.5)*.111,y=1.289+v*.066;
+       return [s*(armX+.079*sqrt(1-(x/.087)**2)+.003),y,x-.007]
+      },false);
+      const sleeve=sides[s===1?1:0].upper;
+      add(band,edge,sleeve,.08);
+      for(const z of [-.017,.008])line(stripe,sleeve,[[s*(armX+.078),1.302,z-.013],[s*(armX+.082),1.324,z],[s*(armX+.079),1.34,z+.02]],.0032,6);
+     }
+     // Jacket welt and zip stop.
+     line(hardware,torso,[[s*.149,base+.125,.077],[s*.127,base+.1,.099],[s*.095,base+.062,.115]],.0018,8);
+     oval(hardware,torso,s*.094,base+.06,.119,.004,.006,.003)
     }
-    // Jacket welt and zip stop.
-    line(hardware,torso,[[s*.149,base+.125,.077],[s*.127,base+.1,.099],[s*.095,base+.062,.115]],.0018,8);
-    oval(hardware,torso,s*.094,base+.06,.119,.004,.006,.003)
+    if(!big){
+     const y=base+.05;
+     patch(hardware,torso,-.037,y,.132,.014,.018,.007);
+     patch(0x525459,torso,-.034,y-.013,.137,.008,.025,.003,.2)
+    }
    }
-   if(!big){
-    const y=base+.05;
-    patch(hardware,torso,-.037,y,.132,.014,.018,.007);
-    patch(0x525459,torso,-.034,y-.013,.137,.008,.025,.003,.2)
+   if(officer){
+    // The carrier, webbing and belt are skinned with the shirt. The belt
+    // follows the hips while the shoulder panels turn with the upper back.
+    const vest=0x202c3d,tape=0x3e5166,web=0x304155,boot=0x171d23,brass=0xd4ba7b;
+    const chestW=big?.224:.212;
+    form(vest,torso,[
+     [1.072,.155,.11],[1.082,.199,.144],[1.096,.201,.148],[1.109,.196,.145],
+     [1.21,.195,.146],[1.27,.203,.153],[1.336,chestW,.164],
+     [1.389,chestW,.166],[1.428,.173,.154],[1.447,.139,.131],[1.452,.113,.107]
+    ],0,.0015,small?24:36,.78);
+    form(boot,root,[[.941,.167,.124],[.95,.199,.152],[.961,.201,.154],
+     [1.014,.2,.155],[1.026,.198,.151],[1.03,.171,.124]],0,0,26,.88);
+    patch(0x677582,root,0,.986,.155,.085,.05,.011);
+    patch(boot,root,0,.986,.162,.064,.031,.006);
+    patch(0x536270,root,0,.986,.166,.013,.027,.003);
+    // Flush fabric panels carry the printed chest and back patches.
+    patch(web,chest,0,1.361,.155,.204,.069,.031);
+    patch(web,chest,0,1.352,-.154,.266,.081,.032);
+    for(const s of [-1,1]){
+     const limb=sides[s===1?1:0],x=s*.127;
+     // Woven shoulder yoke. Follow the collar from the front to the back.
+     const strap=[[1.362,.133],[1.427,.127],[1.462,.103],[1.494,.067],[1.505,.006],[1.494,-.074],[1.454,-.11],[1.394,-.128]];
+     add(panel(7,strap.length-1,(u,v,j)=>{
+      const [y,z]=strap[j],q=(u-.5)*.061;
+      return [x+q,y-.003*(2*u-1)**2,z-.48*s*q*Math.sign(z)]
+     },false),web,chest,.11);
+     for(const dx of [-.025,.025])line(tape,chest,strap.map(([y,z])=>[x+dx,y,z-.48*s*dx*Math.sign(z)]),.0016,12,4);
+     patch(boot,chest,x,1.425,.139,.066,.022,.018,0,s*.46);
+     patch(tape,chest,x,1.427,.147,.048,.009,.008,0,s*.46);
+     // Utility pouches, seams, snaps and side cinch bands.
+     for(const j of [0,1]){
+      const a=s*(.031+.059*j),z=.169-.013*j;
+      patch(web,torso,a,1.215,z-.016,.055,.125,.039,0,s*(.13+.24*j));
+      patch(tape,torso,a,1.248,z+.006,.056,.045,.016,0,s*(.13+.24*j));
+      oval(boot,torso,a,1.235,z+.015,.006,.006,.005,0,7)
+     }
+     for(let j=0;j<3;j++){
+      const y=1.147+j*.054;
+      line(web,torso,[[s*.093,y,.134],[s*.161,y,.097],[s*.197,y,.053],[s*.2,y,-.024],[s*.181,y,-.079],[s*.115,y,-.131]],.011,12,5);
+      line(tape,torso,[[s*.147,y,-.118],[s*.094,y,-.14],[0,y,-.153]],.004,7,4)
+     }
+     patch(boot,root,s*.186,.979,.046,.066,.117,.091,0,s*.33);
+     patch(web,root,s*.205,1.011,.053,.04,.039,.095,0,s*.33);
+     patch(boot,root,s*.095,.983,.147,.055,.093,.04,0,s*.38);
+     oval(tape,root,s*.096,.991,.17,.007,.007,.006);
+     // Shield sewn to the sleeve. The patch follows the arm as it bends.
+     const outer=s*(armX+.085);
+     oval(vest,limb.upper,outer,1.346,0,.009,.059,.046);
+     for(const [col,d,r] of [[brass,.007,.003],[web,.009,.0013]]){
+      line(col,limb.upper,[[.035,.032],[.04,0],[.035,-.032],[-.012,-.029],[-.043,0],[-.012,.029],[.035,.032]]
+       .map(([y,z])=>[outer+s*d,1.346+y,z]),r,16,4)
+     }
+     for(const dy of [-.01,.006])line(0xc2ccdb,limb.upper,[[outer+s*.011,1.348+dy,-.018],[outer+s*.011,1.36+dy,0],[outer+s*.011,1.348+dy,.018]],.0036,4,4);
+     // High-laced duty boots, ankle cuff and padded heel.
+     const h=s*hipX;
+     form(boot,limb.shin,[[.129,.073,.078],[.169,.073,.081],[.181,.078,.084],[.197,.075,.079],[.201,.066,.073]],h);
+     form(0x0e141c,limb.foot,[[.003,.062,.141,.049],[.011,.071,.155,.048],[.03,.07,.153,.048]],h,0,segments,.76);
+     for(let j=0;j<3;j++)patch(boot,limb.foot,h,.013,.15-j*.083,.139,.02,.032)
+    }
+    // Shoulder radio and coiled lead.
+    patch(boot,chest,-.133,1.331,.146,.065,.091,.036,0,-.48);
+    for(let j=0;j<5;j++)patch(0x4c5e6c,chest,-.14,1.314+.009*j,.163,.043,.003,.006,0,-.48);
+    line(boot,chest,[[-.135,1.377,.14],[-.142,1.438,.123],[-.138,1.497,.058],[-.134,1.5,-.023]],.005,12);
+    oval(0x83b6be,chest,-.131,1.365,.17,.004,.004,.004)
    }
-  }
-  if(officer){
-   // The carrier, webbing and belt are skinned with the shirt. The belt
-   // follows the hips while the shoulder panels turn with the upper back.
-   const vest=0x202c3d,tape=0x3e5166,web=0x304155,boot=0x171d23,brass=0xd4ba7b;
-   const chestW=big?.224:.212;
-   form(vest,torso,[
-    [1.072,.155,.11],[1.082,.199,.144],[1.096,.201,.148],[1.109,.196,.145],
-    [1.21,.195,.146],[1.27,.203,.153],[1.336,chestW,.164],
-    [1.389,chestW,.166],[1.428,.173,.154],[1.447,.139,.131],[1.452,.113,.107]
-   ],0,.0015,small?24:36,.78);
-   form(boot,root,[[.941,.167,.124],[.95,.199,.152],[.961,.201,.154],
-    [1.014,.2,.155],[1.026,.198,.151],[1.03,.171,.124]],0,0,26,.88);
-   patch(0x677582,root,0,.986,.155,.085,.05,.011);
-   patch(boot,root,0,.986,.162,.064,.031,.006);
-   patch(0x536270,root,0,.986,.166,.013,.027,.003);
-   // Flush fabric panels carry the printed chest and back patches.
-   patch(web,chest,0,1.361,.155,.204,.069,.031);
-   patch(web,chest,0,1.352,-.154,.266,.081,.032);
-   for(const s of [-1,1]){
-    const limb=sides[s===1?1:0],x=s*.127;
-    // Woven shoulder yoke. Follow the collar from the front to the back.
-    const strap=[[1.362,.133],[1.427,.127],[1.462,.103],[1.494,.067],[1.505,.006],[1.494,-.074],[1.454,-.11],[1.394,-.128]];
-    add(panel(7,strap.length-1,(u,v,j)=>{
-     const [y,z]=strap[j],q=(u-.5)*.061;
-     return [x+q,y-.003*(2*u-1)**2,z-.48*s*q*Math.sign(z)]
-    },false),web,chest,.11);
-    for(const dx of [-.025,.025])line(tape,chest,strap.map(([y,z])=>[x+dx,y,z-.48*s*dx*Math.sign(z)]),.0016,12,4);
-    patch(boot,chest,x,1.425,.139,.066,.022,.018,0,s*.46);
-    patch(tape,chest,x,1.427,.147,.048,.009,.008,0,s*.46);
-    // Utility pouches, seams, snaps and side cinch bands.
-    for(const j of [0,1]){
-     const a=s*(.031+.059*j),z=.169-.013*j;
-     patch(web,torso,a,1.215,z-.016,.055,.125,.039,0,s*(.13+.24*j));
-     patch(tape,torso,a,1.248,z+.006,.056,.045,.016,0,s*(.13+.24*j));
-     oval(boot,torso,a,1.235,z+.015,.006,.006,.005,0,7)
-    }
-    for(let j=0;j<3;j++){
-     const y=1.147+j*.054;
-     line(web,torso,[[s*.093,y,.134],[s*.161,y,.097],[s*.197,y,.053],[s*.2,y,-.024],[s*.181,y,-.079],[s*.115,y,-.131]],.011,12,5);
-     line(tape,torso,[[s*.147,y,-.118],[s*.094,y,-.14],[0,y,-.153]],.004,7,4)
-    }
-    patch(boot,root,s*.186,.979,.046,.066,.117,.091,0,s*.33);
-    patch(web,root,s*.205,1.011,.053,.04,.039,.095,0,s*.33);
-    patch(boot,root,s*.095,.983,.147,.055,.093,.04,0,s*.38);
-    oval(tape,root,s*.096,.991,.17,.007,.007,.006);
-    // Shield sewn to the sleeve. The patch follows the arm as it bends.
-    const outer=s*(armX+.085);
-    oval(vest,limb.upper,outer,1.346,0,.009,.059,.046);
-    for(const [col,d,r] of [[brass,.007,.003],[web,.009,.0013]]){
-     line(col,limb.upper,[[.035,.032],[.04,0],[.035,-.032],[-.012,-.029],[-.043,0],[-.012,.029],[.035,.032]]
-      .map(([y,z])=>[outer+s*d,1.346+y,z]),r,16,4)
-    }
-    for(const dy of [-.01,.006])line(0xc2ccdb,limb.upper,[[outer+s*.011,1.348+dy,-.018],[outer+s*.011,1.36+dy,0],[outer+s*.011,1.348+dy,.018]],.0036,4,4);
-    // High-laced duty boots, ankle cuff and padded heel.
-    const h=s*hipX;
-    form(boot,limb.shin,[[.129,.073,.078],[.169,.073,.081],[.181,.078,.084],[.197,.075,.079],[.201,.066,.073]],h);
-    form(0x0e141c,limb.foot,[[.003,.062,.141,.049],[.011,.071,.155,.048],[.03,.07,.153,.048]],h,0,segments,.76);
-    for(let j=0;j<3;j++)patch(boot,limb.foot,h,.013,.15-j*.083,.139,.02,.032)
-   }
-   // Shoulder radio and coiled lead.
-   patch(boot,chest,-.133,1.331,.146,.065,.091,.036,0,-.48);
-   for(let j=0;j<5;j++)patch(0x4c5e6c,chest,-.14,1.314+.009*j,.163,.043,.003,.006,0,-.48);
-   line(boot,chest,[[-.135,1.377,.14],[-.142,1.438,.123],[-.138,1.497,.058],[-.134,1.5,-.023]],.005,12);
-   oval(0x83b6be,chest,-.131,1.365,.17,.004,.004,.004)
+   if(model)model.body=finish()
   }
   const cloth=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,map:surface(),roughness:id===0||suit?.55:.88,side:THREE.DoubleSide});
   cloth.onBeforeCompile=shader=>{
@@ -376,7 +401,7 @@ const XionCrew=(()=>{
      diffuseColor.rgb*=mix(1.,clamp(crease*crease,.26,3.15),min(1.,vPanel.z*1.38));
     }`)
   };
-  const shell=new THREE.SkinnedMesh(finish(),cloth);
+  const shell=new THREE.SkinnedMesh(model?dress(model,wardrobe):finish(),cloth);
   g.add(shell);shell.add(root);shell.frustumCulled=false;shell.receiveShadow=shell.castShadow=true;
   shell.updateMatrixWorld(true);const skeleton=new THREE.Skeleton(bones);shell.bind(skeleton);
   const expression=new THREE.Vector4();
@@ -386,40 +411,44 @@ const XionCrew=(()=>{
    fullFace(figure,0,.122,0,.92,mat(stripe),mat(0x132735),mat(0x202029),mat(0xd5d9e1))
   }else{
    begin();
-   // Face atlas landmarks: eye centre, eye spacing, roll, nose, mouth, chin.
-   // The asymmetric UVs remove the yaw of each original crew portrait.
-   const [cx,ey,span,roll,nose,lip,chin,left,right]=[
-    [214,110,56,-.14,222,226,211,151,276],
-    [629,139,52,.16,626,621,226,558,670],
-    [951,103,62,-.12,947,954,207,900,1031],
-    [1369,106,55,-.16,1376,1382,196,1311,1433]
-   ][id];
-   const faceMask=[];
-   const rings=[
-    [-.122,.021,.057,.031],[-.115,.042,.061,.032],[-.1,.058,.066,.028],[-.082,.069,.075,.017],[-.064,.073,.082,.009],[-.042,.079,.091,0],[-.019,.08,.097,-.003],[0,.078,.099,-.007],[.019,.079,.102,-.007],[.042,.082,.103,-.009],[.066,.08,.099,-.012],[.088,.065,.087,-.013],[.105,.047,.057,-.012],[.113,.006,.019,-.012]
-   ];
-   const n=small?52:82,m=small?44:70;
-   const faceGeo=panel(n,m,(u,v)=>{
-    const y=blend(-.122,.113,v);let j=1;while(j<rings.length-1&&rings[j][0]<y)j++;
-    const a=(u-.5)*TAU,A=rings[j-1],B=rings[j],t=(y-A[0])/(B[0]-A[0]);
-    const r=blend(A[1],B[1],t)*(lady?.946:1),x=r*sin(a),depth=blend(A[2],B[2],t),z0=blend(A[3],B[3],t);
-    let z=z0+depth*cos(a);
-    if(cos(a)>0){
-     const xx=abs(x),eye=gauss((xx-.032)/.022);
-     z+=.012*gauss((xx-.046)/.021)*gauss((y+.027)/.029);
-     z+=eye*(.006*gauss((y-.015)/.012)-.005*gauss(y/.009));
-     z+=.018*gauss(x/.011)*gauss((y+.018)/.033)+.022*gauss(x/.016)*gauss((y+.035)/.012);
-     z+=.008*gauss(x/.035)*gauss((y+.063)/.016)+.007*gauss(x/.025)*gauss((y+.102)/.013)
-    }
-    const center=blend(blend(cx,nose,ramp(y,.005,-.035)),lip,ramp(y,-.035,-.068));
-    const unit=abs(x)/(.032*(lady?.95:1)),d=x<0?-1:1;
-    const edge=x<0?center-left:right-center;
-    const disp=d*(unit<1?unit*span*.5:blend(span*.5,edge,sat((abs(x)-.032)/(r-.032+.00001))));
-    const py=ey-y*(chin-ey)/.121+disp*roll;
-    faceMask.push(ramp(cos(a),.03,.64)*ramp(y,.094,.059)*ramp(y,-.122,-.109));
-    return [x,y+.125,z,(center+disp)/1536,1-py/1024]
-   });
-   faceGeo.setAttribute('coverage',new THREE.Float32BufferAttribute(faceMask,1));
+   let faceGeo=model?.face;
+   if(!faceGeo){
+    // Face atlas landmarks: eye centre, eye spacing, roll, nose, mouth, chin.
+    // The asymmetric UVs remove the yaw of each original crew portrait.
+    const [cx,ey,span,roll,nose,lip,chin,left,right]=[
+     [214,110,56,-.14,222,226,211,151,276],
+     [629,139,52,.16,626,621,226,558,670],
+     [951,103,62,-.12,947,954,207,900,1031],
+     [1369,106,55,-.16,1376,1382,196,1311,1433]
+    ][id];
+    const faceMask=[];
+    const rings=[
+     [-.122,.021,.057,.031],[-.115,.042,.061,.032],[-.1,.058,.066,.028],[-.082,.069,.075,.017],[-.064,.073,.082,.009],[-.042,.079,.091,0],[-.019,.08,.097,-.003],[0,.078,.099,-.007],[.019,.079,.102,-.007],[.042,.082,.103,-.009],[.066,.08,.099,-.012],[.088,.065,.087,-.013],[.105,.047,.057,-.012],[.113,.006,.019,-.012]
+    ];
+    const n=small?52:82,m=small?44:70;
+    faceGeo=panel(n,m,(u,v)=>{
+     const y=blend(-.122,.113,v);let j=1;while(j<rings.length-1&&rings[j][0]<y)j++;
+     const a=(u-.5)*TAU,A=rings[j-1],B=rings[j],t=(y-A[0])/(B[0]-A[0]);
+     const r=blend(A[1],B[1],t)*(lady?.946:1),x=r*sin(a),depth=blend(A[2],B[2],t),z0=blend(A[3],B[3],t);
+     let z=z0+depth*cos(a);
+     if(cos(a)>0){
+      const xx=abs(x),eye=gauss((xx-.032)/.022);
+      z+=.012*gauss((xx-.046)/.021)*gauss((y+.027)/.029);
+      z+=eye*(.006*gauss((y-.015)/.012)-.005*gauss(y/.009));
+      z+=.018*gauss(x/.011)*gauss((y+.018)/.033)+.022*gauss(x/.016)*gauss((y+.035)/.012);
+      z+=.008*gauss(x/.035)*gauss((y+.063)/.016)+.007*gauss(x/.025)*gauss((y+.102)/.013)
+     }
+     const center=blend(blend(cx,nose,ramp(y,.005,-.035)),lip,ramp(y,-.035,-.068));
+     const unit=abs(x)/(.032*(lady?.95:1)),d=x<0?-1:1;
+     const edge=x<0?center-left:right-center;
+     const disp=d*(unit<1?unit*span*.5:blend(span*.5,edge,sat((abs(x)-.032)/(r-.032+.00001))));
+     const py=ey-y*(chin-ey)/.121+disp*roll;
+     faceMask.push(ramp(cos(a),.03,.64)*ramp(y,.094,.059)*ramp(y,-.122,-.109));
+     return [x,y+.125,z,(center+disp)/1536,1-py/1024]
+    });
+    faceGeo.setAttribute('coverage',new THREE.Float32BufferAttribute(faceMask,1));
+    if(model)model.face=faceGeo
+   }
    // Face landmarks in head space. The jaw and cheeks follow the bones,
    // while the lids close over the eye texture without stretching the iris.
    const complex=new THREE.MeshStandardMaterial({map:portrait,roughness:.65});
@@ -452,44 +481,49 @@ const XionCrew=(()=>{
    };
    const face=new THREE.Mesh(faceGeo,complex);face.castShadow=true;figure.add(face);
    if(officer)face.scale.set(1.035,1,.968);
-   const hair=id===1?0x2a201b:id===3?0x241a17:0x181717;
-   for(const s of [-1,1]){
-    oval(skin,head,s*.078,1.676,.004,.014,.028,.016,s*-.15);
-    oval(0x8e5041,head,s*.088,1.675,.006,.005,.016,.008);
-    if(!officer&&(lady||big))oval(hardware,head,s*.087,1.656,.006,.004,.005,.004)
-   }
-   if(!boss){
-    // Hairline wraps behind the ears. Swept ridges and flyaways follow it.
-    const hairPoint=(a,v,d=0)=>{
-     const bottom=1.607+.151*ramp(cos(a),-.71,.77)-.026*gauss((abs(a)-1.32)/.22)+.003*sin(9*a)+.002*sin(22*a);
-     const crest=officer?0:(id===0?.004:id===3?.007:.002)*sin(a*5+v*7)*sin(v*PI);
-     const cap=officer?1.791:big?1.817:lady?1.828:id===3?1.849:1.84;
-     const y=blend(bottom,cap,v)+crest,k=sqrt(Math.max(.001,1-((y-1.71)/.142)**2))*(1-ramp(v,.74,1)*.992);
-     const w=officer?.084:big?.087:lady?.092:.091;
-     return [(w*k+d)*sin(a)+.013*v,(y-headY),(.116*k+d)*cos(a)-.023-.019*v]
-    };
-    const putHair=(p)=>[p[0],p[1]+headY,p[2]+.012];
-    add(panel(small?48:78,20,(u,v)=>putHair(hairPoint((u-.5)*TAU,v))),hair,head,.18,(x,y,z)=>.8+.28*ramp(y,1.64,1.799));
-    for(let l=0,len=small?56:112;l<len;l++){
-     const a=l/len*TAU-PI,r=big?.00085:lady?.00155:.0011+random()*.0018;
-     const pts=Array.from({length:8},(_,j)=>{
-      const v=j/7,turn=big?.05*v:lady?-.47*sin(a)*v:.82*v+.17*sin(v*7+l*2);
-      const p=putHair(hairPoint(a+turn,v,big?.0005:.0005+sin(PI*v)*(.002+random()*.003)));
-      p[1]+=id===3?.009*sin(12*v+l):.004*cos(9*v+l);
-      return p
-     });
-     line(l%7===0?0x382b24:l%3===1?0x110f0e:hair,head,pts,r,small?7:12,4)
+   let hairGeo=model?.hair;
+   if(!hairGeo){
+    const hair=id===1?0x2a201b:id===3?0x241a17:0x181717;
+    for(const s of [-1,1]){
+     oval(skin,head,s*.078,1.676,.004,.014,.028,.016,s*-.15);
+     oval(0x8e5041,head,s*.088,1.675,.006,.005,.016,.008);
+     if(!officer&&(lady||big))oval(hardware,head,s*.087,1.656,.006,.004,.005,.004)
     }
-    if(lady){
-     oval(hair,pony,0,1.784,-.108,.051,.055,.056);
-     for(let j=0;j<24;j++){
-      const a=j*2.4,k=.012+.024*random();
-      line(j%3?hair:0x37241e,pony,[[0,1.794,-.106],[k*sin(a),1.802,-.161+k*cos(a)],[k*sin(a),1.702,-.182+k*cos(a)],[.012+k*cos(a),1.578,-.193+k*sin(a)],[.023+k*sin(a),1.419+random()*.082,-.21+k*cos(a)]],.009+random()*.008,13,5)
+    if(!boss){
+     // Hairline wraps behind the ears. Swept ridges and flyaways follow it.
+     const hairPoint=(a,v,d=0)=>{
+      const bottom=1.607+.151*ramp(cos(a),-.71,.77)-.026*gauss((abs(a)-1.32)/.22)+.003*sin(9*a)+.002*sin(22*a);
+      const crest=officer?0:(id===0?.004:id===3?.007:.002)*sin(a*5+v*7)*sin(v*PI);
+      const cap=officer?1.791:big?1.817:lady?1.828:id===3?1.849:1.84;
+      const y=blend(bottom,cap,v)+crest,k=sqrt(Math.max(.001,1-((y-1.71)/.142)**2))*(1-ramp(v,.74,1)*.992);
+      const w=officer?.084:big?.087:lady?.092:.091;
+      return [(w*k+d)*sin(a)+.013*v,(y-headY),(.116*k+d)*cos(a)-.023-.019*v]
+     };
+     const putHair=(p)=>[p[0],p[1]+headY,p[2]+.012];
+     add(panel(small?48:78,20,(u,v)=>putHair(hairPoint((u-.5)*TAU,v))),hair,head,.18,(x,y,z)=>.8+.28*ramp(y,1.64,1.799));
+     for(let l=0,len=small?56:112;l<len;l++){
+      const a=l/len*TAU-PI,r=big?.00085:lady?.00155:.0011+random()*.0018;
+      const pts=Array.from({length:8},(_,j)=>{
+       const v=j/7,turn=big?.05*v:lady?-.47*sin(a)*v:.82*v+.17*sin(v*7+l*2);
+       const p=putHair(hairPoint(a+turn,v,big?.0005:.0005+sin(PI*v)*(.002+random()*.003)));
+       p[1]+=id===3?.009*sin(12*v+l):.004*cos(9*v+l);
+       return p
+      });
+      line(l%7===0?0x382b24:l%3===1?0x110f0e:hair,head,pts,r,small?7:12,4)
      }
-     for(const s of [-1,1])line(hair,head,[[s*.068,1.784,.072],[s*.073,1.718,.05],[s*.07,1.626,.071]],.003,8)
+     if(lady){
+      oval(hair,pony,0,1.784,-.108,.051,.055,.056);
+      for(let j=0;j<24;j++){
+       const a=j*2.4,k=.012+.024*random();
+       line(j%3?hair:0x37241e,pony,[[0,1.794,-.106],[k*sin(a),1.802,-.161+k*cos(a)],[k*sin(a),1.702,-.182+k*cos(a)],[.012+k*cos(a),1.578,-.193+k*sin(a)],[.023+k*sin(a),1.419+random()*.082,-.21+k*cos(a)]],.009+random()*.008,13,5)
+      }
+      for(const s of [-1,1])line(hair,head,[[s*.068,1.784,.072],[s*.073,1.718,.05],[s*.07,1.626,.071]],.003,8)
+     }
     }
+    hairGeo=finish();
+    if(model){model.hair=hairGeo;uniforms.set(key,model)}
    }
-   const hairGeo=finish(),locks=new THREE.SkinnedMesh(hairGeo,new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,side:THREE.DoubleSide,roughness:.73}));
+   const locks=new THREE.SkinnedMesh(hairGeo,new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,side:THREE.DoubleSide,roughness:.73}));
    if(!texCache.hair)texCache.hair=cv(512,256,(ctx,w,h)=>{
     const rng=mulb(802);ctx.fillStyle='#cecece';ctx.fillRect(0,0,w,h);
     for(let j=0;j<1700;j++){
