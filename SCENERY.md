@@ -24,6 +24,8 @@ Approach Mira, Ayan or Rafiq on foot with empty hands. Use **N** to talk and **O
 
 Choose **M → Old village · East road** in Xion City. The drive from Azure Palace is about 5.23 km each way. Follow the blue markers east through Kesar Pass, Amber Dunes, Cedar Forest and Valley Farms. The village is reached by road. The city teleport menu can set the route there.
 
+For the mountain view, take the east road in daylight. Look for **Kesar Lookout** on the left before Amber Dunes. Pull off onto the gravel, stop the car, and walk along the cable railing above the wooded valley. The map marks the lookout in gold. Use **C** to switch between the two walking views. On mobile, **Ultra** enables real-time shadows and bloom. **Normal** reduces distant foliage and rendering cost.
+
 Stop a car at the palace gate or in the motor court. Press **N** or tap **Take family**. Mira and Ayan ride with you, and the GPS suggests Old village if you have no other destination. Press **E** when stopped to get out and explore together. They follow on foot and climb back in when you enter a car. Stop back at Azure Palace and press **N** to drop them off. Switching to a bike sends them home.
 
 The village streets loop around the square. Walk up to a stall north of the well and press **P** to buy food with rupees. Visit the guest house on the north side of the main street, or take a side lane to see the horses.

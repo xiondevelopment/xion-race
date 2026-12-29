@@ -165,6 +165,11 @@ function createPortAzure(){
   if(a.drone)return;
   const p=a.pos,q=C.position,walking=!!a.footView&&dt!==undefined;
   palace.camera(a,q);
+  if(walking&&p.x>670&&!a.closeView){
+   // Keep the path in frame along the ridge, with the hiker off centre.
+   const w=clamp((p.x-670)/85,0,1),angle=a.footView.angle??a.heading;
+   q.x+=w*(.91*sin(angle)-.48*cos(angle));q.z+=w*(.91*cos(angle)+.48*sin(angle));q.y-=.22*w
+  }
   if(venues.inside)q.y=min(q.y,3.97);
   // The lintel is solid even when the glass doors slide apart.
   for(const b of venues.buildings){
@@ -192,7 +197,30 @@ function createPortAzure(){
  }
  const scene=new G.Scene(),night=future||MAP_ID==='metro',skyDome=sky.clone(),dawn=MAP_ID==='sunset'||MAP_ID==='fortress';
  scene.add(skyDome);
+ // The mountain panorama sits behind the 3D foothills. Keep the city's sky
+ // uniforms live (time of day, clouds and the asynchronously loaded sky).
+ if(sky.material?.isShaderMaterial){
+  const m=skyDome.material=sky.material.clone(),distant=photoLoader.load('./scenery/ridge.webp');
+  distant.wrapS=G.RepeatWrapping;distant.minFilter=G.LinearFilter;
+  m.uniforms={...sky.material.uniforms,countryRange:{value:distant}};
+  m.fragmentShader='uniform sampler2D countryRange;\n'+m.fragmentShader.replace('gl_FragColor=vec4(mix(haze,rgb',`
+   float farEast=smoothstep(615.,975.,cameraPosition.x);
+   float altitude=asin(clamp(d.y,-1.,1.));
+   // The north-facing wall of the range is visible from the eastbound road.
+   vec2 angle=vec2(uv.x+.081,.283+altitude*2.04);
+   vec3 crags=texture2D(countryRange,vec2(angle.x,clamp(angle.y,.005,.995))).rgb;
+   crags=crags*${night?'vec3(.105,.16,.24)':dawn?'vec3(1.,.82,.7)':'vec3(.91,.96,1.)'};
+   vec3 skyMist=${night?'vec3(.16,.22,.30)':dawn?'vec3(.76,.68,.61)':'vec3(.74,.79,.82)'};
+   crags=mix(crags,skyMist,.49+.24*cloud);
+   rgb=mix(rgb,crags,farEast*(1.-smoothstep(.20,.348,altitude)));
+   gl_FragColor=vec4(mix(haze,rgb`)
+ }
+
  scene.fog=new G.FogExp2(night?0x11203a:dawn?0xe0ac8a:0x9bb9cb,low?.00258:mobileMode?.00196:night?.00174:.00136);
+ const cityHaze=scene.fog.color.clone(),cityDensity=scene.fog.density;
+ const ruralHaze=new G.Color(night?0x29394d:dawn?0x988782:0x8c9ea8);
+ const skylight=new G.HemisphereLight(night?0x92a9ca:0xcad7e7,night?0x494d63:0xccbca1,0);
+ scene.add(skylight);
  const sunlight=new G.DirectionalLight(night?0x95b7ff:lighting[5],night?1.41:dawn?4.05:4.29);
  sunlight.castShadow=true;sunlight.shadow.mapSize.setScalar(min(R.capabilities.maxTextureSize||3072,mobileMode?1024:2048));
  Object.assign(sunlight.shadow.camera,{left:-83,right:83,top:83,bottom:-83,near:1,far:550});
@@ -601,6 +629,14 @@ function createPortAzure(){
    Object.assign(asphalt,{map:roadMat.map,normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap,needsUpdate:true})
   }
   village.tick(a);venues.tick(a,dt,frozen,business.room(a.id));business.tick(a);palace.tick(a,dt,frozen);cull(a.pos);
+  const rural=clamp((a.pos.x-610)/190,0,1);
+  skylight.intensity=rural*(night?.29:1.12);
+  scene.fog.density=cityDensity+(max(cityDensity,.00236)-cityDensity)*rural;
+  scene.fog.color.copy(cityHaze).lerp(ruralHaze,rural);
+  const size=rural>.5?43:83,shadow=sunlight.shadow.camera;
+  if(shadow.right!==size){
+   Object.assign(shadow,{left:-size,right:size,top:size,bottom:-size});shadow.updateProjectionMatrix()
+  }
   sunlight.position.copy(a.pos).addScaledVector(SD,226);sunlight.position.y+=dawn?38:68;sunlight.target.position.copy(a.pos);
   if(night){
    lightStreet(a.pos,dt);
@@ -636,7 +672,7 @@ function createPortAzure(){
     totalEmissiveRadiance+=lights.rgb*lights.rgb*lights.a*(.09+.36*edge);`);
   if(R.roadReflections)s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=clamp(.78-.33*edge+.64*drift.x,.34,.89);')
  };
- sheet(water,0,-2.2,0,4200,4200,0xffffff,0,9999);
+ sheet(water,-745,-2.2,0,2710,4200,0xffffff,0,9999);
  const meadow=tiled(metal(0x9db081,.91,0,{map:photoLoader.load('./scenery/meadow.webp',t=>{t.encoding=G.sRGBEncoding;t.wrapS=t.wrapT=G.RepeatWrapping;t.needsUpdate=true})}),9,9);
  // Keep each bay close to its real dimensions, even on short buildings.
  // The atlas repeats every six floors. Offset it per instance without
@@ -1067,7 +1103,7 @@ function createPortAzure(){
  // The tree atlas and close models match the circuit's woodland species.
  const canopy=[],atlas=photoLoader.load('./scenery/treeline.webp');atlas.encoding=G.sRGBEncoding;
  const leaf=new G.MeshLambertMaterial({map:atlas,alphaTest:.39,side:G.DoubleSide,color:0x678276});
- for(const id of [0,1,2,5]){
+ for(const id of [0,1,2,5,3,4,7]){
   const g=new G.PlaneGeometry(1.56,1.04).translate(0,.5,0),{uv,normal}=g.attributes;
   for(let i=0;i<4;i++){uv.setXY(i,(id%4+.008+uv.getX(i)*.984)/4,(1-Math.floor(id/4)+.008+uv.getY(i)*.984)/2);normal.setXYZ(i,0,1,0)}
   canopy.push({id,g,items:[],rural:[]})
@@ -1095,28 +1131,39 @@ function createPortAzure(){
   Promise.all([new G.GLTFLoader().loadAsync('./scenery/woodland.glb'),photoLoader.loadAsync('./scenery/boughs.webp')]).then(([model,map])=>{
    map.encoding=G.sRGBEncoding;map.flipY=false;
    const m=new G.MeshStandardMaterial({map,alphaTest:.39,side:G.DoubleSide,roughness:.91,vertexColors:true});
+   // Cut the shadow out of the same foliage atlas as the visible branches.
+   const foliageDepth=new G.MeshDepthMaterial({map,alphaTest:.39,side:G.DoubleSide,depthPacking:G.RGBADepthPacking});
    for(const b of canopy){
     const src=model.scene.getObjectByName('tree'+b.id);
-    if(src){lastTrees.x=9999;b.near=instances(src.geometry,m,b.capacity);b.near.castShadow=ultra}
+    if(!src)continue;
+    lastTrees.x=9999;b.near=instances(src.geometry,m,b.capacity);
+    b.near.castShadow=ultra;b.near.customDepthMaterial=foliageDepth;
+    b.near.count=b.capacity;b.near.setColorAt(0,colour(0xffffff));b.near.count=0
    }
   }).catch(()=>console.warn('City using tree atlas'))
  }
- const lastTrees=new V(9999,0,9999);
+ const lastTrees=new V(9999,0,9999),treeWhite=colour(0xffffff);
  function woods(){
   if(C.position.distanceToSquared(lastTrees)<.16)return;
   lastTrees.copy(C.position);
   for(const b of canopy){
    b.far.count=0;if(b.near)b.near.count=0;
+   if(C.position.x<120&&!b.items.length)continue;
    const stands=C.position.x<120?[b.items]:C.position.x>1100?[b.rural]:[b.items,b.rural];
    for(const stand of stands)for(const t of stand){
     const dx=C.position.x-t.x,dz=C.position.z-t.z,d2=dx*dx+dz*dz;
     if(d2>(mobileMode?270:465)**2)continue;
-    const near=b.near&&d2<(low?23:mobileMode?38:68)**2,o=near?b.near:b.far;
-    dummy.position.set(t.x,.034,t.z);dummy.rotation.set(0,near?t.angle:Math.atan2(dx,dz),0);
-    if(!near)o.setColorAt(o.count,t.tint);
+    const near=b.near&&d2<(low?23:mobileMode?38:t.nearTint?51:68)**2,o=near?b.near:b.far;
+    if(o.count>=b.capacity)continue;
+    dummy.position.set(t.x,t.y??.034,t.z);dummy.rotation.set(0,near?t.angle:Math.atan2(dx,dz),0);
+    o.setColorAt(o.count,near?t.nearTint||treeWhite:t.tint);
     dummy.scale.setScalar(t.h);dummy.updateMatrix();o.setMatrixAt(o.count++,dummy.matrix)
    }
-   b.far.instanceColor.needsUpdate=b.far.instanceMatrix.needsUpdate=true;if(b.near)b.near.instanceMatrix.needsUpdate=true
+   for(const mesh of [b.far,b.near])if(mesh?.count){
+    mesh.instanceMatrix.updateRange.count=mesh.count*16;
+    mesh.instanceColor.updateRange.count=mesh.count*3;
+    mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+   }
   }
  }
  const wheelGroup=new G.Group();scene.add(wheelGroup);
@@ -2053,6 +2100,7 @@ function createPortAzure(){
    waypoint.instanceMatrix.needsUpdate=true;
    text=(a.tour?a.tour.i+1+'/'+a.tour.stops.length+' · ':'')+a.dest.title+' · '+Math.round(length)+' m'
   }
+  if(a.pos.x>1250&&a.pos.x<1460&&a.car&&sin(a.heading)>.3)text='Kesar Lookout · Left in '+Math.round(1510-a.pos.x)+' m';
   if(palace.together)text='Mira + Ayan · '+text;
   $('portZone').textContent=zone(a.pos);$('portNav').textContent=text;
   mapDraw(a,false)
@@ -2836,7 +2884,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
  const desert=x=>smooth(1840,2200,x)*(1-smooth(2750,3050,x));
  const forest=x=>smooth(2760,3080,x)*(1-smooth(4340,4570,x));
  const width=x=>11+5*smooth(604,690,x)+7*desert(x)+126*smooth(4330,4515,x);
- const zone=x=>x<1930?'Kesar Pass':x<2930?'Amber Dunes':x<4430?'Cedar Forest':x<4660?'Valley Farms':'Old village';
+ const zone=x=>lookout(x)>.5?'Kesar Lookout':x<1930?'Kesar Pass':x<2930?'Amber Dunes':x<4430?'Cedar Forest':x<4660?'Valley Farms':'Old village';
  const points=[];
  for(let x=origin;x<end;x+=14)points.push({x,z:line(x)});
  points.push({x:end,z:Z});
@@ -2865,7 +2913,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   p.x=min(p.x,end-r);
   const guard=p.x>670&&p.x<4490&&desert(p.x)<.6;
   const half=guard?(8.45-r)*hypot(1,slope(p.x)):width(p.x)-r,mid=line(p.x);
-  p.z=clamp(p.z,mid-half,mid+half);return true
+  p.z=clamp(p.z,mid-half-lookout(p.x)*17,mid+half);return true
  }
  const root=new G.Group();root.name='Kesar Pass to Old village';scene.add(root);
  const cube=new G.BoxGeometry(),cylinder=new G.CylinderGeometry(.5,.5,1,10);
@@ -2881,23 +2929,170 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   map.wrapS=map.wrapT=G.RepeatWrapping;map.encoding=G.sRGBEncoding;
   map.anisotropy=min(mobileMode?2:8,R.capabilities.getMaxAnisotropy());return map
  }
+ // Shared photographs are projected in metres. On cliff faces the stone
+ // coordinates switch to the two vertical planes to avoid texture streaks.
+ let granite,gravel,grass,wear,rockMat,soilMat,grassMat,glassMat,canvasMat,stoneMat,roadPaint,laneMat;
+ function surface(mat,key,body,uniforms={},bump=''){
+  const compile=mat.onBeforeCompile,base=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>base+'-village-'+key;
+  mat.onBeforeCompile=s=>{
+   compile.call(mat,s);
+   for(const [name,value] of Object.entries(uniforms))s.uniforms[name]={value};
+   const declarations=Object.keys(uniforms).map(k=>'uniform sampler2D '+k+';').join('\n');
+   s.vertexShader='varying vec3 site;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    #ifdef USE_INSTANCING
+     site=(instanceMatrix*vec4(position,1.)).xyz;
+    #else
+     site=position;
+    #endif`);
+   s.fragmentShader='varying vec3 site;\n'+declarations+'\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    ${body}
+   `);
+   if(key==='mountain'||key==='outcrop')s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',`
+     #include <fog_fragment>
+     #ifdef USE_FOG
+      float mist=(.26*smoothstep(28.,290.,fogDepth)+.29*(1.-smoothstep(-139.,-18.,site.y)))*(1.-fogFactor);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,mist);
+     #endif`);
+   if(bump)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+bump)
+  };
+  return mat
+ }
+ const outcrops=[],tuft=new G.PlaneGeometry(1.72,1).translate(0,.47,0);
+ function botany(){
+  const r=mulb(4571);
+  for(let k=0;k<3;k++){
+   const geo=new G.IcosahedronGeometry(.5,k?1:0),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const t=1+.21*noise(x*4+17*k,z*3+y*2);
+    p.setXYZ(i,x*t+y*.19,Math.max(-.41,min(.37,y*t))+.085*x+.026*sin(22*z),z*t+.16*x)
+   }
+   geo.computeVertexNormals();outcrops.push(geo)
+  }
+  // Backlit seed heads and folded blades, with the darkest colour at the
+  // roots. Each pair of cards shares a single mipmapped alpha cutout.
+  const map=cv(256,160,(c,w,h)=>{
+   for(let i=0;i<124;i++){
+    const x=128+(r()-.5)*69,lean=(r()-.5)*172,head=i%12===0;
+    const y=h-(head?151:62+r()*78)*(1-abs(lean)*.004),b=x+lean,mid=x+lean*.31;
+    const grd=c.createLinearGradient(0,h,0,y),v=.5+.5*r();
+    const shade=(x,y,z)=>'rgb('+floor(v*x)+','+floor(v*y)+','+floor(v*z)+')';
+    grd.addColorStop(0,shade(51,46,29));grd.addColorStop(.5,shade(157,158,98));grd.addColorStop(1,shade(244,228,158));
+    c.fillStyle=grd;c.beginPath();c.moveTo(x-2,h);c.quadraticCurveTo(mid-3,y-17,b,y);
+    c.quadraticCurveTo(mid+3,y-16,x+2,h);c.fill();
+    if(head){c.fillStyle=shade(255,233,174);c.beginPath();c.ellipse(b,y,2.5,10,lean*.009,0,pi*2);c.fill()}
+   }
+  });
+  grassMat=new G.MeshLambertMaterial({side:G.DoubleSide,map,alphaTest:.31});
+  for(let i=0;i<4;i++)tuft.attributes.normal.setXYZ(i,0,1,0)
+ }
+ function countryMaterials(){
+  granite=texture('stone');gravel=texture('grit');grass=texture('meadow');
+  wear=texture('patina');wear.encoding=G.LinearEncoding;
+  // Light and dark veins break up rock faces. Larger samples vary the
+  // mineral colour at a different scale from the fine fractured surface.
+  const rockShader=`
+    vec3 slopeN=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
+    vec3 wt=pow(slopeN,vec3(4.));wt/=dot(wt,vec3(1.));
+    float farRock=smoothstep(28.,182.,length(vViewPosition));
+    vec3 coords=site*.147+sin(site.zxy*.048)*.31;
+    float stone=dot(wt,vec3(texture2D(crag,coords.zy).r,texture2D(crag,coords.xz).r,texture2D(crag,coords.xy).r));
+    float fissure=texture2D(crag,site.xz*.023+site.y*.019).r;
+    float formation=texture2D(crag,(site.xz*.0084+site.y*.0081)).r;
+    stone=mix(stone,formation*.57+fissure*.43,farRock);
+    float strata=smoothstep(.22,.92,stone*.69+fissure*.31);
+    vec3 mineral=vec3(.78,.745,.68)*pow(max(.06,stone),3.7)*(.56+.51*strata)*(.4+.71*fissure);
+  `;
+  const detail=low?'':`
+    vec3 dpX=dFdx(-vViewPosition),dpY=dFdy(-vViewPosition);
+    vec3 vx=cross(dpY,normal),vy=cross(normal,dpX);
+    float det=dot(dpX,vx);
+    vec3 grad=dFdx(roughHeight)*vx+dFdy(roughHeight)*vy;
+    normal=normalize(normal-sign(det)*grad/max(.00001,abs(det)));
+  `;
+  terrainMat=surface(metal(0xffffff,.97,0),'mountain',rockShader+`
+    vec2 p=site.xz;
+    float sand=smoothstep(1840.,2200.,site.x)*(1.-smoothstep(2750.,3050.,site.x));
+    float nearTrail=smoothstep(1470.,1520.,site.x)*(1.-smoothstep(1600.,1650.,site.x));
+    float path=nearTrail*(1.-smoothstep(6.,9.,abs(site.z-22.-.00175*(site.x-1586.)*(site.x-1586.))));
+    float patchy=texture2D(erosion,p*.029).b;
+    float grain=texture2D(erosion,p*.16).g;
+    float varis=texture2D(erosion,p*.0052).r;
+    vec3 soil=texture2D(earth,p*.282+patchy*.011).rgb;
+    vec3 chips=texture2D(earth,p*.76).rgb;
+    float rifts=texture2D(crag,p*.69).r;
+    vec3 field=texture2D(sod,p*.143).rgb;
+    float dirt=smoothstep(.46,.82,.48*patchy+.24*varis+.28*grain+path);
+    float rockiness=smoothstep(.12,.56,1.-slopeN.y+.37*(patchy-.48)+.17*(grain-.5)+smoothstep(40.,200.,site.y)*.44);
+    vec3 ground=mix(pow(field,vec3(2.2))*vec3(1.18,1.49,1.04),pow(soil,vec3(2.2))*vec3(1.32,1.38,1.37),dirt);
+    vec3 dunes=pow(soil,vec3(1.56))*vec3(1.31,1.24,1.06);
+    mineral*=mix(vec3(1.),vec3(1.42,.77,.52),sand);
+    vec3 landscape=mix(mix(ground,dunes,sand),mineral,rockiness);
+    vec3 dust=pow(soil,vec3(2.04))*vec3(1.09,1.25,1.41);
+    vec3 trail=mix(dust,vec3(.5,.444,.389)*pow(rifts,3.4),smoothstep(.37,.68,grain*.57+patchy*.43));
+    landscape=mix(landscape,trail*(.58+chips.r),path);
+    landscape*=mix(1.,.59+fissure*.45,farRock);
+    // Broken, shaded woodland below the tree line, with exposed rock on steeper faces.
+    float highland=smoothstep(47.,164.,length(vViewPosition));
+    highland*=max(smoothstep(-8.,44.,site.y),smoothstep(165.,251.,length(vViewPosition)));
+    float timberline=1.-smoothstep(98.,192.,site.y+67.*(varis-.5));
+    float stands=smoothstep(.21,.56,.47*varis+.39*patchy+.28*grain-.33*rockiness);
+    vec3 alpine=mix(vec3(.108,.105,.102),vec3(.031,.046,.036),timberline*stands);
+    alpine*=(.55+grain*.69)*(.44+formation*.62+varis*.33);
+    landscape=mix(landscape,alpine,highland*(1.-sand*.75)*.97);
+    float snow=smoothstep(277.,381.,site.y+52.*(grain-.5))*smoothstep(.41,.81,slopeN.y);
+    diffuseColor.rgb=mix(landscape,vec3(.69,.73,.76),snow)*(.52+.46*patchy+.54*varis);
+    float roughHeight=mix(mix(grain*.038,stone*.17,rockiness),.051*rifts+.034*chips.r,path)*(1.-farRock);
+  `,{crag:granite,erosion:wear,earth:gravel,sod:grass},detail);
+  rockMat=surface(metal(0xffffff,.94,0),'outcrop',rockShader+`
+    float abrasion=texture2D(crag,site.xz*.79+site.y*.39).r;
+    diffuseColor.rgb*=mineral*(.52+abrasion*.86);
+    float roughHeight=stone*.092+abrasion*.032;
+  `,{crag:granite},detail);
+  soilMat=surface(metal(0xffeed2,.98,0,{map:gravel}),'verge',`
+    float grain=texture2D(erosion,site.xz*.071).g;
+    diffuseColor.rgb*=vec3(1.21,1.38,1.56)*(.52+grain);
+    float roughHeight=texelColor.r*.025;
+  `,{erosion:wear},detail);
+  roadSurface=surface(metal(0xffffff,.89,0,{map:roadMat.map||texture('track'),normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap}),'asphalt',`
+    float lane=abs(vUv.y*6.-6.9);
+    float tread=abs(abs(lane-3.35)-.95);
+    vec3 marks=texture2D(erosion,site.xz*.071).rgb;
+    float grit=texture2D(erosion,site.xz*.8).r;
+    float rubber=1.-smoothstep(.09,.71,tread+marks.r*.09);
+    float dust=smoothstep(5.46,7.05,lane+.42*(marks.g-.45));
+    diffuseColor.rgb*=1.32+marks.r*.94+grit*.76-rubber*.43;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.177,.126),dust*marks.g);
+  `,{erosion:wear});
+  roadSurface.normalScale.setScalar(.73);
+  roadPaint=color=>surface(metal(color,.85,0),'worn-paint',`
+    float hit=texture2D(erosion,site.xz*.56).b;
+    diffuseColor.rgb*=.17+.65*smoothstep(.21,.89,hit);
+  `,{erosion:wear});
+ }
  function materials(){
+  countryMaterials();botany();
   const detail=mulb(8903);
   const tile=cv(256,256,(c,w,h)=>{
    c.fillStyle='#662d1d';c.fillRect(0,0,w,h);
    for(let j=0;j<8;j++)for(let i=-1;i<9;i++){
-    const x=i*32+(j%2)*16,y=j*32;
-    c.fillStyle=['#e0774e','#cf6942','#b85436','#d66645'][floor(detail()*4)];
-    c.fillRect(x+1,y,30,29);c.fillStyle='#ffd69366';c.fillRect(x+2,y,4,28);
-    c.fillStyle='#54291666';c.fillRect(x+24,y,6,29)
+    const x=i*32,y=j*32;
+    const row=c.createLinearGradient(x,y,x+32,y);
+    for(const [step,col] of [[0,'#6d4834'],[.13,'#b0775b'],[.32,'#e1a47b'],[.65,'#b37253'],[1,'#6e3926']])row.addColorStop(step,col);
+    c.fillStyle=row;c.fillRect(x,y,32,30);
+    c.fillStyle='rgba(62,37,20,'+detail()*.26+')';c.fillRect(x,y,32,30);
+    c.fillStyle='#39190966';c.fillRect(x,y,32,3)
    }
   });
   const brick=cv(512,512,(c,w,h)=>{
    c.fillStyle='#7a6650';c.fillRect(0,0,w,h);
    for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
     const x=i*64+(j%2)*32,y=j*32;
-    const value=125+floor(detail()*84);
-    c.fillStyle='rgb('+value+','+(value-13)+','+(value-32)+')';c.fillRect(x+1,y+1,61,29);
+    const value=149+floor(detail()*53);
+    c.fillStyle='rgb('+value+','+(value-9)+','+(value-19)+')';c.fillRect(x+1,y+1,62,30);
     c.fillStyle='#ffedcf77';c.fillRect(x+2,y+1,60,2)
    }
    for(let i=0;i<18000;i++){c.fillStyle=i%2?'#1e1a1730':'#fffde638';c.fillRect(detail()*w,detail()*h,2,2)}
@@ -2911,11 +3106,46 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    }
    for(let y=0;y<h;y+=32){c.fillStyle='#351b13a1';c.fillRect(0,y,w,2)}
   });
-  const repeat=(map,u,v)=>tiled(metal(0xffffff,.93,0,{map}),u,v);
-  roofMat=repeat(tile,2.25,2.6);brickMat=repeat(brick,3.5,3.5);plankMat=repeat(timber,2.1,1.6);
-  turfMat=repeat(texture('meadow'),8,8);
-  roadSurface=metal(0xafacab,.94,0,{map:roadMat.map||texture('grit'),normalMap:roadMat.normalMap,side:G.DoubleSide});
-  roadSurface.normalScale.setScalar(.56)
+  const repeat=(map,u,v,rough=.87,bump=.021)=>tiled(metal(0xffffff,rough,0,{map,bumpMap:low?null:map,bumpScale:bump}),u,v);
+  function weather(base,key,amount){
+   return surface(base,key,`
+     vec3 n=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
+     vec2 slab=vec2(site.x+site.z,site.y);
+     if(n.y>.65)slab=site.xz;
+     float veins=texture2D(crag,slab*.247).r;
+     vec3 grime=texture2D(erosion,slab*.072).rgb;
+     float weather=(.38+veins*.55+grime.g*.39+grime.r*.28);
+     float dust=1.-smoothstep(.01,1.68,site.y);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(weather),${amount.toFixed(2)});
+     diffuseColor.rgb*=1.-dust*(.24+.18*grime.b)*(1.-n.y);
+   `,{crag:granite,erosion:wear})
+  }
+  // Warm lime render, handmade tile, green shutters and weathered masonry.
+  // Material colour varies per cottage. The dark footings and grime run
+  // in world coordinates, independent of wall segment and roof dimensions.
+  stoneMat=weather(repeat(granite,4.1,4.1,.98,.065),'lime',.83);
+  roofMat=weather(repeat(tile,2.6,2.89,.81,.055),'pantile',.74);
+  brickMat=weather(repeat(brick,4.22,4.6,.96,.048),'stonework',1.);
+  plankMat=weather(repeat(timber,1.94,2,.83,.019),'wood',.55);
+  turfMat=surface(repeat(grass,6.4,6.4,.95,.026),'meadow',`
+    float bare=texture2D(erosion,site.xz*.037).g;
+    vec3 gravel=texture2D(earth,site.xz*.27).rgb;
+    diffuseColor.rgb=mix(diffuseColor.rgb,pow(gravel,vec3(2.2)),smoothstep(.53,.79,bare)*.75)*(.58+bare);
+  `,{erosion:wear,earth:gravel});
+  glassMat=metal(0xffffff,.22,.48,{envMapIntensity:.85,emissive:night?0xf99a50:0x000000,emissiveIntensity:night?.94:0});
+  canvasMat=weather(repeat(granite,.73,.65,1,.008),'cloth',.53);
+  laneMat=surface(repeat(brick,5.13,5.74,.92,.05),'lane',`
+    vec2 p=site.xz;
+    vec3 r=texture2D(erosion,p*.071).rgb;
+    float fleck=texture2D(crag,p*.47).r;
+    vec3 dirt=pow(texture2D(earth,p*.38).rgb,vec3(2.2));
+    float run=abs(p.y-154.);
+    float track=1.-smoothstep(.1,.59,abs(abs(run-3.)-.89)+.17*(r.g-.5));
+    float shoulder=smoothstep(6.,9.8,run+.72*r.g)*(1.-smoothstep(10.,14.,run));
+    float dust=smoothstep(.37,.78,r.r*.41+r.b*.46+.39*shoulder);
+    vec3 paving=diffuseColor.rgb*(.29+fleck*.82+r.g*.44);
+    diffuseColor.rgb=mix(paving,dirt*vec3(1.28,1.49,1.68),dust)*(.9+.31*r.b-.21*track);
+  `,{crag:granite,erosion:wear,earth:gravel})
  }
  // Indexed ribbons give continuous bends with no triangular gaps between
  // straight segments. Each two-metre shoulder slopes into the terrain.
@@ -2934,48 +3164,102 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   geo.setAttribute('uv',new G.Float32BufferAttribute(uv,2));geo.setIndex(faces);geo.computeVertexNormals();
   const mesh=new G.Mesh(geo,material);mesh.receiveShadow=true;root.add(mesh)
  }
- const relief=(x,v)=>{
-  const side=Math.sign(v),d=abs(v),f=forest(x),sand=desert(x),q=x*.019+side*7;
-  const foot=width(x)+1;
-  if(d<=foot)return -.046;
-  const t=d-foot,noise=sin(q+t*.041)+.53*sin(q*2.7-t*.07)+.26*sin(q*6+t*.11);
-  const ridge=(1-sand)*(.7+.24*cos(q*.46))+sand*.17;
-  return -.046+smooth(gate,795,x)*(smooth(0,110,t)*(1+noise*.32)*ridge*(192-f*75)+
-    smooth(0,25,t)*(3+3.8*ridge)*(1+sin(q+v*.113))+
-    smooth(90,410,t)*(74+73*sin(q*.32+side))*(1-.66*sand))
- };
+ // Cut a shelf into the south side of the valley. The pull-off and footpath
+ // share the highway's level collision surface. Beyond the rail the ground
+ // falls away into a second, densely wooded ridge.
+ const lookout=x=>smooth(1440,1524,x)*(1-smooth(1604,1690,x));
+ const shelf=x=>8.48*hypot(1,slope(x))+lookout(x)*17;
+ const step=low?12:6;
+ const bands=[0,6,9,11,13,15,18,21,24,26,28,30,33,37,42,48,56,65,76,89,106,127,154,188,229,278,337,412,510,631,774,955,1182,1450];
+ const cols=[...bands.slice(1).reverse().map(x=>-x),...bands],N=cols.length;
+ const random=mulb(51827),noiseTable=Float32Array.from({length:65536},()=>random()*2-1);
+ function noise(u,v){
+  const i=floor(u),j=floor(v),x=smooth(0,1,u-i),y=smooth(0,1,v-j);
+  const a=i&255,b=(i+1)&255,c=(j&255)<<8,d=((j+1)&255)<<8;
+  return (noiseTable[c+a]*(1-x)+noiseTable[c+b]*x)*(1-y)+(noiseTable[d+a]*(1-x)+noiseTable[d+b]*x)*y
+ }
+ function relief(x,v){
+  const d=abs(v),side=Math.sign(v),sand=desert(x);
+  const foot=max(width(x)+1,side<0?shelf(x)+1:0);
+  if(d<=foot)return -.048;
+  const t=d-foot,z=line(x)+v;
+  const open=side<0?smooth(810,1135,x)*(1-smooth(2110,2650,x)):0;
+  const f=forest(x),w=smooth(4300,4620,x);
+  const n=noise(x*.003,z*.003),detail=noise(x*.016,z*.016);
+  const back=1-abs(noise(x*.0024+detail*.097,z*.0028+17));
+  const ridge=78+119*back+73*n+36*detail+12*noise(x*.041,z*.041);
+  const climb=smooth(0,336+f*102+w*256,t)*(1-open)+smooth(390,1150,t)*open;
+  const cut=smooth(0,58,t)*(12+9*detail+4*noise(x*.074,z*.074))*(1-w);
+  const drop=open*(1-smooth(265,800,t))*(smooth(0,112,t)*121+smooth(0,29,t)*31);
+  const ledge=smooth(107,315,t)*(19+56*noise(x*.004+17,z*.006)+16*detail);
+  const stone=climb*(ridge*(1-f*.28)+65*smooth(224,647,t))+cut-drop+ledge;
+  const horizon=1.-smooth(205,645,t)*(.56+.31*open);
+  const dune=smooth(0,118,t)*(15+11*noise(x*.008,z*.012)+4*sin(.023*x+.084*z))+smooth(100,500,t)*ridge*.42;
+  return -.048+smooth(gate,822,x)*(stone*horizon*(1-sand)+sand*dune*.71+
+   smooth(0,10,t)*(1.2+noise(x*.11,z*.11)*1.31)+smooth(0,100,t)*(noise(x*.077,z*.071)*4.6))
+ }
+ // Sample the actual triangle at each root, including between rows on a
+ // sharp turn. Evaluating the noise again here can leave trees in midair.
+ const rows=new Map();
+ function row(x){
+  if(!rows.has(x))rows.set(x,Float32Array.from(cols,v=>relief(x,v)));
+  return rows.get(x)
+ }
+ function ground(x,z){
+  const a=gate+floor((x-gate)/step)*step,b=a+step,t=(x-a)/step;
+  const v=z-line(a)*(1-t)-line(b)*t;
+  let j=1;while(j<N-1&&cols[j]<v)j++;
+  const i=j-1,w=clamp((v-cols[i])/(cols[j]-cols[i]),0,1),l=row(a),r=row(b);
+  return t+w<=1?l[i]*(1-t-w)+l[j]*w+r[i]*t:r[j]*(t+w-1)+r[i]*(1-w)+l[j]*(1-t)
+ }
  function terrainStrip(start,finish,group){
-  const vertices=[],uv=[],faces=[],tints=[];
-  const bands=[0,6,10,13,16,19,23,29,36,46,58,74,93,113,136,162,193,231,277,335,414,529,745,1040];
-  const cols=[...bands.slice(1).reverse().map(x=>-x),...bands],N=cols.length;
-  const moss=colour(0x7b9050),sand=colour(0xe5b374),ridge=colour(0x948376),snow=colour(0xe6e8dc);
-  for(let x=start;;x=min(finish,x+(low?12:8))){
-   const z=line(x);
-   for(const v of cols){
-    const y=relief(x,v),i=vertices.length/3;
-    const tint=moss.clone().lerp(ridge,smooth(3,32,y)).lerp(sand,desert(x)).lerp(snow,smooth(145,202,y));
-    tint.multiplyScalar(.95+.11*sin(x*.14+v*.32)+.06*cos(x*.6-v*.28));
-    vertices.push(x,y,z+v);uv.push(x/15,(v+z)/15+y/17);tints.push(tint.r,tint.g,tint.b);
-    if(i>=N&&i%N)faces.push(i-N-1,i-N,i-1,i-1,i-N,i)
+  const vertices=[],uv=[],faces=[],normals=[];
+  for(let x=start;;x=min(finish,x+step)){
+   const z=line(x),heights=row(x),l=row(x-step),r=row(x+step),gradient=(line(x+step)-line(x-step))/(2*step);
+   for(let j=0;j<N;j++){
+    const v=cols[j],y=heights[j],i=vertices.length/3;
+    const dz=(heights[min(j+1,N-1)]-heights[max(0,j-1)])/(cols[min(j+1,N-1)]-cols[max(0,j-1)]);
+    const dx=(r[j]-l[j])/(2*step)-dz*gradient;
+    axis.set(-dx,1,-dz).normalize();normals.push(axis.x,axis.y,axis.z);
+    vertices.push(x,y,z+v);uv.push(x/7,(z+v)/7);
+    if(i>=N&&j)faces.push(i-N-1,i-N,i-1,i-1,i-N,i)
    }
    if(x===finish)break
   }
   const g=new G.BufferGeometry();
-  for(const [key,data,n] of [['position',vertices,3],['uv',uv,2],['color',tints,3]])g.setAttribute(key,new G.Float32BufferAttribute(data,n));
-  g.setIndex(faces);g.computeVertexNormals();
-  const terrain=new G.Mesh(g,terrainMat);terrain.receiveShadow=true;group.add(terrain)
+  for(const [key,data,n] of [['position',vertices,3],['uv',uv,2],['normal',normals,3]])g.setAttribute(key,new G.Float32BufferAttribute(data,n));
+  g.setIndex(faces);
+  const terrain=new G.Mesh(g,terrainMat);terrain.receiveShadow=true;group.add(terrain);
+  // Very distant stands follow the terrain strips, so the valley stays
+  // wooded beyond the range used for detailed roadside models.
+  const overlook=start>1200&&start<2250;
+  const random=mulb(4408+start),count=low?112:mobileMode?184:overlook?685:295;
+  const far=new G.InstancedMesh(canopy[4].g,leaf,count*2),evergreen=colour(0x777e7e);
+  let total=0;
+  for(let j=0;j<count;j++){
+   const x=start+random()*(finish-start),downhill=overlook&&j%3!==0;
+   const v=downhill?-(65+random()*449):(j%2?1:-1)*(width(x)+38+random()**1.47*341),z=line(x)+v;
+   if(desert(x)>.52||noise(x*.017,z*.027)<-.48)continue;
+   const y=ground(x,z);
+   if(y>168||abs(y-ground(x,z+2))>3.6)continue;
+   const h=(downhill?11:8)+14*random(),angle=random()*pi;
+   stamp.position.set(x,y-h*.09,z);stamp.scale.set(h*1.43,h,h);
+   for(const a of [angle,angle+pi/2]){
+    stamp.rotation.set(0,a,0);stamp.updateMatrix();far.setColorAt(total,evergreen);far.setMatrixAt(total++,stamp.matrix)
+   }
+  }
+  if(!total)return;
+  far.count=total;far.frustumCulled=false;far.matrixAutoUpdate=false;group.add(far)
  }
  let terrainMat;
  function valley(){
-  terrainMat=metal(0xffffff,.99,0,{vertexColors:true,map:texture('aggregate'),side:G.DoubleSide});
-  terrainMat.map.encoding=G.LinearEncoding;terrainMat.color.setScalar(1.85);
   // Each strip includes its end row so adjoining meshes share the same edge.
   for(let q=gate;q<end+750;q+=192)section(q,min(q+192,end+750),'terrain');
-  ribbon(-8.6,8.6,.002,metal(0xc5ac8a,.96,0,{map:texture('aggregate')}),6);
+  ribbon(-8.6,8.6,.002,soilMat,3.5);
   ribbon(-6.9,6.9,.015,roadSurface,6,gate,X-137);
   for(const side of [-1,1]){
-   ribbon(side*6.48-.075,side*6.48+.075,.027,bright,1,gate,X-150);
-   ribbon(side*.16-.057,side*.16+.057,.026,new G.MeshBasicMaterial({color:0xefb44e}),1,gate,X-154)
+   ribbon(side*6.48-.075,side*6.48+.075,.027,roadPaint(0xe8e3d4),1,gate,X-150);
+   ribbon(side*.16-.057,side*.16+.057,.026,roadPaint(0xffc575),1,gate,X-154)
   }
  }
  // Static scenery is grouped once per district and material. Only nearby
@@ -3007,25 +3291,147 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   }
   function tree(x,z,height,type=0,y=0,solid=false){
    const b=canopy[type];
-   const tint=pick([0xcddeb1,0xdef3cc,0xfff3c4,0xbad5ba]),ang=rng()*pi;
-   if(solid||abs(z-line(x))<=width(x)+1){
-    b.rural.push({x,z,h:height,angle:ang,tint:colour(tint)})
+   const tint=pick([0xacb590,0xb6bea5,0xd5c899,0xabb19c]),ang=rng()*pi;
+   if(solid||abs(z-line(x))<=width(x)+10||type===6){
+    b.rural.push({x,y:y-.05,z,h:height,angle:ang,tint:colour(0xa5ac96),nearTint:colour(type>=4?0xc6bfaa:0xc2bba9)})
    }else{
     for(let i=0;i<2;i++)put(b.g,leaf,x,y,z,height,height,height,tint,ang+pi*i/2)
    }
-   if(y<.3){shade(x,z,height*.77,height*.66);if(solid)wall(x,z,.45,.45,height)}
+   if(abs(y)<.14){shade(x,z,height*.77,height*.66);if(solid)wall(x,z,.45,.45,height)}
   }
   function lamp(x,z){
    post(x,z,4.8,.14,slate);post(x,z,.52,.4,slate);post(x,z,.76,.48,brass,4.15);
    B(x,4.54,z,.45,.61,.45,0xffcb7d,bright);put(cone,iron,x,5.05,z,.93,.43,.93,slate);
    if(night){put(flat,lightPool,x,.062,z,11,1,11,0xffbc71);fixture(x,4.5,z,0xffc27c,28,14)}
   }
+  function boulder(x,y,z,size,sand=0){
+   const shade=sand>.55?pick([0xd48a5d,0xe7ad82,0xb97951]):pick([0xbdb4a3,0xd8d4c6,0xb9b1a0,0xb0aea1,0xaaa493]);
+   put(outcrops[size<.63?0:rng()<.5?1:2],rockMat,x,y-size*.072,z,size*(1+rng()*.85),size*(.55+rng()*.55),size*.91,shade,rng()*pi,rng()*.59,rng()*.34)
+  }
+  function bunch(x,y,z,h,dry=0){
+   const angle=rng()*pi;
+   const tint=dry>.58?pick([0xffddaa,0xf7e0a5,0xd6ab72]):pick([0x9ead98,0xaba794,0xd5c8ad,0x849379,0xb4b99c]);
+   for(let k=0;k<2;k++)put(tuft,grassMat,x,y+h*.015,z,h,h,h,tint,angle+k*pi/2)
+  }
+  function roadside(){
+   const sand=desert((lo+hi)/2),pine=forest((lo+hi)/2),density=low?.39:mobileMode?.65:1;
+   // Sample across the slope instead of planting in straight lines. Tall
+   // stands give way to open vistas on the downhill side of Kesar Pass.
+   for(const side of [-1,1]){
+    for(let i=0;i<floor((50+pine*108)*density);i++){
+     const x=lo+rng()*(hi-lo),drop=side<0&&x>1000&&x<1890;
+     if(x>4520||desert(x)>.55||drop&&rng()<.72)continue;
+     const d=drop?14+rng()*77:3+rng()**1.5*41;
+     const z=line(x)+side*((side<0?shelf(x):8.6*hypot(1,slope(x)))+d),y=ground(x,z);
+     const h=(7+rng()*14)*(.83+pine*.35);
+     if(y>32||lookout(x)>.1&&side<0&&d<19)continue;
+     const conifer=rng()<(pine>.4?.91:.76);
+     tree(x,z,h,conifer?(rng()<.46?4:5):rng()<.5?0:2,y-.14)
+    }
+    // Distant tree lines are grouped into a handful of static draw calls.
+    for(let n=0;n<(low?15:mobileMode?32:53);n++){
+     const tx=lo+rng()*(hi-lo),dist=width(tx)+36+Math.pow(rng(),1.36)*296;
+     if(desert(tx)>.54||tx>4620||noise(tx*.026,dist*.019)<-.41)continue;
+     const count=2+floor(rng()*6)+(tx>1150&&tx<2100&&side<0?6:0);
+     for(let j=0;j<count;j++){
+      const x=max(gate,tx+rng()*24-12),z=line(x)+side*(dist+rng()*23),y=ground(x,z);
+      if(y>125||abs(ground(x+2,z)-y)>4.3)continue;
+      const h=8+rng()*17;
+      const angle=rng()*pi,g=canopy[rng()<.54?4:5].g;
+      for(const yaw of [angle,angle+pi/2])put(g,leaf,x,y-h*.075,z,h*1.42,h,h,0x8e937f,yaw)
+     }
+    }
+    // Crumbling rock faces, scree fans and wind-blown grass along the verge.
+    for(let i=0;i<(low?10:mobileMode?17:24);i++){
+     const x=lo+rng()*(hi-lo);
+     if(x>4500)continue;
+     const off=(side<0?shelf(x):8.6*hypot(1,slope(x)))+14+rng()**2*59;
+     const z=line(x)+side*off,h=(1+rng()**2*8)*(sand>.5?1.6:1);
+     boulder(x,ground(x,z)-h*.21,z,h,sand);
+     for(let j=0;j<3;j++){
+      const xx=max(gate,x+h*(rng()-.5)*1.6),zz=z+(rng()-.5)*h;
+      boulder(xx,ground(xx,zz),zz,h*(.12+rng()*.42),sand)
+     }
+    }
+    fine=true;
+    for(let i=0;i<floor(density*(sand>.6?62:146));i++){
+     const x=lo+rng()*(hi-lo);
+     if(x>4510)continue;
+     const k=hypot(1,slope(x)),d=8.87*k+(side<0?17*lookout(x):0)+rng()**2*14;
+     const z=line(x)+side*d,base=.2+rng()*.64;
+     for(let n=0;n<6;n++){
+      const tx=max(gate,x+2.7*(rng()-.5)),tz=z+1.9*(rng()-.5),y=ground(tx,tz);
+      if(abs(tz-line(tx))<8.57*hypot(1,slope(tx)))continue;
+      if(n===0)boulder(tx,y,tz,rng()**2*1.02+.12,sand);
+      else bunch(tx,y,tz,base*(.45+rng()*.84),sand)
+     }
+     if(rng()<.17&&!(side<0&&lookout(x)>.12)&&sand<.55&&x<4450)tree(x,z,1.25+1.51*rng(),6,ground(x,z))
+    }
+    fine=false;
+    if(sand>.47)for(let i=0;i<9;i++){
+     const x=lo+rng()*(hi-lo),z=line(x)+side*(15+rng()*22),y=ground(x,z),h=1.75+rng()*2.3;
+     post(x,z,h,.24,0x646c49,y);
+     for(const k of [-1,1]){
+      const height=y+h*(.31+rng()*.28);
+      beam(x,height,z,x+k*.44,height+.18,z,.155,0x606d4b);
+      post(x+k*.44,z,h*.27,.17,0x606d4b,height+.14)
+     }
+    }
+   }
+   if(lo<=1560&&1560<hi)overlook()
+  }
+  function overlook(){
+   const edge=x=>line(x)-shelf(x);
+   for(let x=1440;x<1690;x+=2){
+    const z=edge(x),next=edge(x+2);
+    post(x,z,.83,.124,brown);
+    for(const y of [.4,.76])beam(x,y,z,x+2,y,next,y,.058,0x63574a,iron);
+    if(lookout(x)<.50)continue;
+    for(let i=0;i<14;i++){
+     const tx=x+rng()*2,dist=i<9?rng()**2*2.45:5+rng()**2*6.75;
+     const tz=edge(tx)+dist,ty=ground(tx,tz);
+     if(i===10&&x%12===0&&lookout(x)>.93)tree(tx,tz,6+rng()*10,rng()<.5?4:5,ty);
+     else if(i%4===0)boulder(tx,ty,tz,.38+rng()*(dist<4?.83:1.74));
+     else{
+      bunch(tx,ty,tz,.23+.49*rng(),.25);
+      for(let j=0;j<2;j++)bunch(tx+rng()*.67,ty,tz+rng()*.51,.13+.44*rng(),.21)
+     }
+    }
+    if(x%6===0&&lookout(x)>.85){
+     const tx=x+2*rng(),tz=edge(tx)+9.8+rng()*1.55;
+     tree(tx,tz,6+rng()*7,rng()<.67?4:2,ground(tx,tz));
+     for(let j=0;j<8;j++)boulder(tx+rng()*2,0,tz-rng()*2.5,1+rng()*1.7)
+    }
+    // Small loose stones in the open walking strip.
+    for(let i=0;i<(low?8:19);i++){
+     const tx=x+2*rng(),tz=edge(tx)+rng()*6.5;
+     boulder(tx,-.021,tz,.043+rng()**2*.124)
+    }
+   }
+   for(let x=1500;x<=1620;x+=4){
+    const z=edge(x)+4.95;
+    if((x>=1512&&x<=1528)||(x>=1580&&x<=1592))continue;
+    for(let j=0;j<4;j++){
+     const tx=x+3.8*rng(),tz=z+1.1+rng()*2.3;
+     if(abs(tz-line(tx))<12)continue;
+     bunch(tx,-.035,tz,.33+rng()*.61);
+     boulder(tx,-.11,tz,.71+rng()*1.55)
+    }
+   }
+   for(const x of [1486,1622]){
+    const z=line(x)-9.5;
+    post(x,z,2.34,.19,brown);wall(x,z,.2,.2,2.34);
+    B(x,2,z,.16,1.01,4.42,0x443428,plankMat);
+    label('KESAR LOOKOUT',x-.09,2,z,4.26,-pi/2,'#453d2f');
+    label('KESAR LOOKOUT',x+.09,2,z,4.26,pi/2,'#453d2f')
+   }
+  }
   function highway(){
-   const desertZone=desert((lo+hi)/2)>.5;
    for(let x=lo+4;x<hi;x+=8){
     const z=line(x),f=hypot(1,slope(x));
     for(const k of [-1,1]){
      const edge=z+k*f*8.45,dx=x+8;
+     if(k<0&&lookout(x+4)>.015)continue;
      if(x<4490&&desert(x)<.6&&x>670){
       beam(x,.69,edge,dx,.69,line(dx)+k*hypot(1,slope(dx))*8.45,.2,0x9eabb1,iron);
       post(x,edge,.82,.15,0x595957);
@@ -3033,27 +3439,9 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      }else if(x%3===0){
       post(x,edge,.99,.19,cream);post(x,edge,.22,.2,slate,.57)
      }
-     const v=k*(width(x)+17+rng()*76),y=relief(x,v);
-     if(x<4550){
-      const h=3+rng()*(desertZone?7:20);
-      put(rock,plaster,x,y+h*.14,z+v,h*1.5,h,h*1.1,pick(desertZone?[0xb06638,0xd29154,0xad724b]:[0x776556,0x726d67,0x999083]),rng()*pi,rng()*.8)
-     }
-     if(x<4580&&desert(x)<.68){
-      const n=forest(x)>.35?(low?4:9):2;
-      for(let j=0;j<n;j++){
-       const tx=x+rng()*7,q=k*(width(tx)-1+rng()*(j?72:3));
-       tree(tx,line(tx)+q,6+rng()*13,j%3===0?0:2,relief(tx,q))
-      }
-     }else if(desertZone&&rng()<.39){
-      const cx=x+1,cz=z+k*(14+rng()*7),h=2+rng()*2;
-      post(cx,cz,h,.36,0x507341);
-      for(const side of [-1,1]){
-       beam(cx,h*.49,cz,cx+side*.61,h*.56,cz,.19,0x527949);
-       post(cx+side*.61,cz,h*.25,.2,0x618449,h*.56)
-      }
-     }
     }
    }
+   roadside();
    for(let x=lo+24;x<hi;x+=60){
     const z=line(x),k=hypot(1,slope(x));
     if(x<4530){
@@ -3083,37 +3471,37 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   }
   function house(u,v,face,open=false){
    const x=X+u,z=Z+v,w=12+rng()*4,d=10+rng()*2,upper=rng()>.61&&!open,h=upper?6.35:3.6;
-   const wallTint=pick([0xffe8ba,0xe7a66e,0xe9c485,0xedd8b0,0xafd4cc,0xe6c4ac]);
-   const trim=pick([0x1b645b,0x265265,0x842f27,0x674026]),e=z+face*d/2;
+   const wallTint=pick([0xf0e5cc,0xe1c3ab,0xd6bc9a,0xece0c6,0xc1cac0,0xe4d1bc]);
+   const trim=pick([0x426258,0x364e50,0x784537,0x725a42]),e=z+face*d/2;
    const front=face>0?0:pi;
    buildings.push({x,z,w,d,open,face});
    shade(x,z,w*1.46,d*1.77);
    if(!open){
-    B(x,h/2,z,w,h,d,wallTint);wall(x,z,w,d,h);
+    B(x,h/2,z,w,h,d,wallTint,stoneMat);wall(x,z,w,d,h);
     B(x,.4,z,w+.1,.8,d+.1,0xafa094,brickMat)
    }else{
     B(x,.014,z,w,.037,d,0xffdeb3,plankMat);
-    B(x,h/2,z-face*d/2,w,h,.25,wallTint);wall(x,z-face*d/2,w,.25,h);
+    B(x,h/2,z-face*d/2,w,h,.25,wallTint,stoneMat);wall(x,z-face*d/2,w,.25,h);
     for(const k of [-1,1]){
      const sx=x+k*w/2,q=x+k*(w+2.5)/4;
-     B(sx,h/2,z,.25,h,d,wallTint);wall(sx,z,.25,d,h);
-     B(q,h/2,e,(w-2.5)/2,h,.25,wallTint);wall(q,e,(w-2.5)/2,.25,h);
+     B(sx,h/2,z,.25,h,d,wallTint,stoneMat);wall(sx,z,.25,d,h);
+     B(q,h/2,e,(w-2.5)/2,h,.25,wallTint,stoneMat);wall(q,e,(w-2.5)/2,.25,h);
      B(x+3*k,.36,z-face*2,2.9,.72,2.2,brown,plankMat);wall(x+3*k,z-face*2,2.9,2.2,.81);
      B(x+3*k,.82,z-face*2,2.83,.24,2.15,k>0?cream:0xc3875c);
      B(x+3*k,1.03,z-face*2.65,2.24,.21,.56,cream)
     }
-    B(x,3.03,e,2.5,1.13,.25,wallTint);
+    B(x,3.03,e,2.5,1.13,.25,wallTint,stoneMat);
     B(x,.069,z,3.65,.02,5.4,trim);B(x,.086,z,3.4,.02,5.14,0xa3412d);
     B(x,3.52,z,w,.12,d,brown,plankMat);
     label('GUEST HOUSE',x,2.98,e+face*.14,3.8,front);
     fixture(x,3.1,z,0xffcc8d,35,11)
    }
    // Two rows of overlapping clay tiles with timber fascia and a ridge cap.
-   const run=d*.5+.85,rise=2.44,roof=pick([0xfff2dc,0xf9cfaf,0xc79a86]);
+   const run=d*.5+.85,rise=2.14+rng()*.89,roof=pick([0xd6b399,0xc6ac9e,0xb58a6c,0xb28973]);
    for(const k of [-1,1]){
     B(x,h+rise*.5,z+k*run*.5,w+1.6,.23,hypot(run,rise),roof,roofMat,0,k*atan2(rise,run));
     B(x,h-.04,z+k*run,w+1.6,.25,.2,brown);
-    for(let j=0;j<12;j++)B(x+k*(w*.5-.1),h+.1+j*.19,z,.2,.21,(1-j/12)*d,wallTint)
+    for(let j=0;j<12;j++)B(x+k*(w*.5-.1),h+(j+.5)*rise/12,z,.2,rise/12+.008,(1-j/12)*d,wallTint,stoneMat)
    }
    beam(x-w/2-1,h+rise+.07,z,x+w/2+1,h+rise+.07,z,.32,clay);
    B(x-w*.28,h+2,z-1,.95,3.2,1,cream,brickMat);B(x-w*.28,h+3.6,z-1,1.1,.26,1.1,clay);
@@ -3123,6 +3511,57 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     B(x+.62,1.18,e+face*.25,.13,.13,.12,brass,iron);
     B(x,.12,e+face*.52,2.79,.24,1.05,0xc39b76,brickMat)
    }
+   // Low stone garden boundaries frame a worn path to each individual porch.
+   const length=abs(v)-(abs(v)<60?9.5:66.5)-d/2;
+   const court=e+face*length*.5;
+   B(x,.028,court,2.64,.018,length,0xcabda7,laneMat);
+   B(x,.083,e+face*1.2,w+.52,.14,2.74,0xbba88e,brickMat);
+   for(const side of [-1,1]){
+    const px=x+side*w*.317,edge=e+face*(length-2.12);
+    if(length>6){
+     const span=w*.5-1.86;
+     B(px,.32,edge,span,.64,.51,0x908777,brickMat);
+     B(px,.66,edge,span+.065,.092,.56,0xb3a895,stoneMat);
+     wall(px,edge,span,.52,.74);
+     for(const j of [-1,1]){
+      const q=px+span*.5*j;
+      B(q,.49,edge,.56,.96,.56,0xcac0a9,stoneMat);
+      B(q,1.01,edge,.68,.12,.68,0x72665a,brickMat)
+     }
+     const tx=px+side*1.38,tz=edge-face*2.6;
+     tree(tx,tz,1.4+rng()*.98,6,0);
+     if(rng()>.6)tree(tx,tz,5.3+rng()*3.5,rng()<.5?0:1,0)
+    }
+    for(let i=0;i<(low?6:24);i++){
+     const q=px+(rng()-.5)*(w*.5-2),pz=e+face*(2.85+rng()*max(1,length-4.3));
+     bunch(q,.015,pz,.17+.35*rng())
+    }
+    // Recessed timber sash and lintels on the end walls.
+    for(const y of upper?[1.68,4.84]:[1.68])for(const k of [-1,1]){
+     const wx=x+side*w*.5,wz=z+k*d*.247;
+     B(wx,y,wz,.14,1.58,1.61,0x493d32,plankMat);
+     B(wx+side*.092,y,wz,.064,1.36,1.36,0x435051,glassMat);
+     B(wx+side*.14,y,wz,.088,1.48,.076,0x382f25);
+     B(wx+side*.12,y,wz,.118,.072,1.49,0x382f25);
+     B(wx+side*.1,y-.85,wz,.39,.13,1.92,0xb3a698,stoneMat)
+    }
+    B(x+side*w*.46,h-.26,e+face*.113,.16,.26,.64,brown,plankMat);
+    B(x+side*1.22,1.28,e+face*.14,.16,2.62,.21,brown,plankMat)
+   }
+   const gutter=e+face*.29;
+   B(x,2.72,gutter,w-.2,.13,.28,0x4f3b2b,plankMat);
+   B(x,h-.12,z-face*d*.5,w+.55,.19,.25,brown,plankMat);
+   // Rafters, corbels and contrasting bargeboards around the eaves.
+   fine=true;
+   for(let j=-w*.47;j<=w*.49;j+=.69){
+    B(x+j,h+.015,gutter,.125,.18,1.03,brown,plankMat,0,face*atan2(rise,run));
+    B(x+j,2.8,e+face*1.25,.11,.14,2.73,brown,plankMat,0,face*.22)
+   }
+   for(const side of [-1,1]){
+    const rim=x+side*(w*.5+.7);
+    for(const k of [-1,1])B(rim,h+rise*.5-.043,z+k*run*.5,.14,.31,hypot(run,rise)+.06,0x51382a,plankMat,0,k*atan2(rise,run))
+   }
+   fine=false;
    B(x,2.98,e+face*1.15,w+.65,.17,2.88,roof,roofMat,0,face*.22);
    for(const k of [-1,1]){
     for(const off of [1.95,w*.46]){
@@ -3133,7 +3572,11 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     const win=x+k*w*.28;
     for(const y of upper?[1.65,4.93]:[1.65]){
      B(win,y,e+face*.065,2.17,1.72,.18,brown);
-     B(win,y,e+face*.172,1.9,1.47,.08,night?0xffbf77:0x476269,night?bright:plaster);
+     B(win,y,e+face*.172,1.9,1.47,.08,0x384947,glassMat);
+     for(const j of [-1,1]){
+      B(win+.49*j,y,e+face*.23,.043,1.48,.05,0x47392c);
+      B(win,y+.41*j,e+face*.23,1.94,.044,.05,0x47392c)
+     }
      B(win,y,e+face*.24,.105,1.57,.09,brown);B(win,y,e+face*.24,2,.075,.09,brown);
      for(const j of [-1,1])B(win+1.47*j,y,e+face*.15,.67,1.62,.12,trim,plankMat);
      B(win,y-.93,e+face*.16,2.51,.13,.5,cream)
@@ -3154,21 +3597,71 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    }
   }
   function stall(x,z,face,index){
-   const cloth=[0xa52d27,0x195c5a,0xd59023,0x4e477b][index];
+   const cloth=[0x893c2a,0x38524a,0xb07343,0x534c55][index];
    for(const k of [-1,1])for(const s of [-1,1])post(x+k*3.45,z+s*1.9,3.22,.11,brown);
    for(let j=-5;j<=5;j++){
-    const tint=j%2?cloth:cream;
-    B(x+j*.68,3.26,z,.69,.14,4.6,tint,plaster,0,face*.15);
-    B(x+j*.68,2.75,z+face*2.23,.69,.4,.14,tint)
+    const tint=j%2?cloth:0xe0d6c5;
+    B(x+j*.68,3.26,z,.69,.14,4.6,tint,canvasMat,0,face*.15);
+    B(x+j*.68,2.75+cos(j*1.1)*.029,z+face*2.23,.69,.4,.14,tint,canvasMat)
    }
-   B(x,.51,z+face,6.8,1,1.18,0xb48a5c,plankMat);wall(x,z+face,6.8,1.18,1.28);
-   label(['FRESH FRUIT','CHAI HOUSE','SPICE MARKET','THE BAKERY'][index],x,2.39,z+face*2.28,4.5,face>0?0:pi);
+   B(x,.54,z+face,6.8,1,1.18,0xad896c,plankMat);
+   B(x,1.01,z+face*1.61,6.88,.12,.14,0x503322,plankMat);
+   for(const side of [-1,1]){
+    B(x+side*2.26,.54,z+face*1.63,.1,.97,.1,0x64492f,plankMat);
+    B(x,3.15,z+side*2.11,7.46,.11,.11,0x594735);
+    for(let j=0;j<2;j++){
+     const u=x+side*(2.56+rng()*.45),v=z-1.68+j*.7;
+     put(cylinder,plankMat,u,.54,v,.92,1.09,.92,0xac8b63);
+     for(const h of [.14,.87])put(cylinder,iron,u,h,v,.96,.061,.96,slate)
+    }
+   }
+   wall(x,z+face,6.8,1.18,1.28);
+   label(['FRESH FRUIT','CHAI HOUSE','SPICE MARKET','THE BAKERY'][index],x,2.56,z+face*2.34,3.68,face>0?0:pi,'#443a2d');
+   // Stitch the back awning to the frame, leaving space for the merchant.
+   B(x,1.62,z-1.86,6.92,2.67,.09,0xb19972,canvasMat);wall(x,z-1.86,6.92,.12,2.95);
+   B(x,2.93,z-1.76,6.88,.16,.18,brown,plankMat);
+   for(let i=0;i<2;i++){
+    const y=1.35+i*.74;
+    B(x,y,z-1.56,6.83,.103,.43,0x75543c,plankMat);
+    for(let j=-5;j<=5;j++){
+     const p=x+j*.56,h=.21+rng()*.33;
+     put(cylinder,plankMat,p,y+.049+h*.5,z-1.53,.29,h,.29,pick([0xb8a079,0x956341,0xbca08b,0x936849]));
+     put(cylinder,iron,p,y+.074+h,z-1.53,.32,.045,.32,0x847255)
+    }
+   }
+   shade(x,z+.4,9.4,6.5);
+   const front=z+face;
    for(let i=-2;i<=2;i++){
-    const q=x+i*1.32;
-    B(q,1.04,z+face,1.19,.17,1.04,brown);
-    for(let j=0;j<12;j++){
-     const col=[0xe65b2e,0x8baa30,0xffad32,0xb33129,0xc9dc40][i+2];
-     put(rock,plaster,q+(j%4-1.5)*.24,1.21+rng()*.1,z+face+(floor(j/4)-1)*.26,.26,.26,.26,col)
+    const q=x+i*1.31;
+    if(index===0){
+     B(q,1.04,front,1.19,.17,1.04,brown,plankMat);
+     for(let j=0;j<16;j++){
+      const col=[0xb54c19,0x979044,0xe6942e,0x942d1e,0x91a542][i+2];
+      const radius=.18+.058*rng();
+      put(crown,plaster,q+(j%4-1.5)*.25,1.18+.046*rng(),front+(floor(j/4)-1.5)*.211,radius,.214,radius,col)
+     }
+    }else if(index===1){
+     // Tea urn with a dome, tap, spout and a tray of clay cups.
+     if(abs(i)===2){
+      put(cylinder,iron,q,1.46,front,.69,.8,.69,0xa47d4f);
+      put(crown,iron,q,1.843,front,.69,.28,.69,0xc39862);
+      put(cylinder,iron,q,2,front,.17,.12,.17,brown);
+      beam(q,1.49,front,q,1.49,front+.49,.068,slate,iron);
+      beam(q,1.49,front+.49,q,1.37,front+.49,.07,slate,iron)
+     }else{
+      B(q,1.071,front,1.16,.052,.91,0x989085,iron);
+      for(let j=0;j<8;j++){
+       const u=q+(j%4-1.5)*.23,v=front+(floor(j/4)-.5)*.32;
+       put(cylinder,plaster,u,1.21,v,.16,.217,.16,0xbc7544);
+       put(cylinder,plaster,u,1.322,v,.134,.011,.134,0x613217)
+      }
+     }
+    }else if(index===2){
+     put(cylinder,plankMat,q,1.22,front,.97,.39,.97,0xaf956f);
+     put(cone,plaster,q,1.57,front,.94,.42,.94,[0xad4825,0xd19b36,0x6a4323,0x9a3925,0x737135][i+2])
+    }else{
+     B(q,1.073,front,1.16,.06,.97,0x5e4135,plankMat);
+     for(let j=0;j<6;j++)put(crown,plaster,q+(j%2-.5)*.51,1.22,front+(floor(j/2)-1)*.303,.48,.21,.265,j%2?0xb7793a:0xd09954)
     }
    }
    lamp(x+3.9,z+2*face);
@@ -3180,10 +3673,13 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     for(let j=0;j<3;j++){
      const x=X-272+j*43,z=Z+side*55;
      B(x,.017,z,42,.03,68,j===1?0xddb660:0x8aa043,turfMat);
-     for(let k=0;k<23;k++){
-      const px=x-20+k*1.8;
-      B(px,.17,z,1.28,.34,67,j===1?0xdeab45:0x769335);
-      for(let m=0;m<16;m++)put(cone,plaster,px,.47,z-31+m*4,1.36,.94,3.45,j===1?0xeabb62:0x93b943)
+     for(let k=0;k<19;k++){
+      const px=x-19.6+k*2.14;
+      B(px,.056,z,1.29,.13,67,j===1?0xc2b098:0xb8bd9a,turfMat);
+      for(let m=0;m<39;m++){
+       const tz=z-32+m*1.67;
+       for(const yaw of [.84,-.84])put(tuft,grassMat,px,.122,tz,1.38,.77+rng()*.53,1.46,j===1?0xe1b171:0xaabf68,yaw)
+      }
      }
     }
     fence(X-295,Z+side*17,X-162,Z+side*17);
@@ -3204,10 +3700,18 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   function town(){
    // A central shopping street, two parallel residential lanes and three
    // cross streets leave room to drive through or turn around with a car.
-   B(X,.002,Z,348,.032,276,0xb4be79,turfMat);
-   for(const v of [-62,0,62])B(X,.02,Z+v,348,.024,v?9:19,0xd5ae7b,brickMat);
-   for(const u of [-73,0,73])B(X+u,.025,Z,10,.024,231,0xd5b68d,brickMat);
-   B(X+20,.031,Z,69,.023,45,0xe6c996,brickMat);
+   B(X,.002,Z,348,.032,276,0xe2e3c9,turfMat);
+   for(const v of [-62,0,62])B(X,.02,Z+v,348,.024,v?9:19,0xc6bdaf,laneMat);
+   for(const u of [-73,0,73])B(X+u,.025,Z,10,.024,231,0xdbcebc,laneMat);
+   B(X+20,.031,Z,69,.023,45,0xbab19f,laneMat);
+   for(const k of [-1,1])for(const u of [-116,-35,91]){
+    for(let i=0;i<32;i++){
+     const q=X+u+i*.79;
+     if(abs(q-X-73)<6||abs(q-X+73)<6)continue;
+     B(q,.101,Z+k*9.4,.775,.17,.39,0x857f74,brickMat);
+     if(rng()<.43)bunch(q,.018,Z+k*9.81,.18+rng()*.19)
+    }
+   }
    for(const k of [-1,1]){
     for(const u of [-127,-99,-51,-24,57,101,130])house(u,k*35,-k,k<0&&u===-24);
     for(const u of [-128,-98,-49,-22,22,49])house(u,k*89,-k);
@@ -3227,13 +3731,30 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      for(let i=-10;i<10;i++){
       const y=4.8+.011*i*i;
       beam(q,y,Z+i,q,4.8+.011*(i+1)**2,Z+i+1,.035,brown);
-      put(cone,plaster,q,y-.28,Z+i,.5,.54,.62,[0xf6af31,0xcc3931,0x327c79,cream][(i+10)%4],0,pi)
+      put(cone,plaster,q,y-.28,Z+i,.5,.54,.62,[0xb88657,0x94483e,0x475a51,0xd5be92][(i+10)%4],0,pi)
      }
     }
+   }
+   // Shade trees and hedges behind the row of traders.
+   for(let j=0;j<16;j++){
+    const x=X+3+j*3.13,z=Z-24;
+    if(j%3===1)tree(x,z-1.24,9+rng()*6,j%2,0,true);
+    tree(x,z,1.47+rng(),6);
+    for(let i=0;i<5;i++)bunch(x+rng()*2,0,z+.36+rng(),.25+rng()*.49)
    }
    for(const [i,u] of [10,22,34,46].entries())stall(X+u,Z-18,1,i);
    // The stone village well sits just off the through lane.
    const x=X+26,z=Z+15;
+   for(const u of [6,17,35,46]){
+    const q=X+u,v=Z+14;
+    B(q,.38,v,4.79,.76,2.48,0x978775,brickMat);wall(q,v,4.79,2.48,.8);
+    B(q,.8,v,4.98,.1,2.59,0xb6a896,stoneMat);
+    B(q,.86,v,4.61,.032,2.23,0x534535);
+    tree(q,v,7+rng()*4,1,.87);
+    for(let i=0;i<12;i++)bunch(q+rng()*4-2,.88,v+rng()*1.54-.77,.48+rng()*.47);
+    for(let k=0;k<4;k++)B(q,.472,v-1.51+k*.13,4.2,.071,.12,0x806043,plankMat);
+    for(const side of [-1,1])B(q+side*1.6,.25,v-1.45,.13,.46,.51,slate,iron)
+   }
    for(let i=0;i<18;i++){
     const a=i*pi/9;
     for(let j=0;j<4;j++){
@@ -3249,7 +3770,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    beam(x-2.77,3.67,z,x+2.77,3.67,z,.2,brown);post(x,z,2.2,.06,brown,1.45);post(x,z,.51,.62,slate,1.09);
    // Bell tower framed at the far end of the main street.
    const tower=X+139;
-   B(tower,8,Z,9,16,9,cream,brickMat);wall(tower,Z,9,9,24);
+   B(tower,8,Z,9,16,9,0xab9e90,brickMat);wall(tower,Z,9,9,24);
    for(const h of [1.4,11,16])B(tower,h,Z,9.9,.48,9.9,0xa94f37);
    for(const a of [-1,1])for(const b of [-1,1])post(tower+3.9*a,Z+3.9*b,5,.66,cream,16);
    put(cone,roofMat,tower,23,Z,14,5.1,14,cream);
@@ -3264,6 +3785,14 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    B(X-147,6.44,Z,1.2,2.73,16.3,brown,plankMat);
    label('OLD VILLAGE',X-147.63,6.42,Z,13,-pi/2);
    label('XION CITY   ←',X-146.37,6.42,Z,13,pi/2);
+   // Orchard and pine windbreak behind the paddocks and outer terraces.
+   for(let i=0;i<(low?70:160);i++){
+    const u=(rng()-.5)*438,side=i%2?1:-1;
+    const x=X+u,z=Z+side*(138+rng()*91),y=ground(x,z);
+    const height=8+12*rng(),angle=rng()*pi;
+    const g=canopy[i%4===0?0:4].g;
+    for(const yaw of [angle,angle+pi/2])put(g,leaf,x,y-height*.06,z,height*1.23,height,height,0x8c9383,yaw)
+   }
    for(const side of [-1,1]){
     const x1=X+86,x2=X+148,z1=Z+side*74,z2=Z+side*110;
     fence(x1,z1,x2,z1);fence(x1,z2,x2,z2);fence(x1,z1,x1,z2);fence(x2,z1,x2,z2);
@@ -3278,7 +3807,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    const batch=new G.InstancedMesh(geo,mat,items.length);
    items.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)});
    batch.frustumCulled=false;batch.receiveShadow=ultra;
-   batch.castShadow=ultra&&!mobileMode&&mat!==occl&&mat!==lightPool&&geo!==board&&mat!==leaf;
+   batch.castShadow=ultra&&!mobileMode&&mat!==occl&&mat!==lightPool&&geo!==board&&mat!==leaf&&mat!==grassMat;
    batch.matrixAutoUpdate=false;group.add(batch);
    if(fine)section.details.push(batch)
   }
@@ -3401,12 +3930,18 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    for(const q of points)ctx.lineTo(u(q),v(q));
    ctx.stroke()
   }
+  dot(1560,line(1560)-16,97,17,'#c3aa82');
+  ctx.fillStyle='#ffd08b';ctx.beginPath();ctx.arc(u({x:1560}),v({z:line(1560)-18}),full?6:4,0,2*pi);ctx.fill();
+  if(full){
+   ctx.font='bold 20px sans-serif';ctx.textAlign='center';
+   ctx.fillText('Kesar Lookout',u({x:1560}),v({z:294}))
+  }
   for(const z of [-62,62])dot(X,Z+z,340,10,'#caae7e');
   for(const x of [-73,0,73])dot(X+x,Z,10,233,'#caae7e');
   for(const b of buildings)dot(b.x,b.z,b.w,b.d,b.open?'#ffcf6e':'#915b43');
   if(full){
    ctx.font='bold 23px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff3d6';
-   for(const [x,text] of [[1250,'Kesar Pass'],[2440,'Amber Dunes'],[3680,'Cedar Forest'],[X,'Old village']])
+   for(const [x,text] of [[1240,'Kesar Pass'],[2440,'Amber Dunes'],[3680,'Cedar Forest'],[X,'Old village']])
     ctx.fillText(text,u({x}),v({z:-134}))
   }
   ctx.restore()
