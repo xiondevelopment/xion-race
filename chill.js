@@ -2,7 +2,7 @@
 // and never enter lap scoring, contact physics, combat or network simulation.
 function createChillDrive(target=S,visualsOnly=false){
  const V=THREE.Vector3,random=mulb(2904),roadUsers=[],lanes=[],layer=new THREE.Group();
- layer.name=visualsOnly?'Port Azure traffic':'Chill traffic';target.add(layer);
+ layer.name=visualsOnly?'Xion City traffic':'Chill traffic';target.add(layer);
  const count=low?12:mobileMode?15:20;
  const paints=[0xd5e5f0,0xa6bbc0,0x182435,0xd63639,0x235cc0,0x808c98,0x178378,0x553690,0xf1a628,0xe5e3d5];
  const root=new THREE.Object3D(),part=new THREE.Object3D();
@@ -163,7 +163,7 @@ function createChillDrive(target=S,visualsOnly=false){
  }),16*count):null;
  const tailGlow=new THREE.Color(1,.018,.038),headGlow=new THREE.Color(.6,.83,1);
  if(glints){glints.frustumCulled=false;glints.setColorAt(0,headGlow);layers.push(glints);layer.add(glints)}
- // Port Azure shares only the vehicle meshes. Its street graph owns motion.
+ // Xion City shares only the vehicle meshes. Its street graph owns motion.
  if(visualsOnly)return {
   begin(){for(const m of layers)m.count=0},
   vehicle(c,d2){if(shadow.count<4*count)draw(c,d2)},

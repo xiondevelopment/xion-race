@@ -2110,7 +2110,7 @@ function pickMode(m){
  $('wifiBtn').classList.toggle('hide',m!=='wifi');
  $('format').classList.toggle('hide',m==='world'||easy);
  $('modeInfo').classList.toggle('hide',m==='race');
- $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'Explore Port Azure on foot, by car or by bike.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
+ $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'Explore Xion City on foot, by car or by bike.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
  gan.visible=sl.visible=gridPaint.visible=!easy;
  lanePaint.value=future||easy?1:0;
 }
@@ -3137,7 +3137,7 @@ $('portTime').onchange=()=>{$('mapPick').value=$('portTime').value;$('mapPick').
 $('portCamera').onclick=()=>{if(roam?.city&&roam.car)roam.pov=!roam.pov};
 $('worldPick').onchange=()=>pickMode('world');
 $('openWorld').onclick=()=>{choosing=true;chooseCrew(raceCrew);
- $('spawn').textContent=$('worldPick').value==='city'?'Enter Port Azure →':'Enter circuit →';
+ $('spawn').textContent=$('worldPick').value==='city'?'Enter Xion City →':'Enter circuit →';
  $('menu').classList.add('hide');$('crewScreen').classList.remove('hide')};
 $('crewBack').onclick=()=>{choosing=false;$('menu').classList.remove('hide');$('crewScreen').classList.add('hide')};
 function resetKeys(){for(const k in keys)keys[k]=0}

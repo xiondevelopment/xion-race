@@ -1,4 +1,4 @@
-// Port Azure. East is +X and north is -Z. Lengths are in metres.
+// Xion City. East is +X and north is -Z. Lengths are in metres.
 // Phase 1. A common street graph for driving, walking, navigation and traffic.
 function createPortAzure(){
  const G=THREE,V=G.Vector3,pi=Math.PI,{sin,cos,abs,min,max,sqrt,hypot}=Math;
@@ -854,7 +854,7 @@ function createPortAzure(){
    if(night){mat.emissiveMap=mat.map;mat.emissive.setHex(0xd8e6ff);mat.emissiveIntensity=.103}
    for(const lot of landmarks)if(lot.asset===name){
     const mesh=lot.mesh=new G.Mesh(geo,mat);
-    mesh.name='Port Azure / '+name;mesh.rotation.y=lot.face>0?0:pi;
+    mesh.name='Xion City / '+name;mesh.rotation.y=lot.face>0?0:pi;
     mesh.position.set(lot.x,lot.y-.16,lot.z);
     mesh.scale.set(lot.w*.977,lot.height,lot.d*.974);
     mesh.visible=false;mesh.castShadow=ultra;mesh.receiveShadow=true;scene.add(mesh)
@@ -1716,7 +1716,7 @@ function createPortAzure(){
  function showMap(a,teleport=false){
   if(a.map){closeMap(a);return}
   palace.hide();a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
-  $('portTitle').textContent=teleport?'Teleport':'Port Azure';
+  $('portTitle').textContent=teleport?'Teleport':'Xion City';
   $('portHint').textContent=teleport?'Choose a street to teleport.':'Tap a street or place to set your GPS.';
   $('portTours').classList.toggle('hide',teleport);
   $('portClear').disabled=!a.dest&&!a.tour;
