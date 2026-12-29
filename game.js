@@ -2110,7 +2110,7 @@ function pickMode(m){
  $('wifiBtn').classList.toggle('hide',m!=='wifi');
  $('format').classList.toggle('hide',m==='world'||easy);
  $('modeInfo').classList.toggle('hide',m==='race');
- $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'Explore Xion City on foot, by car or by bike.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
+ $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'Open M for the city map. Shop on foot with P.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
  gan.visible=sl.visible=gridPaint.visible=!easy;
  lanePaint.value=future||easy?1:0;
 }
@@ -3101,12 +3101,12 @@ const crew=[
 ];
 let raceCrew=0;try{raceCrew=Math.max(0,Math.min(3,Number(localStorage.getItem('xion.raceCrew'))||0))}catch{}
 let raceOutfit=false;try{raceOutfit=localStorage.getItem('xion.raceOutfit')==='original'}catch{}
-function applyRaceCrew(c,id){
+function applyRaceCrew(c,id,outfit=null){
  const info=crew[id],m=c.m,p=m.parts,bike=c.d.type==='bike';
  c.crewId=id;
  if(m.originalCrew){releaseModel(m.originalCrew);m.originalCrew=null}
  m.driver.visible=m.head.visible=!raceOutfit;
- if(raceOutfit){const avatar=makeWalker(id);avatar.seated(bike);if(m.coupe||c.d.body)avatar.g.position.add(m.driver.position);m.g.add(avatar.g);m.originalCrew=avatar;}
+ if(raceOutfit){const avatar=outfit?XionRetail.wear(id,outfit):makeWalker(id);avatar.seated(bike);if(m.coupe||c.d.body)avatar.g.position.add(m.driver.position);m.g.add(avatar.g);m.originalCrew=avatar;}
  p.suit.color.copy(linearColor(info[3]));p.helmet.color.copy(linearColor(info[4]));if(m.crewAccent)m.crewAccent.color.copy(linearColor(info[4]));
  // Character-specific helmet identification, keeping protective racing equipment.
  if(m.crewMark){m.crewMark.parent?.remove(m.crewMark);m.crewMark.geometry.dispose();m.crewMark.material.map.dispose();m.crewMark.material.dispose()}
@@ -3151,7 +3151,12 @@ $('crewBack').onclick=()=>{choosing=false;$('menu').classList.remove('hide');$('
 function resetKeys(){for(const k in keys)keys[k]=0}
 function startWorld(){
  choosing=false;mode='roam';weatherButton.style.display='none';resetKeys();$('crewScreen').classList.add('hide');$('roam').classList.remove('hide');$('pb').classList.add('hide');vb.style.display='none';$('menu').classList.add('hide');
+ const city=!storyActive&&$('worldPick').value==='city'?(portAzure??=createPortAzure()):null;
  const home=N-29,bike=all.find(c=>c.d.type==='bike'),park=[pl(),pl().d.type==='bike'?all[0]:bike];
+ if(city)for(let j=0;j<park.length;j++){
+  const i=city.business.selected(pickCrew,park[j].d.type==='bike');
+  if(i!=null)park[j]=all[i]
+ }
  const available=all.filter(c=>!park.includes(c));
  const traffic=[...available.filter(c=>c.d.type==='bike').slice(0,2),available.find(c=>c.d.type!=='bike')];
  cars=[...park,...traffic];
@@ -3160,9 +3165,9 @@ function startWorld(){
  traffic.forEach((c,i)=>{c.route=(home+6+i*8)%N;placeAt(c,Math.floor(c.route),-4)});
  roam={id:0,pos:P[home].clone().addScaledVector(Nm[home],2.65),heading:HD[home],idx:home,y:0,vy:0,pace:0,time:0,worldT:0,active:0,freeze:0,speed:0,guard:0,ult:0,cool:0,drone:0,stun:0,park,traffic,flying:[],orbit:0};
  if(!storyActive)startBikeGuns(cars.filter(c=>c.d.type==='bike'),true);
+ roam.city=city;
  switchHero(pickCrew);
- if(!storyActive&&$('worldPick').value==='city'){
-  roam.city=portAzure??=createPortAzure();
+ if(city){
   roam.city.enter(roam);
   roam.law=roam.city.law??=createStreetPlay(roam.city);
   roam.law.start(roam);perfFrames=0;perfStart=performance.now()
@@ -3174,7 +3179,7 @@ function switchHero(i){
  const a=roam;if(!a||a.board||a.law?.detained)return;
  if(a.held)throwCar(false);
  if(a.avatar)releaseModel(a.avatar);
- a.evade=null;a.action=null;a.travel=0;a.turn=0;a.land=0;a.id=i;a.avatar=makeWalker(i);(a.city?.scene||S).add(a.avatar.g);a.avatar.g.visible=!a.car;
+ a.evade=null;a.action=null;a.travel=0;a.turn=0;a.land=0;a.id=i;a.avatar=a.city?a.city.business.avatar(i):makeWalker(i);(a.city?.scene||S).add(a.avatar.g);a.avatar.g.visible=!a.car;
  a.freeze=a.speed=a.guard=a.ult=a.drone=a.active=0;a.orbit=0;
  Array.from($('crewKeys').children).forEach((el,j)=>el.classList.toggle('selected',i===j));
  $('cyclePower').classList.toggle('hide',!!i);$('ultimate').classList.toggle('hide',!!i);
@@ -3182,9 +3187,11 @@ function switchHero(i){
  $('teleport').classList.add('hide');a.map=false
 }
 function driverColors(c,id){
- applyRaceCrew(c,id);
- const p=c.m.parts;p.helmet.color.copy(linearColor(crew[id][3]));p.suit.color.copy(linearColor(crew[id][3]));
- if(c.d.type==='bike')p.seat.color.copy(linearColor(crew[id][4]))
+ const outfit=roam?.city?.business.outfit(id);
+ applyRaceCrew(c,id,outfit);
+ const [jacket,trim]=outfit?.palette||crew[id].slice(3,5);
+ const p=c.m.parts;p.helmet.color.copy(linearColor(jacket));p.suit.color.copy(linearColor(jacket));
+ if(c.d.type==='bike')p.seat.color.copy(linearColor(trim))
 }
 function resetDriver(c){
  const b=saved[c.i]||defaults(c.i),p=c.m.parts;
@@ -3195,6 +3202,39 @@ function leaveWorld(){
  releaseModel(a.avatar);for(const c of cars){setDriver(c,true);resetDriver(c);c.m.contact.visible=false;c.m.g.visible=false;placeAt(c,N-14,0)}
  resetKeys();roam=null;$('roam').classList.add('hide');$('teleport').classList.add('hide');$('g').style.filter='';if(gn)gn.gain.value=0;
  for(const q of fx){q.t=0;q.s.visible=false}cars=all.slice(0,4);toMenu();if(wasStory){storyExit();storyMenu()}
+}
+// Keep the two Free Roam parking slots and the traffic roster disjoint. A
+// showroom model can already be on the road as one of the three local racers.
+function changeCityRide(a,{ride,old,x,z,h}){
+ const bike=ride.d.type==='bike',city=a.city;
+ if(ride!==old){
+  const index=a.traffic.indexOf(ride);
+  if(bike)clearBattle();
+  if(index>=0){
+   const moving=city.traffic.find(v=>v.racer===ride);
+   // A short substitute leaves the existing road footprint clear.
+   const spare=[old,...all.filter(c=>!cars.includes(c))].filter(c=>(c.d.type==='bike')===bike)
+    .sort((a,b)=>a.d.L-b.d.L)[0];
+   a.traffic[index]=moving.racer=spare;moving.model=spare.i;moving.kind=bike?2:0;
+   spare.inCity=true;spare.idx=a.idx;spare.v=moving.v;spare.h=moving.h;
+   spare.pos.copy(moving.pos);spare.roll=spare.pit=spare.st=spare.slip=0;
+   spare.m.g.visible=spare.m.contact.visible=moving.placed;
+   city.scene.add(spare.m.g,spare.m.contact);
+   applyTune(spare,false);setDriver(spare,true);sync(spare)
+  }
+  if(!a.traffic.includes(old)){
+   old.inCity=false;old.m.g.visible=old.m.contact.visible=false;
+   S.add(old.m.g,old.m.contact);resetDriver(old);setDriver(old,true)
+  }
+  a.park[a.park.indexOf(old)]=ride;cars=[...a.park,...a.traffic];
+  city.scene.add(ride.m.g,ride.m.contact);
+  if(bike){
+   startBikeGuns(cars.filter(c=>c.d.type==='bike'),true);
+   city.scene.add(battle.group)
+  }
+ }
+ ride.idx=a.idx;ride.m.g.visible=ride.m.contact.visible=true;
+ applyTune(ride,true);setDriver(ride,false);city.place(ride,x,z,h)
 }
 function nearestRide(){
  const a=roam;return a.park.filter(c=>c!==a.held&&!a.flying.some(f=>f.c===c)).sort((x,y)=>x.pos.distanceToSquared(a.pos)-y.pos.distanceToSquared(a.pos))[0]
@@ -3394,7 +3434,7 @@ function roamTick(dt){
  const a=roam;let c=a.car;
  if(storyFoot&&storyFootTick(dt))return;
  if((a.map||a.law?.detained||document.hidden)&&(lockedLook()||mouseWalk))releaseLook()
- if(a.map||document.hidden)return;
+ if(a.map||document.hidden){if(!document.hidden)a.city?.business.preview(dt);return}
  for(const k of ['speed','freeze','guard','ult','cool','stun','drone'])a[k]=Math.max(0,a[k]-dt);
  const fast=a.speed||a.ult||a.law?.rush,frozen=a.freeze||a.ult||a.law?.stopped,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
@@ -3526,7 +3566,7 @@ function roamTick(dt){
   lens=view.fov+=(fov-view.fov)*t;
   const visitor=a.city.venues.contact,room=a.city.venues.inside;
   let offset=near?.55:indoors?.37:.26;
-  if(visitor&&room){
+  if(visitor?.actor&&room){
    const x=room.x+room.s*(visitor.u+visitor.offset)-a.pos.x;
    const z=room.edge-room.s*visitor.v-a.pos.z;
    // Look past the player's shoulder when speaking across a counter.

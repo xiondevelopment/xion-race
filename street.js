@@ -2,9 +2,10 @@
 // borrow the original meshes. Distant ones weld those same surfaces on a grid.
 function createGarageFleet(scene){
  const G=THREE,V=G.Vector3,library=new Map(),queue=[],slots=[],farMat=new G.MeshStandardMaterial({vertexColors:true,side:G.DoubleSide,metalness:.33,roughness:.43});
- function copy(i){
+ function copy(i,display=false){
   const car=all[i],m=car.m,spokes=[];let driver;
   function clone(src){
+   if(display&&(src===m.head||src===m.driver))return;
    if(src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
    if(src!==m.g&&src!==m.head&&src!==m.driver&&!src.visible)return;
    const obj=src.isMesh?new G.Mesh(src.geometry,src.material):new G.Group();
@@ -93,7 +94,7 @@ function createGarageFleet(scene){
    const batch=proto.batch;
    dummy.position.copy(v.pos);dummy.rotation.set(0,v.h,v.lean,'YXZ');dummy.scale.setScalar(1);dummy.updateMatrix();
    batch.setMatrixAt(batch.count++,dummy.matrix);
-   dummy.position.y=.062;dummy.rotation.z=0;dummy.scale.set(m.w*1.55,1,m.L*1.37);dummy.updateMatrix();
+   dummy.position.y=.062+v.pos.y;dummy.rotation.z=0;dummy.scale.set(m.w*1.55,1,m.L*1.37);dummy.updateMatrix();
    shadows.setMatrixAt(shadows.count++,dummy.matrix)
   }
   shadows.instanceMatrix.needsUpdate=true;

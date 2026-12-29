@@ -333,6 +333,55 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 </style>
 <style>
 #roam #cityCash{position:absolute;right:2vw;top:10px;background:#08252c;color:#95f4cb;font:bold 12px system-ui;padding:8px;border:1px solid #479d87;max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* City showroom and fitting room share the garage stage. */
+#roam #portPlaces button.store-stop{border-color:#e4bc77;color:#ffdf9f}
+body.shopping #roam{visibility:hidden}
+body.shopping #cityDesk.retail[open]{visibility:visible;display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,38vw,560px);width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;background:none;border:0;padding:0;margin:0;border-radius:0;overflow:hidden;box-sizing:border-box;text-shadow:none}
+#cityDesk.retail::backdrop{background:transparent}
+#cityDesk .shop-stage{position:relative;touch-action:none;cursor:grab}
+#cityDesk .shop-stage:active{cursor:grabbing}
+#cityDesk .shop-side{display:flex;flex-direction:column;min-height:0;min-width:0;padding:clamp(13px,2.3vw,34px);background:linear-gradient(151deg,#16313c,#0d1822 66%);border-left:1px solid #ffffff26}
+#cityDesk .shop-side header,#cityDesk .shop-item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#cityDesk .shop-side h2{font-size:clamp(21px,2.5vw,34px);letter-spacing:-.025em;margin:0}
+#cityDesk .shop-funds{font-size:13px;color:#a2d9d2;margin:5px 0 14px}
+#cityDesk .shop-side nav{display:flex;gap:5px;overflow:auto;flex:none;scrollbar-width:thin;padding-bottom:9px}
+#roam #cityDesk.retail button{border:1px solid #b7dfea2b;margin:0;color:#f2f9fc;font:600 13px/1.3 system-ui;background:#ffffff08;padding:9px 11px;border-radius:8px;box-shadow:none;white-space:nowrap}
+#roam #cityDesk.retail button:focus-visible{outline:2px solid white;outline-offset:-3px}
+#roam #cityDesk.retail button[aria-pressed=true]{border-color:#65dfca;background:#294953}
+#roam #cityDesk.retail nav button[aria-pressed=true]{color:#97ffea}
+#roam #cityDesk button.shop-turn{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#102129e0}
+#cityDesk .shop-stock{display:flex;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;padding:3px 2px}
+#roam #cityDesk button.shop-item{width:100%;padding:13px;flex-shrink:0}
+#cityDesk .shop-item .shop-name{flex:1;text-align:left;white-space:normal}
+#cityDesk .shop-price{color:#ffda93;font-variant-numeric:tabular-nums}
+#cityDesk .shop-swatch{border-radius:5px;border:1px solid #ffffff4f;overflow:hidden;display:flex;height:25px;width:38px;transform:skewX(-7deg)}
+#cityDesk .shop-swatch i{flex:1}
+#cityDesk .shop-swatch i:first-child{flex:2}
+#cityDesk .shop-side footer{border-top:1px solid #ffffff30;padding-top:15px;margin-top:10px;flex:none}
+#cityDesk .shop-spec{font-size:16px;font-weight:bold}
+#cityDesk .shop-side output{font:13px/1.4 system-ui;min-height:2.8em;color:#cae0e7}
+#roam #cityDesk button.shop-buy{width:100%;background:#83efd0;color:#09251f;font-weight:800;padding:14px}
+#roam #cityDesk button.shop-buy:disabled{background:#26444b;color:#c0e8e5;opacity:1}
+@media(orientation:portrait){
+ body.shopping #cityDesk.retail[open]{grid-template-columns:1fr;grid-template-rows:36dvh 1fr}
+ #roam #cityDesk button.shop-turn{bottom:6px;left:auto;transform:none;right:12px;font-size:11px}
+ #cityDesk .shop-side{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+}
+@media(max-height:540px),(max-height:745px) and (orientation:portrait){
+ #cityDesk .shop-side{padding:7px 12px}
+ #cityDesk .shop-side h2{font-size:19px}
+ #cityDesk .shop-funds{font-size:11px;margin:0 0 5px}
+ #roam #cityDesk.retail button{padding:6px 9px;font-size:12px}
+ #roam #cityDesk button.shop-item{padding:6px 9px}
+ #cityDesk .shop-side nav{padding-bottom:4px}
+ #cityDesk .shop-spec{font-size:13px}
+ #cityDesk .shop-side footer{margin-top:4px;padding-top:5px}
+ #cityDesk .shop-side output{min-height:1.4em;font-size:11px;margin:3px 0}
+ #roam #cityDesk button.shop-buy{padding:8px}
+}
+#roam #cityDesk .shop-stock,#roam #cityDesk .shop-item{touch-action:pan-y}
+#roam #cityDesk .shop-side nav,#roam #cityDesk .shop-side nav button{touch-action:pan-x}
+#roam #cityDesk.retail .shop-stage{pointer-events:auto}
 #cityDesk{pointer-events:auto;color:#e9f6fa;background:linear-gradient(145deg,#153642,#091620 65%);width:min(440px,86vw);max-height:80dvh;border:1px solid #56838b;border-radius:18px;padding:18px;font:14px/1.45 system-ui;text-shadow:none}
 #cityDesk::backdrop{background:#030a12aa}
 #cityDesk h2{margin:4px 0;font-size:23px}
@@ -820,6 +869,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <script src="./movement.js"></script>
 <script src="./street.js"></script>
 <script src="./palace.js"></script>
+<script src="./retail.js"></script>
 <script src="./port-azure.js"></script>
 <style>
 #menu nav{grid-template-columns:1fr 1fr 1.34fr 1fr;gap:3px}
