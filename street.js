@@ -384,7 +384,9 @@ function createStreetPlay(city){
  function animate(p,dt){
   const r=p.rig;r.g.visible=true;
   if(!p.hp&&p.fall){p.fall(r,dt);return}
-  r.g.position.copy(p.officer?p.foot:p.pos).setY(.049);
+  // The pavement starts 10.5 m from the street centre and is 32 mm high.
+  const ground=p.officer?(city.project(p.foot).d>10.5?.036:.004):.049;
+  r.g.position.copy(p.officer?p.foot:p.pos).setY(ground);
   r.g.rotation.y+=wrap(p.h-r.g.rotation.y)*min(1,dt*(p.officer?19:8.4));
   const stride=1.41+1.56*clamp((p.speed-1.84)/3.55,0,1);
   p.pace+=(p.back?-1:1)*p.speed*dt*2*PI/stride;
@@ -627,7 +629,7 @@ function createStreetPlay(city){
    part(chest,new G.BoxGeometry(.049,.13,.194),trim,side*.129,.172,0).rotation.z=side*.11;
    part(rig.mounts.root,new G.BoxGeometry(.056,.102,.076),navy,side*.18,.068,.03);
    part(chest,new G.BoxGeometry(.073,.101,.041),trim,side*.078,-.046,.145);
-   part(chest,new G.PlaneGeometry(.216,.054),livery,0,.093,side*.166,side<0?PI:0);
+   part(chest,new G.PlaneGeometry(.216,.054),livery,0,.093,side*.174,side<0?PI:0);
    part(g,new G.PlaneGeometry(1.57,.39),livery,side*1.016,.56,-.05,side*PI/2);
    const color=side<0?0xff172d:0x197aff;
    const panel=part(g,new G.BoxGeometry(.43,.102,.19),new G.MeshBasicMaterial({color,toneMapped:false}),side*.235,1.221,-.215);
@@ -685,7 +687,9 @@ function createStreetPlay(city){
   const side=(incident.x-u.pos.x)*cos(g.rotation.y)-(incident.z-u.pos.z)*sin(g.rotation.y)>0?1:-1;
   u.foot.copy(u.pos);u.foot.x+=side*1.55*cos(g.rotation.y);u.foot.z-=side*1.55*sin(g.rotation.y);
   resolve(u.foot,.35);u.h=atan2(incident.x-u.foot.x,incident.z-u.foot.z);
-  u.rig.g.rotation.y=u.h;u.rig.g.visible=true
+  // Place and pose the rig before its first visible frame, including redispatch.
+  u.speed=u.lateral=u.pace=0;u.back=false;u.pose='';
+  u.rig.g.rotation.set(0,u.h,0);animate(u,0)
  }
  // Only respond at range to a drawn weapon. Commit to a visible aim
  // point before firing. Holstering, cover and lateral movement all work.
