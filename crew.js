@@ -32,7 +32,9 @@ const XionCrew=(()=>{
   const shirt=wardrobe?0x24303d:id===0?0xd8cfc0:id===3?0x162337:0x17191d,skin=suit?0x252634:info[6];
   const shoe=officer?0x171d24:big?0x714831:id===3?0xe5e6e1:0x201f23,rubber=0x171619,sole=officer?0x13171d:lady||id===3?0xe1ded8:big?0x342920:0x0f1011;
   const armX=big?.225:lady?.192:.207, hipX=lady?.094:.099;
-  const pelvisY=.946,shoulderY=1.452,headY=1.574,ankleY=.093,L=.435;
+  const pelvisY=.946,shoulderY=1.452,headY=1.574,ankleY=.093;
+  // The officer's two-link leg solver assumes equal thigh and shin lengths.
+  const L=officer?(pelvisY-ankleY)/2:.435;
   const bones=[],rest=[];
   const bone=(parent,x,y,z,name)=>{
    const b=new THREE.Bone();b.name=name;b.userData.n=bones.length;bones.push(b);
@@ -467,7 +469,8 @@ const XionCrew=(()=>{
    temp.set(x,y,z).sub(root.position).applyQuaternion(inv).sub(thigh.position);
    const length=Math.max(.01,temp.length()),bend=2*Math.acos(sat(length/(2*L)));
    thigh.rotation.set(-atan2(temp.z,Math.hypot(temp.x,temp.y))-.5*bend,0,atan2(temp.x,-temp.y),'ZXY');
-   shin.rotation.x=bend;
+   // A pooled rig can retain twist and roll from a previous knockdown.
+   shin.rotation.set(bend,0,0);
    inv.copy(root.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert();
    foot.rotation.set(pitch,yaw,0,'YXZ');foot.quaternion.premultiply(inv);
    contact.position.set(x,.009,z+.04);contact.material.opacity=.95*(1-ramp(y,.09,.28))
