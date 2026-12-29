@@ -25,10 +25,29 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate game source
         run: |
-          node --check game.js
-          node --check sw.js
+          for file in *.js; do
+            node --check "$file"
+          done
           python -m py_compile XionWiFi.py
           python -m json.tool manifest.webmanifest > /dev/null
+          python - <<'PY'
+          import json
+          import pathlib
+          import re
+
+          root = pathlib.Path(".")
+          sw = (root / "sw.js").read_text(encoding="utf-8")
+          match = re.search(r"const CORE=\[(.*?)\]\s*\.map\(", sw, re.S)
+          if not match:
+              raise SystemExit("Could not find offline CORE asset list in sw.js")
+          paths = re.findall(r"['\"]([^'\"]+)['\"]", match.group(1))
+          if not paths:
+              raise SystemExit("Offline CORE asset list is empty")
+          missing = [path for path in paths if not (root / path).is_file()]
+          if missing:
+              raise SystemExit("Missing offline assets: " + ", ".join(missing))
+          print(f"Verified {len(paths)} offline assets")
+          PY
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
