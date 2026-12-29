@@ -6,7 +6,7 @@ Serve the repository root over HTTP. The web game caches its scenery locally. Ex
 
 Select **Free roam**, choose **Xion City** and a lighting preset, then pick your vehicle and character. Use **Race circuit** under Location to explore the selected racetrack instead. Direct city links include `?mode=world&map=coast` for daylight, `?mode=world&map=sunset` for sunset and `?mode=world&map=aurora` for night. Add `&bike=2` to start beside the Apex RR. Changing City light reloads the environment and keeps the selected vehicle.
 
-1. **Street network**. Xion City is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Other city buildings have exterior models.
+1. **Street network**. Xion City is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Look for staffed interiors at the civic buildings, hotel and shops.
 2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
 3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or a destination. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
 
@@ -19,6 +19,14 @@ Use **M → 10 Azure Palace** to route to North Beach. Open the game with `?mode
 The grand hall leads to the TV room and dining room, with a guest room, family bedrooms, office and washroom beyond. The upper floor and dome are exterior architecture. At the office you can choose the palace as your regular Free Roam starting point or restore Volt station.
 
 Approach Mira, Ayan or Rafiq on foot with empty hands. Use **N** to talk and **O** for the second action, or tap the on-screen buttons. Rafiq can call the family to the entrance. In the TV room you can switch the screen on and off or invite the family to join you. Residents follow local routines and walk around furnishings. Visit counts, conversation progress and your starting location are stored in this browser.
+
+### Old village and family trips
+
+Choose **M → Old village · East road** in Xion City. The drive from Azure Palace is about 5.23 km each way. Follow the blue markers east through Kesar Pass, Amber Dunes, Cedar Forest and Valley Farms. The village is reached by road. The city teleport menu can set the route there.
+
+Stop a car at the palace gate or in the motor court. Press **N** or tap **Take family**. Mira and Ayan ride with you, and the GPS suggests Old village if you have no other destination. Press **E** when stopped to get out and explore together. They follow on foot and climb back in when you enter a car. Stop back at Azure Palace and press **N** to drop them off. Switching to a bike sends them home.
+
+The village streets loop around the square. Walk up to a stall north of the well and press **P** to buy food with rupees. Visit the guest house on the north side of the main street, or take a side lane to see the horses.
 
 ### Exploring the waterfront
 

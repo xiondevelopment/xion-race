@@ -835,7 +835,113 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   if(p.id)return chats%2?'Let’s race down the garden path!':'Which car did you bring home today?';
   return night?'I left the lights on for you.':visits>1?'I’m glad you came back. Walk with me?':'How was the drive across the bridge?'
  }
+ // Use the two actual residents throughout the trip. Their palace routines
+ // pause until they get home, so a second family never appears at the gate.
+ let trip=false,ride=null;
+ const family=()=>people.slice(0,2);
+ const atHome=a=>abs(a.pos.x-X)<68&&a.pos.z-Z>=-46&&a.pos.z-Z<=80;
+ const canInvite=a=>!!(a?.car&&a.car.d.type!=='bike'&&!a.board&&!a.law?.detained&&abs(a.car.v)<.8&&atHome(a));
+ function sit(p,c){
+  const {g,rig}=p,{head,spine,root,sides,shadow}=rig.mounts,child=p.id===1;
+  if(!p.normal)p.normal=g.scale.clone();
+  if(!p.belt){
+   const mat=material(.9,0,{color:colour(0x232930)});
+   p.belt=part(g,boxGeo,mat,0,1.245,.147,.055,.62,.025);
+   p.belt.rotation.z=child?.47:-.47;
+   if(child){
+    p.booster=new G.Group();
+    part(p.booster,boxGeo,mat,0,-.07,0,.38,.14,.4);
+    part(p.booster,boxGeo,mat,0,.18,-.174,.39,.46,.066);
+    for(const s of [-1,1])part(p.booster,boxGeo,mat,s*.177,.074,.015,.046,.16,.32)
+   }
+  }
+  if(g.parent)g.parent.remove(g);g.rotation.set(0,0,0);rig.pose(0,0,0,false,false,false,{time:0});
+  g.scale.copy(p.normal).multiplyScalar(.71);
+  const large=c.d.body==='SUV'||c.d.body==='Sedan',coupe=!!c.m.coupe;
+  const x=child?(large?.26:0):coupe?-.38:-.3;
+  const y=(c.d.seatY||0)+(child?.5:.414)-(coupe?.05:0);
+  const z=(c.d.seatZ||0)+(coupe?.66:0)-(child?(large?1.15:.74):.462);
+  g.position.set(x,y-.946*g.scale.y,z);c.m.g.add(g);g.visible=p.belt.visible=true;
+  if(child){p.booster.position.set(x,y,z);c.m.g.add(p.booster)}
+  root.position.set(0,.946,0);root.rotation.set(0,0,0);
+  spine.rotation.set(.09,0,0);head.rotation.set(-.07,0,0);
+  shadow.visible=false;
+  for(const l of sides){
+   l.contact.visible=false;l.thigh.rotation.set(-1.42,0,l.s*.08);
+   l.shin.rotation.set(1.24,0,0);l.foot.rotation.set(.18,0,0);
+   l.upper.rotation.set(-.32,0,l.s*.2);l.fore.rotation.set(-1.06,l.s*.26,0)
+  }
+ }
+ function onFoot(p,a){
+  const g=p.g;
+  if(p.booster?.parent)p.booster.parent.remove(p.booster);
+  if(p.belt)p.belt.visible=false;
+  if(p.normal)g.scale.copy(p.normal);
+  scene.add(g);g.rotation.set(0,a?.heading||0,0);p.speed=0;
+  if(!a)return;
+  const side=p.id?1:-1;
+  const u=ride.pos.x+side*1.8*cos(ride.h),v=ride.pos.z-side*1.8*sin(ride.h);
+  g.position.set(u,.055,v);a.city.resolve(g.position,.34);
+  p.dir=a.heading;p.trail=[];p.lastStep=a.pos.clone()
+ }
+ function endTrip(){
+  if(!trip)return;
+  for(const p of family()){
+   onFoot(p);p.g.visible=false;p.mode=null;p.route=[];p.follow=false;p.until=0;
+   p.x=p.id?-2:2;p.z=-2;p.rest=3;p.task='At home';p.trail=null
+  }
+  trip=false;ride=null;hide()
+ }
+ function invite(a){
+  if(!canInvite(a))return false;
+  household();hide();
+  if(trip){endTrip();toast('Mira and Ayan are home.');return true}
+  trip=true;ride=a.car;toy.visible=false;
+  for(const p of family())sit(p,ride);
+  if(!a.dest||a.dest===a.city.spots[9]){a.tour=null;a.city.navigate(a,a.city.village.spot)}
+  toast('Mira and Ayan are riding with you.');return true
+ }
+ function travel(a,dt){
+  if(!trip||a.board)return;
+  if(a.law?.detained||a.car?.d.type==='bike'){
+   endTrip();toast('Mira and Ayan have returned to Azure Palace.');return
+  }
+  if(a.car){
+   if(ride!==a.car){ride=a.car;for(const p of family())sit(p,ride)}
+   for(const p of family()){
+    p.rig.mood(a.worldT+p.id);
+    p.rig.mounts.head.rotation.y=.24*sin(a.worldT*.77+p.id*3)
+   }
+   return
+  }
+  if(ride){for(const p of family())onFoot(p,a);ride=null}
+  // Follow the player's actual footsteps around corners. Separate the
+  // two stopping distances to keep the family clear of each other.
+  for(const p of family()){
+   const g=p.g,pos=g.position;
+   if(p.lastStep.distanceToSquared(a.pos)>.36){
+    p.trail.push(p.lastStep);p.lastStep=a.pos.clone()
+   }
+   if(p.trail.length>64||pos.distanceToSquared(a.pos)>45*45){
+    pos.copy(p.trail.at(-4)||a.pos);p.trail.length=0
+   }
+   const d=hypot(a.pos.x-pos.x,a.pos.z-pos.z);
+   while(p.trail.length&&pos.distanceToSquared(p.trail[0])<.63)p.trail.shift();
+   const q=p.trail[0]||a.pos,dx=q.x-pos.x,dz=q.z-pos.z,r=hypot(dx,dz);
+   const speed=d>1.9+p.id*.96?min(6.7,1.85+max(0,d-3)*.84):0;
+   const step=min(r,speed*dt);
+   if(step>0){
+    pos.x+=dx*step/r;pos.z+=dz*step/r;
+    if(a.city.resolve(pos,.32)&&p.trail.length)p.trail.shift()
+   }
+   const angle=step?atan2(dx,dz):atan2(a.pos.x-pos.x,a.pos.z-pos.z);
+   p.dir+=atan2(sin(angle-p.dir),cos(angle-p.dir))*min(1,dt*9);
+   g.rotation.y=p.dir;pos.y=.05;p.pace+=step*2*P/(p.id?1.16:1.55);
+   p.rig.pose(p.pace,speed,0,false,false,false,{time:a.worldT+p.id});g.visible=true
+  }
+ }
  function key(k){
+  if(topic==='ride'&&k==='KeyN'&&player===roam&&!player.map)return invite(player);
   if(!topic||!player||player!==roam||player.map||player.car||player.board||player.law?.detained||!['KeyN','KeyO'].includes(k))return false;
   const t=player.worldT,other=k==='KeyO';
   if(candidate){
@@ -870,9 +976,14 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  }
  primary.onclick=()=>key('KeyN');secondary.onclick=()=>key('KeyO');
  function prompt(a,x,z){
+  if(!a.map&&canInvite(a)){
+   candidate=null;topic='ride';
+   show('Azure Palace  /  Family',trip?'Mira and Ayan are with you.':'Take Mira and Ayan to Old village?',trip?'Drop off family':'Take family');return
+  }
   if(a.car||a.drone||a.board||a.held||a.law?.armed()||a.law?.detained||a.map||a.action||swim>.08){hide();return}
   let closest=3.85;candidate=null;
   for(const p of people){
+   if(trip&&p.id<2)continue;
    const d=distance(p,x,z);
    if(d<closest&&(p.id===2||!a.law?.stars)&&sight(x,z,p)){closest=d;candidate=p}
   }
@@ -932,7 +1043,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   }
  }
  function exit(){
-  hide();moving.visible=false;player=null;
+  endTrip();hide();moving.visible=false;player=null;
   for(const p of people)p.g.visible=false
  }
  let shoulder=0;
@@ -969,12 +1080,13 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   }
  }
  function tick(a,dt,frozen){
+  travel(a,frozen?0:dt);
   const x=a.pos.x-X,z=a.pos.z-Z,t=a.worldT;
   const near=abs(x)<139&&abs(z)<137;
   moving.visible=near;
   if(!near){
    if(inside||detected||opening){inside=detected=false;hold=opening=welcome=0;slide()}
-   for(const p of people){p.g.visible=false;p.follow=false}
+   for(const p of people)if(!trip||p.id===2){p.g.visible=false;p.follow=false}
    swim=0;if(topic)hide();return
   }
   household();clock.value=t;
@@ -990,10 +1102,10 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   const alarm=!!a.law?.stars;
   if(alarm){welcome=0;for(const p of people)if(p.id!==2){p.follow=false;p.until=0}}
   toy.visible=false;
-  for(const p of people)updateResident(p,a,x,z,frozen?0:dt,alarm);
+  for(const p of people)if(!trip||p.id===2)updateResident(p,a,x,z,frozen?0:dt,alarm);
   screen.visible=hypot(x+21,z+20)<43;
   if(screen.visible&&tv&&t-lastFilm>.085)film(t);
   swimming(a,x,z,t);prompt(a,x,z)
  }
- return {x:X,enter,exit,tick,guide,zone,camera,drawMap,hide,key,frame}
+ return {x:X,enter,exit,tick,guide,zone,camera,drawMap,hide,key,frame,invite,canInvite,get together(){return trip}}
 }
