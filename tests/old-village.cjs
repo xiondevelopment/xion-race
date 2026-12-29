@@ -61,7 +61,29 @@ for(const dir of [1,-1]){
   a.pos.copy(car.pos);a.car=car;tick();assert.equal(passengers().length,2)
  }
 }
-assert.equal(phases.size,5);
+assert.deepEqual([...phases],['Kesar Pass','Kesar Lookout','Amber Dunes','Cedar Forest','Valley Farms','Old village']);
+// The north shoulder opens onto the trail, with a barrier at the cliff.
+for(const x of [1532,1550,1560,1586]){
+ const z=v.line(x);
+ const p=new G.Vector3(x,0,z-21);
+ assert(!city.resolve(p,.36),'viewpoint path');
+ p.z=z-60;assert(city.resolve(p,.36)&&p.z>z-27,'cliff guard');
+}
+const ridge=city.scene.getObjectByName('Kesar Pass to Old village');
+let lowest=0,highest=0;
+ridge.traverse(o=>{
+ if(!o.geometry)return;
+ if(o.isInstancedMesh){
+  assert(o.count<=o.instanceMatrix.count);
+  if(o.material.alphaTest>0)assert(o.instanceColor,'foliage needs instance colours on Three.js r128');
+  assert(o.instanceMatrix.array.every(Number.isFinite),'invalid scenery instance')
+ }else if(o.material?.customProgramCacheKey().endsWith('-village-mountain')){
+  o.geometry.computeBoundingBox();
+  const {min,max}=o.geometry.boundingBox;
+  lowest=Math.min(lowest,min.y);highest=Math.max(highest,max.y)
+ }
+});
+assert(lowest< -85&&highest>95,'mountain and valley relief');
 a.pos.set(palace.x,0,-311);tick();assert(palace.key('KeyN'));
 assert(!palace.together);assert.equal(passengers().length,0);
 car.d.type='bike';assert(!palace.invite(a));
