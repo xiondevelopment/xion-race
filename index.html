@@ -250,6 +250,24 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 #roam #portMiniButton{position:absolute;top:clamp(70px,6vw,95px);right:2vw;display:flex;flex-direction:column;align-items:center;border:none;background:transparent;box-shadow:none;padding:0;color:white;text-shadow:0 1px 4px #000}
 #portMini{display:block;border:3px solid #a8e4eeac;background:#163444;border-radius:50%;width:clamp(128px,12vw,188px);box-shadow:0 7px 24px #0003}
 #portMiniButton b{background:#74e7f6;color:#0b212b;position:absolute;right:6px;top:6px;border-radius:5px;font-size:10px;padding:4px 7px;text-shadow:none}
+#homeCard{position:absolute;z-index:10;left:50%;bottom:21%;transform:translateX(-50%);pointer-events:auto;background:linear-gradient(105deg,#141c27f7,#0a1621ed);border:1px solid #d3bf8a78;border-radius:11px;padding:11px 16px;text-align:center;max-width:43vw;width:max-content;box-shadow:0 6px 21px #05091155;color:#fff9e8}
+#homeWho{display:block;text-transform:uppercase;letter-spacing:2px;color:#edc883;font-size:11px;font-weight:800}
+#homeWords{font-size:14px;line-height:1.35;max-width:360px;margin:4px auto}
+#homeCard>div:last-child{display:flex;gap:7px;justify-content:center}
+#roam #homeCard button{background:#e8c990;color:#151d24;font-size:13px;padding:7px 12px;border:0;border-radius:6px}
+#roam #homeCard #homeExtra{background:#334457;color:#fffcf7}
+#roam #portPlaces button:last-child{border-color:#d3b677a8;color:#f7dcac}
+#roam #portPlaces button:last-child b{background:#eaca8b}
+@media(max-height:550px),(max-width:760px){
+ #homeCard{bottom:auto;top:11%;padding:6px 8px;max-width:46vw}
+ #homeWho{font-size:9px}#homeWords{font-size:11px}
+ #roam #homeCard button{font-size:10px;padding:5px 7px}
+}
+body.inPort:has(#homeCard:not(.hide)) #toast{display:none}
+@media(max-height:465px){
+ #roam .portTools{justify-content:flex-start;gap:5px}
+ #roam #portPlaces button,#roam #portTours button{min-height:26px}
+}
 #portZone,#portNav{background:#08121fed;font-size:13px;display:block;width:100%;padding:5px 9px;line-height:1.25}
 #portZone{font-weight:800;margin-top:3px;border-radius:7px 7px 0 0;letter-spacing:.6px}
 #portNav{color:#7eeafa;font-size:12px;border-radius:0 0 7px 7px;padding-top:1px}
@@ -577,6 +595,11 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
  <div id="detained" class="hide"><span>Port Azure Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
 </div>
 <div id="portHud" class="hide">
+ <div id="homeCard" class="hide">
+  <small id="homeWho"></small>
+  <div id="homeWords" aria-live="polite"></div>
+  <div><button id="homeAct"></button><button id="homeExtra"></button></div>
+ </div>
  <button id="portCamera" class="hide">Cockpit · C</button>
  <button id="portMiniButton" aria-label="Open Port Azure street map" title="Open map (M)">
   <canvas id="portMini" width="312" height="312"></canvas>
@@ -780,6 +803,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <script src="./bikes.js"></script>
 <script src="./movement.js"></script>
 <script src="./street.js"></script>
+<script src="./palace.js"></script>
 <script src="./port-azure.js"></script>
 <style>
 #menu nav{grid-template-columns:1fr 1fr 1.34fr 1fr;gap:3px}

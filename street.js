@@ -375,7 +375,10 @@ function createStreetPlay(city){
  for(const e of roads)for(const side of [-1,1])for(let j=0;j<3;j++){
   const id=people.length,spawn=e.a.x===0&&e.a.z===0&&e.dz===1;
   const t0=spawn?[31,64,89][j]:18+(e.len-36)*(j+.21+(id%9)*.066)/3;
-  people.push({e,side,id,t0,pos:new V(),dir0:spawn&&j===2?1:id%3?1:-1,walk:1.12+.098*(id%6)})
+  // Start pedestrians on either side of the palace drive so the player
+  // and their two parked vehicles have a clear first approach.
+  const drive=e.a.z===-304&&e.a.x===312&&e.dx>0&&side===-1;
+  people.push({e,side,id,t0:drive?[22,44,123][j]:t0,pos:new V(),dir0:spawn&&j===2?1:id%3?1:-1,walk:1.12+.098*(id%6)})
  }
  function resetPerson(p){
   Object.assign(p,{fall:null,gaze:0,t:p.t0,dir:p.dir0,hp:100,pace:p.id,speed:0,panic:0,dead:0,pause:0,lane:0,watch:0,call:false,pose:'',stagger:0});

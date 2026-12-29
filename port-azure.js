@@ -52,13 +52,14 @@ function createPortAzure(){
    for(let j=Math.floor((z-d/2-5)/42);j<=Math.floor((z+d/2+5)/42);j++){
     const id=i+j*128;if(!solids.has(id))solids.set(id,[]);solids.get(id).push(rect)
    }
+  return rect
  }
- function resolve(p,r,alt=0){
+ function resolve(p,r,alt=0,vehicle=false){
   let hit=false;
   for(let iteration=0;iteration<3;iteration++){
    let touched=false;
    for(const b of solids.get(cell(p.x,p.z))||[]){
-    if(alt>b.h)continue;
+    if(alt>b.h||b.vehicleOnly&&!vehicle)continue;
     const x=p.x-b.x,z=p.z-b.z,dx=b.w+r-abs(x),dz=b.d+r-abs(z);
     if(dx<=0||dz<=0)continue;
     if(dx<dz)p.x+=Math.sign(x||1)*(dx+.002);else p.z+=Math.sign(z||1)*(dz+.002);
@@ -116,7 +117,7 @@ function createPortAzure(){
     for(const offset of [0,h,-h]){
      const x=offset*sin(c.h),z=offset*cos(c.h);
      tmp.set(p.x+x,0,p.z+z);
-     if(resolve(tmp,r)){p.x=tmp.x-x;p.z=tmp.z-z;impact=1}
+     if(resolve(tmp,r,0,true)){p.x=tmp.x-x;p.z=tmp.z-z;impact=1}
     }
     const other=obstruction(c,roam);
     if(!other)break;
@@ -147,9 +148,10 @@ function createPortAzure(){
  function camera(a){
   const p=a.pos,q=C.position,dist=p.distanceTo(q);
   if(a.drone)return;
+  palace.camera(a,q);
   for(let t=.45;t<dist;t+=.19){
    tmp.copy(p);tmp.y+=1;tmp.lerp(q,t/dist);
-   if((solids.get(cell(tmp.x,tmp.z))||[]).some(b=>b.h>tmp.y&&abs(tmp.x-b.x)<b.w+.22&&abs(tmp.z-b.z)<b.d+.22)){
+   if((solids.get(cell(tmp.x,tmp.z))||[]).some(b=>!b.vehicleOnly&&b.h>tmp.y&&abs(tmp.x-b.x)<b.w+.22&&abs(tmp.z-b.z)<b.d+.22)){
     q.lerp(tmp,1);break
    }
   }
@@ -506,7 +508,7 @@ function createPortAzure(){
      const x=a.pos.x+offset*sin(heading),z=a.pos.z+offset*cos(heading);
      if(same.some(p=>hypot(x-p.x,z-p.z)<4.9))continue;
      tmp.set(x,0,z);
-     if(resolve(tmp,c.d.type==='bike'?1.5:2.54))continue;
+     if(resolve(tmp,c.d.type==='bike'?1.5:2.54,0,true))continue;
      place(c,x,z,a.heading);same.push(c.pos);return
     }
    }
@@ -522,20 +524,21 @@ function createPortAzure(){
   for(const c of cars){c.inCity=true;scene.add(c.m.g,c.m.contact)}
   scene.add(a.avatar.g,marks,...fx.map(q=>q.s));if(battle)scene.add(battle.group);
   a.pos.set(11.12,0,103);a.heading=pi;recall(a,true);
+  palace.enter(a,params.get('home')==='1',place);
   last.x=9999;
   beginLife(a)
  }
  function exit(a){
   for(const c of cars){c.inCity=false;S.add(c.m.g,c.m.contact)}
   S.add(marks,...fx.map(q=>q.s));marks.count=0;
-  endLife(a)
+  palace.exit();endLife(a)
  }
  function tick(a,dt,frozen,guard){
   scene.environment=S.environment;
   if(asphalt.map!==roadMat.map){
    Object.assign(asphalt,{map:roadMat.map,normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap,needsUpdate:true})
   }
-  cull(a.pos);
+  palace.tick(a,dt,frozen);cull(a.pos);
   sunlight.position.copy(a.pos).addScaledVector(SD,226);sunlight.position.y+=dawn?38:68;sunlight.target.position.copy(a.pos);
   if(night){
    lightStreet(a.pos,dt);
@@ -1129,7 +1132,9 @@ function createPortAzure(){
  }
  for(const b of blocks){
   const {i,j,x,z,w,d}=b,key=i*10+j,core=i>=2&&i<=5&&j>=3&&j<=5;
-  if([33,43,15,61,76].includes(key)){square(x,z,w,d,key===43);continue}
+  // Reserve the North Beach square. Keep the same seed for the next block.
+  if(key===61){for(let j=0;j<160;j++)rand();continue}
+  if([33,43,15,76].includes(key)){square(x,z,w,d,key===43);continue}
   if(key===44){
    station(43,51);building(119,49,41,46,38,2,true);
    building(85,116,96,32,17,1,false);
@@ -1238,6 +1243,8 @@ function createPortAzure(){
   box(17.11,.11,z,3.18,.1,6.94,0x41403a,brushed);
   shade(17.11,z,6.4,11);planter(17.11,z,6.46,.55)
  }
+ const palace=createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,fixture,shade,parks,
+  brass:brushed,stone:masonry,bright,meadow,lightPool,paint,ring,canopy,colour,patina,grille,pit,foliage,needles});
  plant();
  // The western bypass dips under a planted deck. Daylight strips run
  // down the soffit to identify the entrance from both directions.
@@ -1553,7 +1560,7 @@ function createPortAzure(){
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
  }
  // A north-up street atlas and a local GPS share the same road geometry.
- for(const [title,x,z] of [['Volt station',9,51],['Halo Park',-83,0],['Marina Wheel',80,0],['East Quay',590,28],['Copper Bridge',0,-233],['Summit Plaza',-82,154],['West Bypass',-460,227],['Northline',312,298],['Container port',527,444]])
+ for(const [title,x,z] of [['Volt station',9,51],['Halo Park',-83,0],['Marina Wheel',80,0],['East Quay',590,28],['Copper Bridge',0,-233],['Summit Plaza',-82,154],['West Bypass',-460,227],['Northline',312,298],['Container port',527,444],['Azure Palace',palace.x,-311]])
   spots.push({title,x,z});
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
@@ -1567,6 +1574,7 @@ function createPortAzure(){
  for(const walls of solids.values())for(const q of walls)if(q.w>4&&q.d>4&&q.h>6){
   ctx.fillStyle='#344653';ctx.fillRect(q.x-q.w,q.z-q.d,q.w*2,q.d*2)
  }
+ palace.drawMap(ctx);
  ctx.lineCap='round';
  for(const [width,color] of [[22,'#18222e'],[14,'#647685']]){
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
@@ -1579,6 +1587,7 @@ function createPortAzure(){
  arch.add(halo);arch.visible=false;
  const pin=new G.Mesh(new G.OctahedronGeometry(.82),basic(0xffc267,2));arch.add(pin);
  function zone(p){
+  const home=palace.zone(p);if(home)return home;
   if(p.z<north)return p.x>290?'North Beach':'Summit District';
   if(p.z<south)return 'Azure Channel';
   if(p.z>390)return 'South Docks';
@@ -1604,6 +1613,7 @@ function createPortAzure(){
   }
   x.font='bold '+size*1.19+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
   spots.forEach((s,i)=>{
+   if(i===9)pr(s,size*1.55,'#f4c879');
    pr(s,size*1.2,'#0d1721');pr(s,size,a.dest===s?'#ffbd60':a.visited.has(i)?'#65dcad':'#e5edf4');
    x.fillStyle='#0e1722';x.fillText(i+1,u(s),v(s)+.5)
   });
@@ -1623,7 +1633,7 @@ function createPortAzure(){
  function closeMap(a){a.map=false;a.teleportMap=false;display.classList.add('hide');resetKeys()}
  function showMap(a,teleport=false){
   if(a.map){closeMap(a);return}
-  a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
+  palace.hide();a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
   $('portTitle').textContent=teleport?'Teleport':'Port Azure';
   $('portHint').textContent=teleport?'Choose a street to teleport.':'Tap a street or place to set your GPS.';
   $('portTours').classList.toggle('hide',teleport);
@@ -1639,7 +1649,9 @@ function createPortAzure(){
  function pick(a,p){
   if(a.teleportMap){
    const q=project(p);a.pos.set(q.x,0,q.z);a.y=a.vy=a.travel=a.orbit=0;
-   a.heading=Math.atan2(q.r.dx,q.r.dz);gesture(a,'teleport',.67)
+   a.heading=Math.atan2(q.r.dx,q.r.dz);
+   if(p===spots[9]){a.pos.set(palace.x,0,-316.9);a.heading=pi}
+   gesture(a,'teleport',.67)
   }else{a.tour=null;destination(a,p)}
   closeMap(a)
  }
@@ -1678,7 +1690,7 @@ function createPortAzure(){
     a.tour=null;destination(a,null)
    }
   }
-  let text='Explore · '+a.visited.size+'/'+spots.length;
+  let text=palace.guide(a.pos)||'Explore · '+a.visited.size+'/'+spots.length;
   if(a.car&&hypot(a.pos.x-43,a.pos.z-51)<20&&abs(a.car.v)<4){
    a.car.n=1;text='Nitro refilled'
   }
@@ -1743,5 +1755,5 @@ function createPortAzure(){
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  bake();
- return {obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {palace,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }

@@ -3277,7 +3277,7 @@ function walkKey(e){
  if(a.city&&(k==='KeyM'||k==='Escape'&&a.map)){releaseLook();a.city.showMap(a,false);return}
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}
  if(a.map)return;keys[k]=1;
- if(a.law?.key(k))return;
+ if(a.city?.palace.key(k)||a.law?.key(k))return;
  if(a.city&&a.car&&k==='KeyC')a.pov=!a.pov;
  if(/^Digit[1-4]$/.test(k))switchHero(+k.at(-1)-1);
  if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX'){if(storyFoot)storyUltimate();else ultimate()}if(storyFoot&&k==='KeyG')storyFly();if(storyFoot&&k==='KeyH')storyFootAttack(true);if(storyFoot&&k==='KeyV')storyShield();if(storyFoot&&k==='KeyB'&&storyFoot.stamina>=20){storyFoot.stamina-=20;storyFoot.kind='dodge';storyFoot.anim=.42;a.guard=.45;a.pos.addScaledVector(new THREE.Vector3(Math.sin(a.heading),0,Math.cos(a.heading)),-3)}if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
@@ -3497,6 +3497,7 @@ function roamTick(dt){
  C.lookAt(a.pos.x+Math.sin(angle)*(c?3:1)+Math.sin(a.heading)*pan,a.pos.y+(c?1+(c.d.body?(c.d.hh-1.17)*.56:0):.99+a.y*.38)+Math.sin(pitch)*(c?3:1.35),a.pos.z+Math.cos(angle)*(c?3:1)+Math.cos(a.heading)*pan);
  if(storyFoot){C.position.y+=a.y*.55;C.position.x+=Math.sin(a.time*85)*storyFoot.shake*.35;C.position.z+=Math.cos(a.time*72)*storyFoot.shake*.35;C.lookAt(a.pos.x+Math.sin(angle)*2,1+a.y,a.pos.z+Math.cos(angle)*2)}C.fov=a.drone?65:c?58:fast?69:49+5*clamp(Math.abs(speed)/7,0,1);C.updateProjectionMatrix();
  if(a.city){
+  a.city.palace.frame(a,C);
   const cockpit=!!(c&&a.pov&&!a.drone);
   $('portCamera').classList.toggle('hide',!c);
   $('portCamera').textContent=cockpit?'Chase · C':'Cockpit · C';

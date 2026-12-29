@@ -6,11 +6,19 @@ Serve the repository root over HTTP. The web game caches its scenery locally. Ex
 
 Select **Free roam**, choose **Port Azure · City** and a lighting preset, then pick your vehicle and character. Use **Race circuit** under Location to explore the selected racetrack instead. Direct city links include `?mode=world&map=coast` for daylight, `?mode=world&map=sunset` for sunset and `?mode=world&map=aurora` for night. Add `&bike=2` to start beside the Apex RR. Changing City light reloads the environment and keeps the selected vehicle.
 
-1. **Street network**. Port Azure is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. The city's buildings have exterior models only.
+1. **Street network**. Port Azure is a separate scene with 81 junctions, 140 road segments and five bridges. Street boundaries and building footprints govern walking and driving. The player can cross plazas and explore the waterfront. Azure Palace has a walkable ground floor. Other city buildings have exterior models.
 2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
-3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of nine places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
+3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of ten places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
 
 Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
+
+### Azure Palace
+
+Use **M → 10 Azure Palace** to route to North Beach. Open the game with `?mode=world&map=sunset&home=1` to start at the gate. Walk or drive up from either side. The gate stays open while a player vehicle is in the opening. Turn left into the 16-space motor court or walk right to the swimming pool and garden pavilion.
+
+The grand hall leads to the TV room and dining room, with a guest room, family bedrooms, office and washroom beyond. The upper floor and dome are exterior architecture. At the office you can choose the palace as your regular Free Roam starting point or restore Volt station.
+
+Approach Mira, Ayan or Rafiq on foot with empty hands. Use **N** to talk and **O** for the second action, or tap the on-screen buttons. Rafiq can call the family to the entrance. In the TV room you can switch the screen on and off or invite the family to join you. Residents follow local routines and walk around furnishings. Visit counts, conversation progress and your starting location are stored in this browser.
 
 ### Exploring the waterfront
 
