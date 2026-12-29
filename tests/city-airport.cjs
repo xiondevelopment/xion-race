@@ -75,6 +75,14 @@ for(const from of [0,1]){
   if(t>=26&&t<=38)assert.equal(q.z,air.fields[from].z-air.fields[from].s*223);
   if(t>=94&&t<=105)assert.equal(q.z,dest.z-dest.s*223);
   if(t>=56&&t<=75)assert(q.y>290);
+  // Sample the same triangles as the trees. Check both wingtips over the
+  // coastal ridge and the eastern pass before reaching the flat runway.
+  if(q.x>=604&&q.x<4000){
+   for(const offset of [-19,0,19]){
+    const terrain=city.village.ground(q.x,q.z+offset);
+    assert(q.y-terrain>25,'Terrain too close at '+q.x+' on flight from '+from)
+   }
+  }
   last=q
  }
  assert(last.distanceTo(new G.Vector3(dest.x,0,dest.z))<90&&last.y===0)

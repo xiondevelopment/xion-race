@@ -4403,5 +4403,5 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   }
   ctx.restore()
  }
- return {spot,entrance,path,project,zone,tick,map,limit,line,width,buildings,people,horses,get contact(){return contact}}
+ return {spot,entrance,path,project,zone,tick,map,limit,line,width,ground,buildings,people,horses,get contact(){return contact}}
 }
