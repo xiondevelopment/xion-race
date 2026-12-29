@@ -471,7 +471,17 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #roam button:disabled{opacity:.6}
 @media(max-width:650px){#crewCards{grid-template-columns:1fr 1fr;gap:8px}#crewScreen{padding:14px}#crewCards h3{margin:6px 10px 0}#crewCards span{margin:0 10px 6px;font-size:11px}#crewScreen footer{flex-direction:column;align-items:stretch;font-size:13px}#crewSkill{margin:0}#crewKeys button{font-size:0;gap:0;padding:3px}#crewKeys{gap:4px}}
 @media(pointer:coarse),(max-width:760px){#walkPad{display:grid;position:absolute;bottom:16px;left:12px;grid-template-columns:repeat(3,46px);gap:4px}#walkPad button{height:46px;padding:4px}#wactions{left:auto;bottom:16px;right:12px;justify-content:flex-end;max-width:calc(100vw - 180px);gap:4px}#wactions button{padding:8px;font-size:12px}#wprompt{bottom:auto;top:61px;font-size:11px;padding:6px 9px}#crewKeys button{font-size:0;gap:0;padding:3px}}
-#armRack,#fireControls{display:flex;align-items:stretch;gap:5px}
+#vitality{position:absolute;top:calc(2vw + 64px);left:2vw;display:flex;align-items:center;gap:9px;padding:7px 11px;background:#091522e8;border:1px solid #dce8f532;border-radius:9px;color:#fff;font:700 12px system-ui;font-variant-numeric:tabular-nums}
+#vitality b{color:#6ae4c8;font-size:16px}#vitality i{width:84px;background:#eef6ff28;border-radius:8px;overflow:hidden}
+#healthBar{height:5px;display:block;background:#63dec3;transition:width .16s}
+#vitality.hurt{background:#792921ec}#vitality.hurt i span{background:#ff9a82}
+#roam #strikeHand{border-color:#d99667ab}
+@media(pointer:coarse),(max-width:760px){
+ #vitality{left:12px;top:57px;padding:4px 7px;gap:6px;font-size:11px}
+ #vitality i{width:50px}#fists{gap:3px}
+}
+@media(max-width:510px){#vitality{top:100px}#vitality i{display:none}}
+#armRack,#fireControls,#fists{display:flex;align-items:stretch;gap:5px}
 #armRack{position:absolute;right:2vw;bottom:4vh}
 #roam #armRack button,#roam #giveUp{font:600 12px/1.15 system-ui;padding:10px 11px;border-radius:8px}
 #roam #drawGun{white-space:nowrap;border-left:3px solid #5ddaf9}
@@ -529,8 +539,13 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 <div id="street" class="hide">
  <div id="wanted" class="hide"><strong id="starCount"></strong><span id="patrolState"></span><i id="arrestFill"></i></div>
  <button id="giveUp" class="hide" data-w="KeyH">H · Surrender</button>
+ <div id="vitality" class="hide" aria-label="Health"><b>+</b><i><span id="healthBar"></span></i><span id="healthValue">100</span></div>
  <div id="armRack">
   <button id="drawGun" data-w="KeyG">G · Weapons</button>
+  <div id="fists">
+   <button id="guardHand" data-w="KeyK" title="Hold K or right mouse button">Guard · K</button>
+   <button id="strikeHand" data-w="KeyJ" title="Hold J or left mouse in mouse look for a combo">Strike · J</button>
+  </div>
   <div id="fireControls" class="hide">
    <button data-w="KeyT" title="Reload" id="reloadGun"><b id="magCount"></b> <small>T ↻</small></button>
    <button id="zoomAim" data-w="KeyZ">Aim · Z</button>

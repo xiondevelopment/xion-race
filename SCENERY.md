@@ -10,13 +10,19 @@ Select **Free roam**, choose **Port Azure · City** and a lighting preset, then 
 2. **Districts**. Explore the waterfront wheel, cable bridges, service station, western tunnel, raised railway and cargo port. Building fronts, street fixtures and markings are drawn in batches. The city shares the game's local sky, road and tree assets.
 3. **City life**. Traffic follows street loops and signals. Pedestrians walk the pavements. Press **M** or tap the minimap to choose a street or one of nine places. The GPS, Bay tour and Courier run are optional. Discovery progress is stored in this browser. Slow down under the Volt station canopy to refill nitro.
 
-Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag to look around. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
+Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between cockpit and chase, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
-### Weapons and police in Port Azure
+### Fighting and police in Port Azure
+
+With empty hands, press **J** to strike. Hold it to chain a jab, cross and kick. Hold **K** to guard while facing an attacker. In mouse look, use the left button to strike and hold the right button to guard. On touchscreens, use **Strike** and **Guard**. An officer can block or counter. An attack only connects at the moment of impact, so you can back away during the windup.
+
+Gunfire, vehicle strikes and assaults raise a five-star wanted level. A one-star report takes 12 seconds to dispatch, two stars take 9 seconds and higher levels take 7 seconds. Units drive to the last reported location, brake, dismount and issue a warning. The map shows responding patrols. Officers approach on foot and can return fire if you keep a weapon drawn. Holster it with **B** to end the armed response. Break sight and stay away until the search expires. Health recovers away from pursuit. The map pauses the encounter.
+
+You can surrender with **H**, or tap **Surrender**. Losing all health or staying in a stopped vehicle as the arrest meter fills also leads to detention. After arrest you return to the waterfront.
+
+### Weapons
 
 On foot, press **G** or tap **Weapons** to draw the Kestrel 9. Press again to cycle through the Vela C carbine, Flux SMG, Breaker shotgun, Lynx MR scoped rifle and Warden revolver, then back to empty hands. **B** puts it away. Drag on the scene to aim, use **Z** or right-click for a closer view and tap the scene or press **J** to fire. Hold **J** or the Fire button for automatic fire with the carbine or SMG. The Breaker spreads a shot across nearby targets, the Lynx has a magnified scope and the six-shot Warden has heavier recoil. **T** reloads. Empty magazines refill automatically after the reload animation. Entering a vehicle holsters the weapon. The bike keeps its own mounted controls.
-
-Gunfire, hitting pedestrians with a vehicle and attacks on officers raise a five-star wanted level. Police drive toward the last reported location, get out and pursue on foot. Flashing map dots show responding units. Break sight and stay away until the search expires, or surrender with **H**. If an officer stays close while you are on foot or stopped, the arrest meter fills and you return to the waterfront. The map pauses the pursuit.
 
 The city uses a fixed rotation of the garage's eight cars and five bikes for moving and parked vehicles. Nearby vehicles share their original meshes. Distant copies use lower-detail geometry derived from those same models. Police use a Solaris X with patrol markings and lights. Civilian and officer behavior runs locally and resets when you leave Free Roam.
 
