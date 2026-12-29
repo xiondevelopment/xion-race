@@ -1628,7 +1628,8 @@ function createPortAzure(){
   const path=j<15?central[j%5]:loop(i,a,k,b,j%2);
   const seg=rand()*path.length|0,p=path[seg];
   traffic.push({path,seg,s:12+rand()*(p.len-28),v:8,limit:9+rand()*9,urgency:1.18+rand()*.41,model:catalogue[j%catalogue.length],kind:CARS[catalogue[j%catalogue.length]].type==='bike'?2:0,
-   pos:new V(),offset:j%3?2.55:6.32,pitch:0,lean:0})
+   // Stay clear of parallel parking at 8.47 m, even for two trucks.
+   pos:new V(),offset:j%3?2.55:6.08,pitch:0,lean:0})
  }
  for(const [i,[x,z,h]] of parks.entries()){
   const model=catalogue[(i+5)%catalogue.length];
@@ -1654,6 +1655,87 @@ function createPortAzure(){
   }
   v.h=Math.atan2(dx,dz)
  }
+ // A car's centre stops 3 m before the painted line. Keep enough room
+ // for the longest truck, including on the far side of the junction.
+ const stopLine=17,clearance=14;
+ for(const n of nodes){n.crossings=[];n.exits=[];n.arrivals=[]}
+ function compatible(a,b){
+  const p=a.entry,q=b.entry;
+  // Parallel lanes can use the same green. Give the leader a head start
+  // before following it through a turn, where the inner arc is tighter.
+  if(p.a===q.a){
+   if(a.exit.b!==b.exit.b)return false;
+   return a.offset!==b.offset||b.path[b.seg]===b.exit||q.len-b.s<3
+  }
+  // Opposite streams can pass straight through or turn away from each
+  // other. A left turn cuts across oncoming traffic.
+  return p.dx===-q.dx&&p.dz===-q.dz&&a.turn<=0&&b.turn<=0
+ }
+ // Test the actual curved lane before claiming a junction. A player or
+ // patrol blocking one path must not hold up all the other approaches.
+ const probe={pos:new V()};
+ function pathBlocked(v,p,car){
+  const e=v.path[v.seg],n=e.b;
+  if((n.x-p.x)**2+(n.z-p.z)**2>36**2)return false;
+  probe.path=v.path;probe.offset=v.offset;
+  const body=dimensions(v),other=car&&dimensions(car);
+  // Include the same following distance the driver will actually use.
+  const margin=other?(body.L+other.L)*.5+1.12:4.3;
+  for(let d=v.s-e.len;d<=21;d+=.8){
+   probe.seg=d<0?v.seg:(v.seg+1)%v.path.length;
+   probe.s=d<0?e.len+d:d;
+   locate(probe);
+   const x=p.x-probe.pos.x,z=p.z-probe.pos.z;
+   if(x*x+z*z>64)continue;
+   const dx=sin(probe.h),dz=cos(probe.h),angle=car?car.h-probe.h:0;
+   const width=other?abs(cos(angle))*other.w+abs(sin(angle))*other.L:1;
+   const along=dx*x+dz*z;
+   if(along> -1&&along<margin+.8&&abs(dx*z-dz*x)<(body.w+width)*.5+.35)return true
+  }
+  return false
+ }
+ function routeBlocked(v,a){
+  if(!a.car&&pathBlocked(v,a.pos))return true;
+  for(const c of a.park)if(c!==a.held&&c.pos.y<.6&&pathBlocked(v,c.pos,c))return true;
+  for(const u of a.law?.units||[])if(u.active&&(pathBlocked(v,u.body.pos,u.body)||u.officerOn&&pathBlocked(v,u.foot)))return true;
+  return false
+ }
+ function assignCrossings(a){
+  const time=a.worldT;
+  for(const n of nodes)n.crossings.length=n.exits.length=n.arrivals.length=0;
+  for(const v of traffic){
+   if(!v.placed||v.racer?.fall)continue;
+   const e=v.path[v.seg],gap=e.len-v.s;
+   if(v.s<23&&v.v<4)e.a.exits.push(v);
+   // Hold the reservation across the segment change, even when the
+   // signal changes. A new green must yield to a vehicle still turning.
+   if(v.entry){
+    const cleared=e===v.exit&&v.s>=clearance;
+    const waiting=e===v.entry&&gap>=stopLine;
+    if(cleared||waiting&&(light(e.b,!!e.dz,time)===2||v.stopUntil>time||routeBlocked(v,a)))v.entry=null;
+    else{v.entry.b.crossings.push(v);continue}
+   }
+   if(gap>29||v.stopUntil>time)continue;
+   v.since??=time;
+   if(light(e.b,!!e.dz,time)!==0)continue;
+   const arrivals=e.b.arrivals;
+   // Only the first driver in each lane can request a crossing.
+   const i=arrivals.findIndex(u=>u.path[u.seg].a===e.a&&u.offset===v.offset);
+   if(i===-1)arrivals.push(v);
+   else if(arrivals[i].s<v.s)arrivals[i]=v
+  }
+  for(const n of nodes){
+   if(n.arrivals.length>1)n.arrivals.sort((v,u)=>v.since-u.since||u.s-v.s);
+   for(const v of n.arrivals){
+    const e=v.path[v.seg],next=v.path[(v.seg+1)%v.path.length];
+    // Never queue across the junction behind a blocked exit.
+    if(n.exits.some(u=>u.offset===v.offset&&u.path[u.seg].b===next.b))continue;
+    v.entry=e;v.exit=next;v.turn=e.dz*next.dx-e.dx*next.dz;
+    if(n.crossings.some(u=>!compatible(v,u))||routeBlocked(v,a)){v.entry=null;continue}
+    n.crossings.push(v);v.since=null
+   }
+  }
+ }
  // A 42 m cell and its neighbours cover the 26 m following distance
  // including one frame of motion. Reuse the lists across frames.
  const districts=new Map(),moving=[],stationary=[];
@@ -1667,6 +1749,7 @@ function createPortAzure(){
  }
  function roadLife(a,dt,frozen,guard){
   fleet.begin();lightsTick(a);
+  if(!frozen)assignCrossings(a);
   for(const bin of districts.values())bin.moving.length=bin.parked.length=0;
   indexVehicles(traffic,'moving');indexVehicles(parked,'parked');
   for(const v of traffic){
@@ -1679,7 +1762,8 @@ function createPortAzure(){
    }
    const e=v.path[v.seg],gap=e.len-v.s;
    let want=dimensions(v).body==='Truck'?min(12,v.limit):v.limit;
-   if(gap<39&&gap>13.2&&light(e.b,!!e.dz,a.worldT)!==0)want=min(want,max(0,(gap-16.4)*1.35));
+   const remaining=v.entry===e?Infinity:max(0,gap-stopLine);
+   if(remaining<20)want=min(want,remaining*1.65,sqrt(24*remaining));
    const next=v.path[(v.seg+1)%v.path.length];
    if(gap<20&&(next.dx!==e.dx||next.dz!==e.dz))want=min(want,7.4);
    const dx=sin(v.h),dz=cos(v.h);
@@ -1694,7 +1778,13 @@ function createPortAzure(){
     const width=abs(cos(angle))*other.w+abs(sin(angle))*other.L;
     follow(u.pos,(body.L+other.L)*.5+1.12,speed,(body.w+width)*.5+.12)
    }
-   for(const u of moving)if(v!==u&&u.placed&&!u.racer?.fall&&v.path[v.seg].b===u.path[u.seg].b)yieldTo(u,u.v);
+   // Crossing traffic is arbitrated above. Only follow leaders travelling
+   // on this same stretch of lane, never a vehicle turning across it.
+   for(const u of moving){
+    if(u===v||!u.placed||u.racer?.fall||u.offset!==v.offset||u.s<=v.s)continue;
+    const edge=u.path[u.seg];
+    if(edge.a===e.a&&edge.b===e.b)yieldTo(u,u.v)
+   }
    if(!a.car)follow(a.pos,4.3,0);
    for(const u of a.law?.units||[])if(u.active){
     yieldTo(u.body,0);
@@ -1706,8 +1796,8 @@ function createPortAzure(){
    if(v.stopUntil>a.worldT)want=0;
    if(!frozen&&!v.racer?.fall){
     v.v+=clamp(want-v.v,-dt*13,dt*4.1);
-    // Reserve each small advance before rendering it. At crossings the
-    // second vehicle waits at its last clear position instead of clipping.
+    // A late signal change must never carry the nose across the line.
+    if(v.v*dt>remaining)v.v=remaining/dt;
     for(let left=v.v*dt;left>0;){
      const oldS=v.s,oldSeg=v.seg,step=min(.45,left);
      const length=v.path[v.seg].len;
@@ -1903,7 +1993,7 @@ function createPortAzure(){
   destination(a,null);a.navTime=0;
   for(const v of traffic)v.placed=false;
   traffic.forEach((v,i)=>{
-   v.racer=a.traffic[i];v.v=8;v.stopUntil=v.alarm=v.damage=0;
+   v.entry=v.since=null;v.racer=a.traffic[i];v.v=8;v.stopUntil=v.alarm=v.damage=0;
    if(v.racer){
     const c=v.racer;
     v.model=c.i;v.kind=c.d.type==='bike'?2:0;c.idx=a.idx;
@@ -1911,12 +2001,14 @@ function createPortAzure(){
     if(n>=0){v.seg=n;v.s=26+i*25}
     c.m.g.visible=c.m.contact.visible=true
    }
+   // Keep the junction clear at spawn and when returning to Free Roam.
+   v.s=clamp(v.s,stopLine+2,v.path[v.seg].len-stopLine-2);
    // Skip occupied spawn slots, including overlaps on shared routes.
    for(let i=0;i<80;i++){
     locate(v);
     if(!obstruction(v,a)){v.placed=true;break}
     v.s+=6;
-    if(v.s>v.path[v.seg].len-12){v.seg=(v.seg+1)%v.path.length;v.s=12}
+    if(v.s>v.path[v.seg].len-stopLine-2){v.seg=(v.seg+1)%v.path.length;v.s=stopLine+2}
    }
    if(!v.placed&&v.racer)v.racer.m.g.visible=v.racer.m.contact.visible=false
   });
