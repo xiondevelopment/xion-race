@@ -17,7 +17,7 @@ function createPortAzure(){
   if(i)link(node(i-1,j));
   if(j&&(j!==3||bridges.includes(i)))link(node(i,j-1))
  }
- let village;
+ let village,airport;
  function project(p){
   if(p.x>604&&village)return village.project(p);
   let best=Infinity,out;
@@ -31,6 +31,11 @@ function createPortAzure(){
  function route(from,dest){
   // Join the rural spline to a single city junction. Keep the city traffic
   // graph, pedestrian spawn points and signal cycles unchanged.
+  // Keep runway access outside the public traffic graph.
+  if(from.z< -584&&from.x<604)return [from,...route({x:0,z:-570},dest)];
+  if(dest.z< -584&&dest.x<604)return [...route(from,{x:0,z:-570}),dest];
+  if(dest.id==='airfield')return [...route(from,village.spot),dest];
+  if(from.x>4760&&from.z>250&&from.x<4880)return [from,...route(village.spot,dest)];
   const out=from.x>604,away=dest.x>604;
   if(out||away){
    const gate=village.entrance;
@@ -77,6 +82,14 @@ function createPortAzure(){
     hit=touched=true
    }
    if(!touched)break
+  }
+  // Extend the north quay only at the airport drive. The outer
+  // envelope prevents jumping the terminal glass onto an active apron.
+  if(airport&&p.z< -584+r&&abs(p.x)<89){
+   const x=p.x,z=p.z;
+   p.x=clamp(p.x,-88.74+r,88.74-r);
+   p.z=max(p.z,abs(p.x)>47-r||vehicle?-616+r:-655.79+r);
+   return hit||x!==p.x||z!==p.z
   }
   if(p.x>604-r&&village){
    const u=p.x,v=p.z;
@@ -692,7 +705,8 @@ function createPortAzure(){
  for(const s of [-1,1]){
   if(s<0)box(-604,-1.13,2,1,3.58,1175,0x9d9992,masonry,0,1520);
   else for(const [a,b] of [[-585.5,143],[165,589.5]])box(604,-1.13,(a+b)/2,1,3.58,b-a,0x9d9992,masonry,0,1520);
-  box(0,-1.13,2+586*s,1208,3.58,1,0x9d9992,masonry,0,1520)
+  if(s>0)box(0,-1.13,588,1208,3.58,1,0x9d9992,masonry,0,1520);
+  else for(const q of [-1,1])box(q*307.5,-1.13,-584,593,3.58,1,0x9d9992,masonry,0,1520)
  }
  function place(c,x,z,h){
   c.inCity=true;c.shortcut=false;c.h=h;c.v=c.st=c.lat=c.roll=c.pit=c.slip=0;
@@ -705,7 +719,7 @@ function createPortAzure(){
   const e=p.r,t=clamp(p.t,20,e.len-20),side=initial?1:((a.pos.x-p.x)*e.dz-(a.pos.z-p.z)*e.dx>=0?1:-1);
   const same=[];
   a.park.forEach((c,i)=>{
-   if(!initial&&!venues.inside){
+   if(!initial&&!venues.inside&&!(airport?.locate(a.pos)?.v>0)){
     for(const da of [pi*.5,-pi*.5,0,pi,.8,-.8,2.38,-2.38]){
      const heading=a.heading+da,offset=abs(da)===pi*.5?2.72:3.65;
      const x=a.pos.x+offset*sin(heading),z=a.pos.z+offset*cos(heading);
@@ -733,20 +747,24 @@ function createPortAzure(){
   scene.add(a.avatar.g,marks,...fx.map(q=>q.s));if(battle)scene.add(battle.group);
   a.pos.set(11.12,0,103);a.heading=pi;recall(a,true);
   palace.enter(a,params.get('home')==='1',place);
+  if(airport&&params.get('airport')==='1'){
+   a.pos.set(0,0,-592);a.heading=pi;
+   a.park.forEach((c,i)=>place(c,i?18.76:-18.76,-594,0))
+  }
   last.x=9999;
   beginLife(a)
  }
  function exit(a){
   for(const c of cars){c.inCity=false;S.add(c.m.g,c.m.contact)}
   S.add(marks,...fx.map(q=>q.s));marks.count=0;
-  business.save();palace.exit();endLife(a)
+  airport?.reset(a);business.save();palace.exit();endLife(a)
  }
  function tick(a,dt,frozen,guard){
   scene.environment=S.environment;seaBreeze.value=a.worldT;
   if(asphalt.map!==roadMat.map){
    Object.assign(asphalt,{map:roadMat.map,normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap,needsUpdate:true})
   }
-  village.tick(a);venues.tick(a,dt,frozen,business.room(a.id));business.tick(a);palace.tick(a,dt,frozen);cull(a.pos);
+  village.tick(a);venues.tick(a,dt,frozen,business.room(a.id));airport?.tick(a,dt,frozen);business.tick(a);palace.tick(a,dt,frozen);cull(a.pos);
   const rural=clamp((a.pos.x-610)/190,0,1);
   skylight.intensity=rural*(night?.29:1.12);
   scene.fog.density=cityDensity+(max(cityDensity,.00236)-cityDensity)*rural;
@@ -791,6 +809,9 @@ function createPortAzure(){
   if(R.roadReflections)s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=clamp(.78-.33*edge+.64*drift.x,.34,.89);')
  };
  sheet(water,-745,-2.2,0,2710,4200,0xffffff,0,9999);
+ // Offshore water continues beneath the pass. Keep the lower shelf below
+ // the canyon floor so the valley remains open from street level.
+ sheet(water,2460,-189,0,12400,8800,0xffffff,0,17000);
  const meadow=tiled(metal(0xb0b297,.91,0,{map:photoLoader.load('./scenery/meadow.webp',t=>{t.encoding=G.sRGBEncoding;t.wrapS=t.wrapT=G.RepeatWrapping;t.needsUpdate=true})}),9,9);
  const grassUV=meadow.onBeforeCompile;
  meadow.onBeforeCompile=s=>{grassUV(s);groundLight(s)};
@@ -2338,6 +2359,11 @@ function createPortAzure(){
  counters.sort((a,b)=>Number(XionRetail.store(a.id))-Number(XionRetail.store(b.id)));
  village=createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightPool,canopy,leaf,metal,tiled});
  spots.push(...counters,village.spot);
+ if(typeof createCityAirport==='function'){
+  airport=createCityAirport({scene,wall,box,sheet,sign,add,metal,brushed,bright,masonry,lightPool,fixture,patina,colour,night,
+   meadow,plane,village,cull,woods,sunlight,skyDome,rod,tiled,cube,occl});
+  spots.push(...airport.fields.map(f=>f.spot))
+ }
  const business=createCityDesk([spots[8],...counters,village.spot],p=>destination(roam,p),venues,village);
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
@@ -2365,6 +2391,7 @@ function createPortAzure(){
  arch.add(halo);arch.visible=false;
  const pin=new G.Mesh(new G.OctahedronGeometry(.82),basic(0xffc267,2));arch.add(pin);
  function zone(p){
+  const terminal=airport?.locate(p);if(terminal)return terminal.f.name;
   if(p.x>604)return village.zone(p.x);
   if(venues.inside)return venues.inside.spot.title;
   const home=palace.zone(p);if(home)return home;
@@ -2391,6 +2418,7 @@ function createPortAzure(){
   const base={x:-645,z:-645};
   x.drawImage(mapBase,u(base),v(base),span*scale,span*scale);
   if(wide||!full&&a.pos.x>390)village.map(x,u,v,scale,full);
+  airport?.map(x,u,v,scale);
   if(wide){
    x.fillStyle='#f7e9bf';x.textAlign='center';x.font='bold 26px sans-serif';
    x.fillText('Xion City',u({x:0}),v({z:-725}))
@@ -2401,7 +2429,7 @@ function createPortAzure(){
   }
   x.font='bold '+size*1.19+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
   spots.forEach((s,i)=>{
-   if(wide&&s!==village.spot&&s!==a.dest)return;
+   if(wide&&s!==village.spot&&s!==a.dest&&s.id!=='airport')return;
    if(i===9)pr(s,size*1.55,'#f4c879');
    pr(s,size*1.2,'#0d1721');pr(s,size,a.dest===s?'#ffbd60':a.visited.has(i)?'#65dcad':'#e5edf4');
    x.fillStyle='#0e1722';x.fillText(i+1,u(s),v(s)+.5)
@@ -2424,7 +2452,7 @@ function createPortAzure(){
   if(a.map){closeMap(a);return}
   business.save();palace.hide();a.map=true;a.teleportMap=teleport;resetKeys();$('toast').style.opacity=0;if(gn)gn.gain.value=0;
   $('portTitle').textContent=teleport?'Teleport':overview(a)?'Xion City · Old village':'Xion City';
-  $('portHint').textContent=teleport?'Choose a city street. Old village is accessible by road.':'Old village · Take the east road, or collect the family at Azure Palace.';
+  $('portHint').textContent=teleport?'Choose a city street. Fly from City Airport or take the east road.':'Old village · Fly from City Airport or take the east road.';
   $('portTours').classList.toggle('hide',teleport);
   $('portClear').disabled=!a.dest&&!a.tour;
   $('portProgress').textContent=a.visited.size+' / '+spots.length+' explored';
@@ -2436,12 +2464,16 @@ function createPortAzure(){
   if(p)arch.position.set(p.x,.138,p.z)
  }
  function pick(a,p){
+  if(p.id==='airfield'){
+   a.tour=null;destination(a,p);closeMap(a);toast('Valley Airfield · Fly from City Airport or follow the east road');return
+  }
   if(p.id==='village'||p.x>604){
    a.tour=null;destination(a,village.spot);closeMap(a);toast('Old village · Follow the east road');return
   }
   if(a.teleportMap){
    const q=project(p);a.pos.set(q.x,0,q.z);a.y=a.vy=a.travel=a.orbit=0;
    a.heading=Math.atan2(q.r.dx,q.r.dz);
+   if(p.id==='airport'){a.pos.set(0,0,-601);a.heading=pi}
    if(p===spots[9]){a.pos.set(palace.x,0,-316.9);a.heading=pi}
    if(XionRetail.store(p.id)){a.pos.set(p.x,0,p.z);a.heading=0}
    gesture(a,'teleport',.67)
@@ -2459,6 +2491,8 @@ function createPortAzure(){
  canvas.onclick=e=>{
   const r=canvas.getBoundingClientRect(),wide=overview(roam),size=wide?6060:span;
   const x=((e.clientX-r.left)/r.width-.5)*size+(wide?2230:0),z=((e.clientY-r.top)/r.height-.5)*size;
+  const terminal=airport?.fields.find(f=>hypot(x-f.spot.x,z-f.spot.z)<(wide?65:28));
+  if(terminal){pick(roam,terminal.spot);return}
   if(wide&&x>604){pick(roam,village.spot);return}
   if(wide&&(x< -604||abs(z)>590))return;
   pick(roam,spots.find(q=>hypot(x-q.x,z-q.z)<31)||{...project({x,z}),title:'Waypoint'})
@@ -2466,6 +2500,7 @@ function createPortAzure(){
  spots.forEach((p,i)=>{
   const b=document.createElement('button');b.innerHTML='<b>'+(i+1)+'</b> '+p.title;
   if(XionRetail.store(p.id)||p.id==='village')b.classList.add('store-stop');
+  if(p.id==='airport'){b.style.order='-2';b.classList.add('store-stop')}
   if(p.id==='village'){b.style.order='-1';b.innerHTML='<b>'+(i+1)+'</b> Old village · East road'}
   b.onclick=()=>pick(roam,p);$('portPlaces').appendChild(b)
  });
@@ -2557,7 +2592,7 @@ function createPortAzure(){
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  bakeSun();bake();
- return {business,palace,venues,village,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {airport,business,palace,venues,village,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }
 
 // Local, single-player accounts. Only the city clock earns revenue.
@@ -2597,14 +2632,15 @@ function createCityDesk(places,navigate,venues,village){
 #roam:has(#portMap:not(.hide)) #venueAction{display:none}
 `;
  $('portHud').append(styles,prompt);
- const near=a=>venues?.inside?.spot||(a.pos.x>4660?village?.spot:null)||places.find(p=>p.id==='dock'&&Math.hypot(p.x-a.pos.x,p.z-a.pos.z)<=15);
- function showService(){
+ const near=a=>a.city?.airport?.locate(a.pos)?.f.spot||venues?.inside?.spot||(a.pos.x>4660?village?.spot:null)||places.find(p=>p.id==='dock'&&Math.hypot(p.x-a.pos.x,p.z-a.pos.z)<=15);
+ function showService(a){
+  const air=a.city?.airport?.prompt(a);
   const staff=venues.contact||village?.contact;
   const shopping=XionRetail.store(venues.inside?.spot.id);
-  const label=staff?'P · '+staff.name+'  /  '+staff.job:shopping?'P · '+venues.inside.spot.title+' · Browse':venues.hint;
+  const label=air?air.label:staff?'P · '+staff.name+'  /  '+staff.job:shopping?'P · '+venues.inside.spot.title+' · Browse':venues.hint;
   if(prompt.textContent!==label)prompt.textContent=label;
   prompt.classList.toggle('hide',!label);
-  prompt.disabled=!staff&&!shopping
+  prompt.disabled=air?!air.open:!staff&&!shopping
  }
  function record(p,label,n){
   p.log.unshift(label+'  '+(n<0?'−':'+')+money(Math.abs(n)));p.log.length=Math.min(10,p.log.length)
@@ -2621,7 +2657,7 @@ function createCityDesk(places,navigate,venues,village){
    record(owner,'South Docks',100000);record(owner,'Crown Grand',30000);
    save();toast('Faiz · '+money(130000)+' credited to Xion Bank')
   }
-  showService();
+  showService(a);
   if(now-previous<200)return;
   previous=now;
   const label='P · '+money(state.accounts[a.id].bank);
@@ -2636,7 +2672,7 @@ function createCityDesk(places,navigate,venues,village){
  button.onclick=prompt.onclick=open;
  function open(){
   const a=roam;
-  if(!a?.city||a.map||a.board||a.law?.detained)return;
+  if(!a?.city||a.map||a.board||a.flight||a.law?.detained)return;
   releaseLook();resetKeys();stop();a.map=true;
   const id=venues.inside?.spot.id;
   if(XionRetail.store(id)&&!a.car)store.open(a,state.accounts[a.id],id,venues.contact?.start);
@@ -2670,6 +2706,7 @@ function createCityDesk(places,navigate,venues,village){
   el('strong',money(p.bank),summary);
   el('div','Cash '+money(p.cash)+' · Cash first, then bank',summary);
   el('output',message+(temporary?' · Storage unavailable, session only':''));
+  if(a.city.airport?.menu(a,p,{action,el,buy,close,money}))return;
   if(a.city.palace?.canInvite(a))action(a.city.palace.together?'Drop off family':'Take Mira and Ayan',()=>{close();a.city.palace.invite(a)});
   if(id==='market'){
    const [name,price,hp]=[['Mango basket',120,10],['Masala chai',35,15],['Village thali',160,35],['Fresh roti',60,15]][staff.index];
@@ -2730,6 +2767,10 @@ function createCityDesk(places,navigate,venues,village){
   }
   const collection=el('section','Personal collection');
   if(!a.car)action('My wardrobe',()=>store.open(a,p,'closet'),collection);
+  if(a.city.airport){
+   action('GPS · City Airport',()=>{close();a.tour=null;navigate(a.city.airport.fields[0].spot)},collection);
+   for(const [key,name] of [['meridian','Meridian S7'],['velour','Velour LX']])if(p.owned.includes(key))el('div','Owned jet · '+name,collection)
+  }
   const garage=XionRetail.stock().filter(row=>XionRetail.owns(p,row));
   if(garage.length)el('div','Owned vehicles · '+garage.map(r=>r.name).join(', '),collection);
   for(const shop of places.filter(q=>XionRetail.store(q.id)))action('GPS · '+shop.title,()=>{close();a.tour=null;navigate(shop)},collection);
@@ -3316,12 +3357,13 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   return [a,...(reverse?line.reverse():line),b]
  }
  function limit(p,r){
-  // The only break in the city perimeter is the east junction.
+  // The pass connects to the city at the east junction.
   if(p.x<=gate+r&&abs(p.z-line(gate))>11-r)return false;
   p.x=min(p.x,end-r);
   const guard=p.x>670&&p.x<4490&&desert(p.x)<.6;
   const half=guard?(8.45-r)*hypot(1,slope(p.x)):width(p.x)-r,mid=line(p.x);
-  p.z=clamp(p.z,mid-half-lookout(p.x)*17,mid+half);return true
+  const apron=abs(p.x-X)<47-r?316-r:mid+half;
+  p.z=clamp(p.z,mid-half-lookout(p.x)*17,apron);return true
  }
  const root=new G.Group();root.name='Kesar Pass to Old village';scene.add(root);
  const cube=new G.BoxGeometry(),cylinder=new G.CylinderGeometry(.5,.5,1,10);
@@ -3590,6 +3632,9 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   const d=abs(v),side=Math.sign(v),sand=desert(x);
   const foot=max(width(x)+1,side<0?shelf(x)+1:0);
   if(d<=foot)return -.048;
+  // Grade the southern strip and keep its approaches clear of the ridge.
+  const clear=smooth(3460,3740,x)*smooth(83,119,v)*(1-smooth(601,760,line(x)+v));
+  if(clear===1)return -.048;
   const t=d-foot,z=line(x)+v;
   const open=side<0?smooth(810,1135,x)*(1-smooth(2110,2650,x)):0;
   const f=forest(x),w=smooth(4300,4620,x);
@@ -3603,7 +3648,9 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   const stone=climb*(ridge*(1-f*.28)+65*smooth(224,647,t))+cut-drop+ledge;
   const horizon=1.-smooth(205,645,t)*(.56+.31*open);
   const dune=smooth(0,118,t)*(15+11*noise(x*.008,z*.012)+4*sin(.023*x+.084*z))+smooth(100,500,t)*ridge*.42;
-  return -.048+smooth(gate,822,x)*(stone*horizon*(1-sand)+sand*dune*.71+
+  // Open the coastal end of the ridge under the westbound final approach.
+  const coast=(1-smooth(630,1280,x))*smooth(490,800,-z);
+  return -.048+(1-coast)*(1-clear)*smooth(gate,822,x)*(stone*horizon*(1-sand)+sand*dune*.71+
    smooth(0,10,t)*(1.2+noise(x*.11,z*.11)*1.31)+smooth(0,100,t)*(noise(x*.077,z*.071)*4.6))
  }
  // Sample the actual triangle at each root, including between rows on a
@@ -3647,7 +3694,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   for(let j=0;j<count;j++){
    const x=start+random()*(finish-start),downhill=overlook&&j%3!==0;
    const v=downhill?-(65+random()*449):(j%2?1:-1)*(width(x)+38+random()**1.47*341),z=line(x)+v;
-   if(desert(x)>.52||noise(x*.017,z*.027)<-.48)continue;
+   if(x>3730&&z>267&&z<625||desert(x)>.52||noise(x*.017,z*.027)<-.48)continue;
    const y=ground(x,z);
    if(y>168||abs(y-ground(x,z+2))>3.6)continue;
    const h=(downhill?11:8)+14*random(),angle=random()*pi;
@@ -3743,7 +3790,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      const count=2+floor(rng()*6)+(tx>1150&&tx<2100&&side<0?6:0);
      for(let j=0;j<count;j++){
       const x=max(gate,tx+rng()*24-12),z=line(x)+side*(dist+rng()*23),y=ground(x,z);
-      if(y>125||abs(ground(x+2,z)-y)>4.3)continue;
+      if(x>3730&&z>267&&z<625||y>125||abs(ground(x+2,z)-y)>4.3)continue;
       const h=8+rng()*17;
       const angle=rng()*pi,g=canopy[rng()<.54?4:5].g;
       for(const yaw of [angle,angle+pi/2])put(g,leaf,x,y-h*.075,z,h*1.42,h,h,0x8e937f,yaw)
@@ -4126,7 +4173,8 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     for(const u of [-126,-92,-45,-18,53,91,134])lamp(X+u,Z+13*k);
     for(let i=0;i<18;i++){
      const x=X-144+i*17;
-     tree(x,Z+k*(116+rng()*11),9+7*rng(),i%3,0,true)
+     const tz=Z+k*(116+rng()*11),height=9+7*rng();
+     if(k<0||abs(x-X)>56)tree(x,tz,height,i%3,0,true)
     }
     for(const u of [-144,-112,-84,-59,-33,-12,49,86,114,148]){
      tree(X+u,Z+19*k,9+rng()*6,k>0?0:1,0,true);
@@ -4198,6 +4246,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     const u=(rng()-.5)*438,side=i%2?1:-1;
     const x=X+u,z=Z+side*(138+rng()*91),y=ground(x,z);
     const height=8+12*rng(),angle=rng()*pi;
+    if(side>0)continue;
     const g=canopy[i%4===0?0:4].g;
     for(const yaw of [angle,angle+pi/2])put(g,leaf,x,y-height*.06,z,height*1.23,height,height,0x8c9383,yaw)
    }

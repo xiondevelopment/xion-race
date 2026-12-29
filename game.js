@@ -3317,6 +3317,7 @@ function walkKey(e){
  const k=e.code,a=roam;
  if(choosing){if(k==='Escape')$('crewBack').click();else if(/^Digit[1-4]$/.test(k))chooseCrew(+k.at(-1)-1);return}
  if(!a)return;
+ if(a.flight){e.preventDefault();if(!e.repeat)a.city.airport.key(k);return}
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(a.city&&k==='Escape'&&!a.map&&(lockedLook()||performance.now()-mouseReleaseTime<260)){releaseLook();return}
@@ -3432,6 +3433,7 @@ $('g').addEventListener('lostpointercapture',()=>orbitDrag=null);
 const cameraForward=new THREE.Vector3();
 function roamTick(dt){
  const a=roam;let c=a.car;
+ if(a.flight){if(!document.hidden)a.city.airport.frame(a,dt);return}
  if(storyFoot&&storyFootTick(dt))return;
  if((a.map||a.law?.detained||document.hidden)&&(lockedLook()||mouseWalk))releaseLook()
  if(a.map||document.hidden){if(!document.hidden)a.city?.business.preview(dt);return}

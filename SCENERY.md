@@ -131,3 +131,13 @@ Press **P** or tap the bank balance to open the city directory. Choose a destina
 - Check in at the Crown Grand reception desk. Walk past the brasserie to the Deluxe suite on the left or the Penthouse on the right. Your booking unlocks that suite until you check out at reception. Visit the host for dinner or speak to your suite attendant for rest and room service.
 - Meera Mart sells meals and Kabir Market sells first aid kits. Use supplies from the services panel. At the President’s House, visit the chief of staff for directions and ask President Khan in the rear office to declare Market Day for a 10% discount at both marts. At the Police Station, pay fines at the front desk or request first aid at dispatch.
 - Progress is local to the browser. Run `node tests/city-economy.cjs` for transactions and the payout clock. Run `node tests/city-venues.cjs` for walkable paths, staff access, suite locks and camera collision.
+
+## City Airport
+
+- Open **M → City Airport** in Free Roam and take the north waterfront entrance. The [airport start](https://xiondevelopment.github.io/xion-race/?mode=world&map=sunset&airport=1) places you and your vehicles outside the terminal when you enter Xion City.
+- Park outside. Press **P** or tap the check-in prompt. Xion Air charges ₹650 at boarding for a round trip to Valley Airfield at Old village. The return ticket stays with your character.
+- Clear your wanted level and holster weapons with **B**. Walk up to the centre security arch and wait one second. Continue to the windows and use **P** to board.
+- The pilot handles taxi, takeoff and landing. **C** cycles between cinema, chase and wing views. Use **Skip to landing** or **Space** to fast-forward. Press **R** outside arrivals to recall the car and bike.
+- The private jet desk sells the Meridian S7 for ₹4,50,000 and the Velour LX for ₹9,50,000 in game currency. Your character can use owned jets at either terminal without a ticket fee. Ownership is saved on this browser.
+- The aircraft meshes, liveries, runway markings, terminal fittings and flight paths are built by `airport.js`. Run `node tests/city-airport.cjs` to check both terminal approaches, screening, purchases and flight paths.
+

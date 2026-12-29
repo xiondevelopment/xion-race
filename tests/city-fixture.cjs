@@ -14,6 +14,6 @@ const photoLoader=new THREE.TextureLoader(),createGarageFleet=()=>({vehicle:noop
 let roam;
 const city=eval([game.slice(0,game.indexOf('const classes=')),'const factory=CARS;',game.match(/^const mulb=.*$/m)[0],
  game.slice(game.indexOf('const crew=['),game.indexOf('];',game.indexOf('const crew=['))+2),
- ...['crew.js','retail.js','palace.js','port-azure.js'].map(read),'createPortAzure()'].join('\n'));
+ ...['crew.js','retail.js','palace.js','airport.js','port-azure.js'].map(read),'createPortAzure()'].join('\n'));
 const a=roam={id:0,pos:new THREE.Vector3(),time:1,worldT:14,city,heading:0,orbit:0,y:0,avatar:{g:new THREE.Group()}};
 module.exports={THREE,ctx,city,a,C};
