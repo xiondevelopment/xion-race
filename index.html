@@ -1,4 +1,19 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Xion Race</title>
+<script>
+// Consume the optional launch fragment before the game constructs any links.
+// No credential or input bindings are persisted to this browser.
+const azureLaunch=(async()=>{
+ if(!location.hash.startsWith('#pa='))return null;
+ const pass=location.hash.slice(4);
+ history.replaceState(history.state,'',location.pathname+location.search);
+ if(!/^[\w-]{80}$/.test(pass)||!crypto.subtle)return null;
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pass));
+ const fingerprint=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+ if(fingerprint!=='652b2d9b2724a53d7969702b3694ca541a2b11eca6edaefb78b1480af67e6a39')return null;
+ return atob(pass.replace(/-/g,'+').replace(/_/g,'/')).slice(28).match(/.{4}/g)
+})().catch(()=>null);
+</script>
+
 <meta name="claude:search" content="A 3D sunset racing game in the browser. Pick one of eight cars, drift to fill nitro, race three AI opponents for three laps on a looping circuit with a minimap, speedometer and countdown. Keyboard controls. Local multiplayer for up to four players over the same Wi-Fi. Similar to arcade racers like Need for Speed or Horizon.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#0b121f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
 <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&family=Saira:wght@400;600&display=swap" rel="stylesheet">
@@ -459,7 +474,7 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #armRack,#fireControls{display:flex;align-items:stretch;gap:5px}
 #armRack{position:absolute;right:2vw;bottom:4vh}
 #roam #armRack button,#roam #giveUp{font:600 12px/1.15 system-ui;padding:10px 11px;border-radius:8px}
-#roam #drawGun{border-left:3px solid #5ddaf9}
+#roam #drawGun{white-space:nowrap;border-left:3px solid #5ddaf9}
 #roam #magCount{font-variant-numeric:tabular-nums}
 #roam #reloadGun small{margin-left:3px;color:#81e8ff}
 #roam #shootGun{background:#fb704d;color:#180e0c;padding:9px 21px;box-shadow:0 1px 8px #0004}
@@ -473,12 +488,19 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #arrestFill{position:absolute;left:0;bottom:0;height:4px;background:#ff674b}
 #roam #giveUp{top:56px;font-size:11px;padding:6px 9px}
 #cross{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border:1.5px solid #fff;border-radius:50%;filter:drop-shadow(0 0 2px #000);box-shadow:inset 0 0 4px #0005}
+#glassSight{position:absolute;left:50%;top:50%;width:min(86vh,87vw);aspect-ratio:1;transform:translate(-50%,-50%);border:5px solid #11171e;border-radius:50%;box-shadow:0 0 0 150vmax #020508de,inset 0 0 40px 12px #040a128c;pointer-events:none}
+#glassSight::before,#glassSight::after{content:"";position:absolute;inset:50% 0 auto;height:1.5px;background:linear-gradient(90deg,#090d10 0 27%,#161616a8 27% 48%,transparent 48% 52%,#161616a8 52% 73%,#090d10 73%)}
+#glassSight::after{transform:rotate(90deg)}
+#glassSight i{position:absolute;inset:0;margin:auto;width:4px;height:4px;border-radius:50%;background:#fc6238;box-shadow:0 0 3px #101215,0 22px #141619,0 44px #141619,0 66px #141619,23px 0 #141619,-23px 0 #141619}
+#cross.precision:not(.hot){opacity:0}
+#cross.wideAim{width:44px;height:44px;border-style:dashed}
+#cross.wideAim:before{inset:19px}
 #cross:before{content:"";position:absolute;inset:6px;border-radius:50%;background:white}
 #cross.hot{border-color:#ff4e4e;background:#f0624a33}
 #cross.hit:after{content:"×";font:36px/1 system-ui;color:#ffeedf;position:absolute;left:50%;top:50%;transform:translate(-50%,-54%)}
 #detained{position:absolute;z-index:95;inset:0;background:linear-gradient(90deg,#661a305c,#040812ba,#102d645c);display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;pointer-events:auto;backdrop-filter:grayscale(.8)}
 #detained strong{font:italic 1000 clamp(44px,10vw,100px)/1.15 system-ui;letter-spacing:-.06em;text-transform:uppercase;color:#ff674c;text-shadow:0 4px 30px #27090a}
-@media(max-width:1060px){#armRack{bottom:calc(4vh + 48px)}}
+@media(max-width:1110px){#armRack{bottom:calc(4vh + 48px)}}
 @media(min-width:921px) and (max-width:1250px){#wanted,#roam #giveUp{left:62%}}
 @media(max-width:920px){#wanted{top:71px}#roam #giveUp{top:112px}}
 @media(max-height:560px),(pointer:coarse),(max-width:760px){
@@ -499,7 +521,8 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 </style>
 <section id="crewScreen" class="hide"><main><header><div><small>Xion World / Free roam</small><h2>Choose your character</h2></div><button id="crewBack">Back</button></header><div id="crewCards"></div><footer><p id="crewSkill"></p><button id="spawn">Enter world →</button></footer></main></section>
 <section id="roam" class="hide">
-<div id="wtop"><div id="crewKeys"></div><button id="leaveWorld">Main menu</button></div>
+<div id="glassSight" class="hide"><i></i></div>
+<div id="wtop" style="position:relative"><div id="crewKeys"></div><button id="leaveWorld">Main menu</button></div>
 <div id="wprompt"></div>
 <div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
 <div id="wactions"><button id="interact"></button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>

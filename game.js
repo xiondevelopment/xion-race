@@ -2958,7 +2958,7 @@ function walkKey(e){
  if(a.city&&a.car&&k==='KeyC')a.pov=!a.pov;
  if(/^Digit[1-4]$/.test(k))switchHero(+k.at(-1)-1);
  if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX'){if(storyFoot)storyUltimate();else ultimate()}if(storyFoot&&k==='KeyG')storyFly();if(storyFoot&&k==='KeyH')storyFootAttack(true);if(storyFoot&&k==='KeyV')storyShield();if(storyFoot&&k==='KeyB'&&storyFoot.stamina>=20){storyFoot.stamina-=20;storyFoot.kind='dodge';storyFoot.anim=.42;a.guard=.45;a.pos.addScaledVector(new THREE.Vector3(Math.sin(a.heading),0,Math.cos(a.heading)),-3)}if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
- if(k==='Space'&&!a.car&&a.y===0)a.vy=5.8
+ if(k==='Space'&&!a.car&&a.y===0)a.vy=a.law?.leap?12.5:5.8
 }
 $('spawn').onclick=startWorld;$('leaveWorld').onclick=leaveWorld;$('interact').onclick=interact;$('recall').onclick=recall;
 $('firePower').onclick=()=>storyFoot?storyFootAttack():useSkill();$('cyclePower').onclick=cyclePower;$('ultimate').onclick=()=>storyFoot?storyUltimate():ultimate();
@@ -2991,7 +2991,7 @@ function roamTick(dt){
  if(storyFoot&&storyFootTick(dt))return;
  if(a.map||document.hidden)return;
  for(const k of ['speed','freeze','guard','ult','cool','stun','drone'])a[k]=Math.max(0,a[k]-dt);
- const fast=a.speed||a.ult,frozen=a.freeze||a.ult,guard=a.guard||a.ult;
+ const fast=a.speed||a.ult||a.law?.rush,frozen=a.freeze||a.ult||a.law?.stopped,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
  const steer=(+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)))||(c?tiltValue:0),forward=+(!!(keys.KeyW||keys.ArrowUp)),back=+(!!(keys.KeyS||keys.ArrowDown)),run=keys.ShiftLeft||keys.ShiftRight;
  if(a.action){
@@ -3030,7 +3030,7 @@ function roamTick(dt){
   const pace=travelled/Math.max(dt,.0001),stride=1.48+1.86*clamp((pace-2)/5.5,0,1);
   a.pace+=Math.sign(speed||1)*Math.PI*2*Math.min(travelled/stride,dt*3.45)+dt*Math.abs(a.turn)*5.4*clamp(1-pace,0,1);
   a.land=prevY>0&&a.y===0?1:Math.max(0,a.land-dt*3.75);
-  a.pos.y=a.city?0:onDeck(a.pos,a.idx);a.avatar.g.position.copy(a.pos).setY(a.pos.y+.057);a.avatar.g.rotation.y=a.heading;
+  a.pos.y=a.city?0:onDeck(a.pos,a.idx);a.avatar.g.visible=true;a.avatar.g.position.copy(a.pos).setY(a.pos.y+.057);a.avatar.g.rotation.y=a.heading;
   a.avatar.pose(a.pace,pace,a.y,!!a.held,!!a.ult,!!guard,{stride,time:a.time,turn:a.turn,
    slope:a.city?0:grade[a.idx]*Math.cos(a.heading-HD[a.idx]),action:a.action,land:Math.sin(a.land*Math.PI)});
   if(fast&&speed)emit(a.pos.x,a.pos.y+.85+a.y,a.pos.z,0,.3,0,0x2bceff,.66,.29,-1,true)

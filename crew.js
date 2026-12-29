@@ -395,14 +395,14 @@ const XionCrew=(()=>{
   // Two-handed grip. Solve both elbows in chest space so hands remain on
   // the moving weapon as the player walks, aims, reloads or absorbs recoil.
   const downAxis=new V(0,-1,0);
-  function hold(point,rotation,long,reload,kick){
+  function hold(point,rotation,long,reload,kick,stroke=0){
    spine.rotation.x*=.32;chest.rotation.x=kick*.05+.045;
    chest.rotation.y=-.13;neck.rotation.y=.09;
    head.rotation.set(.061+.31*reload,.08,.047);
    chest.updateWorldMatrix(true,false);
    for(const {s,upper,fore,hand} of sides){
     const right=s<0;
-    const dest=right?new V(-.022,.002,-.056):new V(long?.042:.052,(long?-.039:-.009)-.128*reload,(long?.179:-.004)-(long?.065:.025)*reload);
+    const dest=right?new V(-.022,.002,-.056):new V(long?.042:.052,(long?-.039:-.009)-.128*reload,(long?.179:-.004)-(long?.065:.025)*reload-stroke);
     dest.applyQuaternion(rotation).add(point);
     g.localToWorld(dest);chest.worldToLocal(dest);dest.sub(upper.position);
     const reach=dest.length(),l=.313,r=.26;

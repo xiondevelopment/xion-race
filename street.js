@@ -102,9 +102,9 @@ function createGarageFleet(scene){
  return {copy,begin,vehicle,finish}
 }
 
-// Two original in-game props. Both use +Z for the sight line and share
+// All in-game props use +Z for the sight line and share
 // a grip pivot. The upper assembly, magazine and flash move independently.
-function makeStreetWeapon(long){
+function makeStreetWeapon({kind,long,end,label,k}){
  const G=THREE,pi=Math.PI;
  const g=new G.Group(),upper=new G.Group(),mag=new G.Group();
  g.add(upper,mag);
@@ -128,7 +128,99 @@ function makeStreetWeapon(long){
   for(let j=0;j<8;j++)box(g,matte,s*.019,-.07+j*.01,-.012+j*.002,.002,.004,.035).rotation.x=.16;
   for(const z of [.008,.068])add(g,new G.CylinderGeometry(.004,.004,.048,8).rotateZ(pi/2),edge,0,.044,z)
  }
- if(long){
+ const walnut=finish(0x6f3723,.42,.17),sand=finish(0x937956,.43,.53),blued=finish(0x23303e,.29,.82);
+ const pump=new G.Group();g.add(pump);
+ function stock(mat,z,slim){
+  if(slim){
+   for(const y of [.019,.084])tube(g,gunmetal,0,y,-.194,.009,.216);
+   box(g,mat,0,.038,-.298,.038,.128,.02)
+  }else{
+   cut(g,mat,[[z,-.031],[z+.031,-.024],[-.185,.026],[-.045,.013],[-.031,.068],[-.176,.09],[z,.079]],.056);
+   box(g,rubber,0,.022,z-.007,.057,.122,.019);
+   for(let i=0;i<9;i++)box(g,matte,0,-.024+.012*i,z-.016,.047,.004,.004);
+   for(const s of [-1,1])box(g,rubber,.03*s,.054,-.213,.002,.018,.123).rotation.x=-.044
+  }
+ }
+ function inlay(mat,y,z,x,n,step,width,height){
+  for(const s of [-1,1])for(let i=0;i<n;i++)box(upper,mat,s*x,y,z+i*step,.0025,height,width)
+ }
+ if(kind==='compact'){
+  stock(rubber,-.302,true);
+  cut(upper,blued,[[-.122,.018],[.147,.016],[.18,.04],[.184,.096],[-.105,.096],[-.122,.077]],.055);
+  cut(mag,matte,[[.07,.034],[.122,.029],[.147,-.178],[.097,-.174]],.037);
+  for(const s of [-1,1]){
+   box(mag,gunmetal,s*.019,-.083,.109,.004,.158,.018).rotation.x=-.12;
+   box(mag,brass,s*.021,-.121,.115,.002,.032,.007)
+  }
+  box(mag,rubber,0,-.173,.122,.044,.016,.057);
+  tube(upper,matte,0,.066,.198,.039,.146);
+  tube(upper,blued,0,.066,.299,.027,.092);
+  tube(upper,rubber,0,.066,.346,.018,.004);
+  for(let j=0;j<9;j++)tube(upper,gunmetal,0,.066,.145+j*.014,.041,.006);
+  inlay(rubber,.077,-.098,.03,9,.018,.009,.015);
+  box(upper,gunmetal,0,.103,.026,.044,.014,.25);
+  for(const s of [-1,1])box(upper,matte,s*.024,.135,-.031,.008,.05,.032);
+  box(upper,matte,0,.159,-.031,.052,.009,.032);
+  tube(upper,lume,0,.133,-.036,.002,.009);
+  box(upper,brass,0,.066,.273,.055,.014,.009)
+ }else if(kind==='scatter'){
+  stock(walnut,-.335,false);
+  cut(upper,gunmetal,[[-.095,.024],[.13,.019],[.174,.038],[.168,.094],[-.063,.094],[-.102,.056]],.056);
+  tube(upper,blued,0,.073,.389,.022,.48);
+  tube(upper,edge,0,.073,.63,.022,.006);
+  tube(upper,rubber,0,.073,.634,.018,.003);
+  tube(upper,matte,0,.028,.351,.019,.422);
+  tube(upper,gunmetal,0,.027,.56,.021,.02);
+  box(upper,gunmetal,0,.101,.345,.011,.006,.532);
+  box(upper,lume,0,.107,.598,.006,.008,.012);
+  for(let i=0;i<9;i++)box(upper,blued,0,.094,.134+i*.054,.011,.012,.024);
+  cut(pump,walnut,[[.137,.015],[.145,-.004],[.295,-.004],[.321,.014],[.315,.057],[.138,.057]],.069);
+  for(let j=0;j<11;j++)box(pump,matte,0,.024,.157+j*.013,.075,.047,.004);
+  for(let j=0;j<4;j++){
+   const z=-.02+j*.026;
+   box(upper,matte,.034,.058,z,.012,.05,.026);
+   add(upper,new G.CylinderGeometry(.011,.011,.056,12),finish(0xa13121,.67,.1),.047,.058,z);
+   add(upper,new G.CylinderGeometry(.012,.012,.008,12),brass,.047,.086,z)
+  }
+  tube(mag,brass,0,.023,.112,.011,.039)
+ }else if(kind==='scope'){
+  stock(sand,-.355,false);
+  cut(upper,sand,[[-.113,.028],[.15,.011],[.25,.03],[.396,.037],[.39,.094],[-.12,.096]],.063);
+  box(upper,blued,0,.102,.092,.047,.017,.428);
+  box(mag,gunmetal,0,-.008,.102,.05,.124,.077);
+  box(mag,rubber,0,-.066,.102,.054,.012,.081);
+  inlay(blued,.064,.161,.033,11,.021,.014,.021);
+  tube(upper,gunmetal,0,.066,.51,.016,.27);
+  tube(upper,matte,0,.066,.654,.025,.095);
+  tube(upper,rubber,0,.066,.703,.016,.004);
+  for(let j=0;j<4;j++)tube(upper,gunmetal,0,.066,.626+j*.016,.026,.006);
+  for(const z of [-.035,.114])box(upper,matte,0,.131,z,.039,.046,.03);
+  tube(upper,blued,0,.171,.055,.029,.331);
+  tube(upper,matte,0,.171,.197,.051,.089);
+  tube(upper,matte,0,.171,-.084,.041,.081);
+  tube(upper,finish(0x175171,.12,.73),0,.171,-.125,.033,.003);
+  for(const z of [-.12,-.109,-.098,.168,.219])tube(upper,gunmetal,0,.171,z,z>0?.052:.043,.006);
+  tube(upper,brass,0,.171,.229,.052,.005);
+  add(upper,new G.CylinderGeometry(.024,.024,.031,20),gunmetal,0,.202,.042);
+  add(upper,new G.CylinderGeometry(.017,.017,.058,16).rotateZ(pi/2),matte,-.041,.058,.021)
+ }else if(kind==='wheel'){
+  cut(upper,edge,[[-.049,.035],[-.031,.017],[.127,.026],[.293,.049],[.293,.097],[-.047,.096]],.037);
+  tube(upper,gunmetal,0,.073,.214,.02,.166);
+  tube(upper,rubber,0,.073,.298,.013,.004);
+  box(upper,gunmetal,0,.104,.279,.009,.018,.025);
+  box(upper,lume,0,.109,.265,.007,.007,.004);
+  box(upper,blued,0,.1,-.018,.036,.01,.041);
+  cut(upper,matte,[[-.04,.063],[-.071,.091],[-.067,.107],[-.039,.087]],.013);
+  mag.position.set(0,.057,.053);
+  tube(mag,blued,0,0,0,.043,.086);
+  for(let i=0;i<6;i++){
+   const q=i*pi/3,x=Math.cos(q),y=Math.sin(q);
+   tube(mag,gunmetal,x*.036,y*.036,.013,.01,.052);
+   tube(mag,brass,x*.027,y*.027,-.043,.008,.004)
+  }
+  for(const s of [-1,1])box(g,walnut,s*.021,-.029,.002,.006,.091,.041).rotation.x=.21;
+  inlay(gunmetal,.049,.146,.019,5,.022,.013,.011)
+ }else if(long){
   cut(upper,gunmetal,[[-.127,.042],[-.097,.018],[.132,.018],[.193,.052],[.267,.057],[.267,.102],[-.104,.102]],.054);
   cut(g,matte,[[-.314,-.006],[-.273,-.004],[-.225,.044],[-.103,.056],[-.102,.09],[-.31,.089]],.044);
   box(g,rubber,0,.038,-.316,.045,.104,.018);
@@ -199,8 +291,10 @@ function makeStreetWeapon(long){
    finger(support,pads,[-.026,-.005,z],[-.038,.027,z+.004],.011);
    finger(support,textile,[-.038,.027,z+.004],[-.033,.044,z+.005],.01)
   }
-  for(let j=0;j<4;j++)tube(upper,gunmetal,0,.169,-.094+j*.006,.039,.002);
-  for(let j=0;j<3;j++)tube(upper,gunmetal,0,.068,.395+j*.014,.024,.005)
+  if(kind==='carbine'){
+   for(let j=0;j<4;j++)tube(upper,gunmetal,0,.169,-.094+j*.006,.039,.002);
+   for(let j=0;j<3;j++)tube(upper,gunmetal,0,.068,.395+j*.014,.024,.005)
+  }
  }else{
   oval(support,textile,.04,-.014,.013,.032,.049,.05);
   oval(support,pads,.052,-.009,-.004,.038,.043,.041);
@@ -212,17 +306,17 @@ function makeStreetWeapon(long){
   finger(support,textile,[.044,.019,-.015],[.03,.034,.055],.013)
  }
  const lettering=new G.MeshBasicMaterial({transparent:true,depthWrite:false,map:cv(256,48,(x,w,h)=>{
-  x.fillStyle='#acb6ba';x.font='bold 32px Arial';x.fillText(long?'XION   /   VC':'KESTREL   9',7,35)
+  x.fillStyle='#acb6ba';x.font='bold 32px Arial';x.fillText(label,7,35)
  })});
  for(const s of [-1,1]){
-  const mark=add(upper,new G.PlaneGeometry(long?.09:.076,long?.017:.014),lettering,s*(long?.031:.0235),long?.086:.074,long?.056:.097);
+  const mark=add(upper,new G.PlaneGeometry(long?.09:.076,long?.017:.014),lettering,s*(long?.034:.0235),long?.061:.073,kind==='wheel'?.173:long?.047:.097);
   mark.rotation.y=s*pi*.5
  }
- for(const q of [upper,mag,g,support])batchRigid(q,2);
- const muzzle=new G.Group();muzzle.position.set(0,long?.066:.073,long?.448:.201);upper.add(muzzle);
+ for(const q of [upper,mag,g,support,pump])batchRigid(q,2);
+ const muzzle=new G.Group();muzzle.position.set(0,long&&kind!=='scatter'?.066:.073,end);upper.add(muzzle);
  const flash=new G.Sprite(new G.SpriteMaterial({map:dot,color:0xffb345,blending:G.AdditiveBlending,depthWrite:false,toneMapped:false}));
- flash.scale.set(.39,.39,1);muzzle.add(flash);flash.visible=false;
- return {g,upper,mag,muzzle,flash,support}
+ flash.scale.set(.39*k,.39*k,1);muzzle.add(flash);flash.visible=false;
+ return {g,upper,mag,muzzle,flash,support,pump}
 }
 
 // This simulation belongs to a Port Azure session. The geometry and rig
@@ -232,10 +326,17 @@ function createStreetPlay(city){
  const G=THREE,V=G.Vector3,{abs,sin,cos,atan2,hypot,min,max,PI}=Math;
  let a,stars,seen,nextLoss,grip,arrest,siren,selected,zoom,pitch,kick,delay,reload,pressed,hit,lastShot,rounds;
  const incident=new V(),people=[],units=[],pool=[],nearby=[],probe=new V(),aim=new V(),point=new V(),rotation=new G.Quaternion();
- const guns=[null,{...makeStreetWeapon(false),name:'Kestrel 9',size:12,interval:.23,time:1.26,power:55},
-  {...makeStreetWeapon(true),name:'Vela C',size:30,interval:.106,time:1.75,power:38}];
- for(const g of guns.slice(1)){scene.add(g.g);g.g.visible=false}
- const trace=new G.Line(new G.BufferGeometry().setFromPoints([new V(),new V()]),new G.LineBasicMaterial({
+ // Model, animation and shot characteristics live on the same entry. Build
+ // each prop just once, on the first draw, so city entry stays lightweight.
+ const guns=[null,
+  {kind:'pistol',name:'Kestrel 9',label:'KESTREL   9',size:12,interval:.23,time:1.26,power:55,range:98,end:.201,k:1,voice:5200},
+  {kind:'carbine',name:'Vela C',label:'XION   /   VC',size:30,interval:.106,time:1.75,power:38,range:98,end:.448,k:.83,voice:3600,long:true,auto:true},
+  {kind:'compact',name:'Flux SMG',label:'FLUX   /   X',size:36,interval:.074,time:1.48,power:26,range:59,end:.35,k:.58,voice:6240,long:true,auto:true},
+  {kind:'scatter',name:'Breaker',label:'BREAKER',size:6,interval:.82,time:2.15,power:132,range:29,end:.638,k:1.8,voice:1820,long:true},
+  {kind:'scope',name:'Lynx MR',label:'LYNX   MR',size:5,interval:1.02,time:2.33,power:165,range:205,end:.706,k:1.42,voice:2920,long:true},
+  {kind:'wheel',name:'Warden',label:'WARDEN',size:6,interval:.49,time:1.72,power:93,range:83,end:.302,k:1.5,voice:2590}
+ ];
+ const trace=new G.LineSegments(new G.BufferGeometry().setAttribute('position',new G.BufferAttribute(new Float32Array(48),3)),new G.LineBasicMaterial({
   color:0xffd695,transparent:true,opacity:.66,depthWrite:false,blending:G.AdditiveBlending,toneMapped:false}));
  trace.visible=false;trace.frustumCulled=false;scene.add(trace);
  const outfits=[[0x456257,0xcdb07a,0x252c33],[0xac634d,0xffc391,0x283944],[0xd3cdb9,0x142b38,0x6b5848],
@@ -300,7 +401,7 @@ function createStreetPlay(city){
   for(const v of traffic)if(v.pos.distanceToSquared(a.pos)<44**2)v.alarm=a.worldT+5
  }
  function report(level){
-  if(arrest)return;
+  if(arrest||(flags&1))return;
   stars=min(5,stars+level);incident.copy(a.pos);seen=a.worldT;nextLoss=seen+12
  }
  function injure(p,power){
@@ -514,18 +615,84 @@ function createStreetPlay(city){
  }
  const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
  const hide=(id,value)=>$(id).classList.toggle('hide',!!value);
+ // Local session controls are bound only for a verified launch. They are
+ // suspended for the map, all menus, other modes and the arrest sequence.
+ let flags=0,entry='',deadline=0;
+ function clearPursuit(){
+  stars=grip=seen=nextLoss=siren=0;
+  for(const u of units)retire(u);
+  for(const p of people)p.call=false
+ }
+ const live=()=>a&&a===roam&&!a.map&&!arrest&&mode==='roam'&&!document.hidden;
+ function apply(index){
+  if(!live())return;
+  switch(index){
+   case 0:flags^=1;if(flags&1)clearPursuit();break;
+   case 1:
+    flags^=2;
+    if(flags&2){reload=0;rounds=guns.map(g=>g?.size||0)}
+    break;
+   case 2:flags^=4;break;
+   case 3:flags^=8;break;
+   case 4:flags&=~1;report(5);break;
+   case 5:flags^=16;break;
+   case 6:if(!a.car&&!a.held)city.showMap(a,true);break;
+   case 7:flags=0;clearPursuit();break
+  }
+ }
+ azureLaunch.then(bindings=>{
+  if(!bindings)return;
+  const cancel=()=>{entry='';deadline=0};
+  addEventListener('blur',cancel);
+  addEventListener('keydown',e=>{
+   if(!live()||e.altKey||e.metaKey||e.ctrlKey||e.isComposing){cancel();return}
+   const now=performance.now();
+   if(e.code!=='Slash'&&now>deadline){cancel();return}
+   e.stopImmediatePropagation();e.preventDefault();
+   if(e.repeat)return;
+   if(e.code==='Slash'){entry='';deadline=now+4000;resetKeys();return}
+   if(e.key==='Shift')return;
+   if(!/^Key[A-Z]$/.test(e.code)){cancel();return}
+   entry+=e.code.slice(-1);
+   if(entry.length===4){const i=bindings.indexOf(entry);cancel();apply(i)}
+  },true);
+  [...$('crewKeys').children].forEach((button,i)=>{
+   let start=0,y=0,id=null,skip=false;
+   button.addEventListener('pointerdown',e=>{
+    skip=false;if(!live()||e.button!==0)return;
+    id=e.pointerId;y=e.clientY;start=performance.now();button.setPointerCapture(id)
+   });
+   button.addEventListener('pointercancel',()=>{id=null;skip=false});
+   button.addEventListener('contextmenu',e=>{if(live())e.preventDefault()});
+   button.addEventListener('pointerup',e=>{
+    if(e.pointerId!==id)return;
+    id=null;
+    const down=e.clientY-y>35;
+    if(!live()||(!down&&performance.now()-start<650))return;
+    skip=true;e.preventDefault();cancel();apply(i+(down?4:0))
+   });
+   button.addEventListener('click',e=>{
+    if(skip&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}
+    skip=false
+   },true)
+  })
+ });
  function equip(n){
+  if(n&&!guns[n].g){
+   const w=guns[n];Object.assign(w,makeStreetWeapon(w));scene.add(w.g);w.g.visible=false
+  }
   if(selected)guns[selected].g.visible=false;
   selected=n;zoom=pressed=false;pitch=kick=delay=reload=hit=0;
   if(n)a.orbit=0;
-  keys.KeyJ=0;trace.visible=false
+  if(n&&!rounds[n])reload=guns[n].time;
+  keys.KeyJ=0;trace.visible=false;hide('glassSight',true)
  }
  function armed(){return !!(selected&&!a.car&&!a.held&&!a.drone&&!a.action&&!arrest)}
  function key(k){
   if(arrest){resetKeys();return true}
   if(k==='KeyH'&&stars){detain();return true}
   if(a.car||a.held||a.drone)return false;
-  if(k==='KeyG'){equip((selected+1)%3);return true}
+  if(k==='KeyG'){equip((selected+1)%guns.length);return true}
   if(!selected)return false;
   if(k==='KeyB')equip(0);
   else if(k==='KeyT'&&!reload&&rounds[selected]<guns[selected].size)reload=guns[selected].time;
@@ -535,10 +702,11 @@ function createStreetPlay(city){
   return true
  }
  function aimDrag(dx,dy){
-  const sensitivity=(zoom?.88:1.87)/innerHeight;
+  const sensitivity=(zoom?(guns[selected]?.kind==='scope'?.42:.88):1.87)/innerHeight;
   a.heading-=dx*sensitivity;pitch=clamp(pitch-dy*sensitivity,-.53,.64);a.orbit=0
  }
  function start(player){
+  flags=deadline=0;entry='';
   a=player;stars=arrest=grip=seen=nextLoss=siren=0;lastShot=-100;
   rounds=guns.map(g=>g?.size||0);equip(0);
   for(const u of units)retire(u);
@@ -548,6 +716,7 @@ function createStreetPlay(city){
   crowd(0);hide('street',false);hide('detained',true);hud()
  }
  function exit(){
+  flags=deadline=0;entry='';
   equip(0);hide('street',true);$('roam').classList.remove('engaged');
   for(const u of units)retire(u);
   for(const r of pool)r.g.visible=false;
@@ -564,6 +733,7 @@ function createStreetPlay(city){
  }
  function hud(){
   const weapon=guns[selected],active=armed(),search=a.worldT-seen>2;
+  hide('glassSight',!(active&&zoom&&weapon.kind==='scope'&&!reload));
   hide('wanted',!stars||arrest);hide('armRack',a.car||a.held||a.drone||arrest);
   hide('fireControls',!selected);hide('cross',!active);hide('giveUp',!stars||arrest);
   $('roam').classList.toggle('engaged',!!(selected||stars));
@@ -578,21 +748,26 @@ function createStreetPlay(city){
    $('zoomAim').classList.toggle('lit',zoom)
   }
  }
- function acquire(){
+ const origin=new V(),direction=new V(),scatter=[],fanTip=new V(),fanDir=new V();
+ function acquire(weapon,scoped){
   const dir=probe.set(sin(a.heading)*cos(pitch),sin(pitch),cos(a.heading)*cos(pitch));
   eye.copy(a.pos);eye.y+=1.49+a.y;
   let target=null,best=Infinity;
-  aim.copy(eye).addScaledVector(dir,104);
+  scatter.length=0;
+  aim.copy(eye).addScaledVector(dir,weapon.range);
   function consider(who,p,height,radius,type){
    const x=p.x-eye.x,y=height-eye.y,z=p.z-eye.z,f=x*dir.x+y*dir.y+z*dir.z;
-   if(f<.55||f>98)return;
+   if(f<.55||f>weapon.range)return;
    const r=hypot(x-dir.x*f,y-dir.y*f,z-dir.z*f);
-   const threshold=radius+min(2.1,(zoom?.077:.097)*f);
+   const spread=weapon.kind==='scatter'?.146:scoped?.022:zoom?.077:.097;
+   const threshold=radius+min(weapon.kind==='scatter'?4:2.1,spread*f);
    if(r>threshold)return;
    const score=r/threshold+f*.019+(type==='vehicle'?.52:0);
-   if(score>=best)return;
+   if(score>=best&&weapon.kind!=='scatter')return;
    subject.copy(p).setY(height);
    if(clearFraction(eye,subject)<1)return;
+   if(weapon.kind==='scatter')scatter.push({who,type,f,r,threshold,at:subject.clone()});
+   if(score>=best)return;
    best=score;target={who,type};aim.copy(subject)
   }
   for(const p of nearby)if(p.hp>0)consider(p,p.pos,p.pose==='cover'?.86:1.29,.46,'person');
@@ -600,38 +775,58 @@ function createStreetPlay(city){
    if(u.officerOn&&u.hp>0)consider(u,u.foot,1.29,.46,'person');
    consider(u,u.pos,.94,.84,'patrol')
   }
-  for(const v of traffic)if(!v.racer?.fall)consider(v,v.pos,v.kind===2?1.15:.88,v.kind===2?.4:.76,'vehicle');
+  for(const v of traffic)if(!v.racer?.fall&&v.pos.distanceToSquared(a.pos)<(low?114:mobileMode?166:242)**2)
+   consider(v,v.pos,v.kind===2?1.15:.88,v.kind===2?.4:.76,'vehicle');
   if(!target)aim.lerpVectors(eye,aim,clearFraction(eye,aim));
   return target
  }
- const origin=new V(),direction=new V();
- function fire(weapon,target){
-  const long=selected===2;
-  weapon.muzzle.getWorldPosition(origin);
-  let fraction=clearFraction(origin,aim);
-  if(clearFraction(eye,origin)<1){target=null;aim.copy(origin)}
-  else if(fraction<1){target=null;aim.lerpVectors(origin,aim,fraction)}
-  delay=weapon.interval;kick=1;rounds[selected]--;
-  if(!rounds[selected])reload=weapon.time;
-  const pos=trace.geometry.attributes.position;
-  pos.setXYZ(0,origin.x,origin.y,origin.z);pos.setXYZ(1,aim.x,aim.y,aim.z);pos.needsUpdate=true;
-  trace.visible=weapon.flash.visible=true;
-  if(AC&&!muted){burst(long?3600:5200,.13,.86);burst(490,.32,1.4);tone(97,.17,'triangle',.48)}
-  report(!stars||a.time-lastShot>3?1:0);lastShot=a.time;alarm();
-  if(target){
-   const {who,type}=target;hit=.19;
-   if(type==='person')injure(who,weapon.power);
-   else{
-    sparks(aim.x,aim.z,aim.y-.6);
-    if(type==='patrol'){
-     if(who.hits++%5===0){report(1);who.drive*=.92}
-    }
-    else{
-     who.damage+=weapon.power;who.stopUntil=a.worldT+(who.damage>=100?8:.68);
-     if(who.damage>=100){who.damage=0;report(1)}
-    }
+ function impact({who,type},power,at){
+  hit=.19;
+  if(type==='person')injure(who,power);
+  else{
+   sparks(at.x,at.z,at.y-.6);
+   if(type==='patrol'){
+    if(who.hits++%5===0){report(1);who.drive*=.92}
+   }else{
+    who.damage+=power;who.stopUntil=a.worldT+(who.damage>=100?8:.68);
+    if(who.damage>=100){who.damage=0;report(1)}
    }
-  }else if(aim.distanceTo(eye)<99)sparks(aim.x,aim.z,aim.y-.6)
+  }
+ }
+ function fire(weapon,target){
+  const wide=weapon.kind==='scatter';
+  weapon.muzzle.getWorldPosition(origin);
+  const fraction=clearFraction(origin,aim),blocked=clearFraction(eye,origin)<1;
+  if(blocked){target=null;aim.copy(origin)}
+  else if(fraction<1){target=null;aim.lerpVectors(origin,aim,fraction)}
+  delay=weapon.interval;kick=weapon.k;
+  if(!(flags&2))rounds[selected]--;
+  if(!rounds[selected])reload=weapon.time;
+  const pos=trace.geometry.attributes.position,count=wide&&!blocked?8:1;
+  for(let i=0;i<count;i++){
+   const angle=i*PI*2/7;
+   if(i){
+    fanDir.set(sin(a.heading)*cos(pitch)-cos(a.heading)*cos(angle)*.128,sin(pitch)+sin(angle)*.112,
+      cos(a.heading)*cos(pitch)+sin(a.heading)*cos(angle)*.128);
+    fanTip.copy(eye).addScaledVector(fanDir,weapon.range);
+    fanTip.lerpVectors(origin,fanTip,clearFraction(origin,fanTip))
+   }else fanTip.copy(aim);
+   pos.setXYZ(2*i,origin.x,origin.y,origin.z);pos.setXYZ(2*i+1,fanTip.x,fanTip.y,fanTip.z)
+  }
+  trace.geometry.setDrawRange(0,count*2);pos.needsUpdate=true;
+  trace.visible=weapon.flash.visible=true;
+  if(AC&&!muted){
+   burst(weapon.voice,.09+.043*weapon.k,.83);burst(490,.25*weapon.k,1.32);tone(112/weapon.k,.17,'triangle',.45);
+   if(wide||weapon.kind==='scope'){burst(2750,.11,.31,.24);burst(1800,.085,.35,.42)}
+  }
+  report(!stars||a.time-lastShot>3?1:0);lastShot=a.time;alarm();
+  if(wide&&!blocked){
+   for(const q of scatter)if(clearFraction(origin,q.at)===1){
+    const power=weapon.power*(1-.56*q.f/weapon.range)*(1-.27*q.r/q.threshold);
+    impact(q,Math.round(power),q.at)
+   }
+  }else if(target)impact(target,weapon.power,aim);
+  if(!target&&aim.distanceTo(eye)<weapon.range-.1)sparks(aim.x,aim.z,aim.y-.6)
  }
  function view(dt){
   trace.visible=false;delay=max(0,delay-dt);kick*=Math.exp(-dt*17);hit=max(0,hit-dt);
@@ -639,11 +834,13 @@ function createStreetPlay(city){
    if(selected)guns[selected].g.visible=false;
    pressed=false;hud();return
   }
-  const weapon=guns[selected],long=selected===2;
+  const weapon=guns[selected],{long,kind}=weapon;
   if(reload){
    reload=max(0,reload-dt);if(!reload){rounds[selected]=weapon.size;if(AC&&!muted)burst(2100,.08,.25)}
   }
-  const lift=sin(PI*reload/weapon.time),target=acquire(),g=weapon.g;
+  const scoped=kind==='scope'&&zoom&&!reload;
+  const lift=sin(PI*reload/weapon.time),target=acquire(weapon,scoped),g=weapon.g;
+  const stroke=kind==='scatter'?.073*sin(PI*clamp((weapon.interval-delay-.14)/.38,0,1)):0;
   if(target?.type==='person'&&!target.who.officer&&target.who.d2<21**2&&!a.freeze&&!a.ult){
    const p=target.who;
    if((a.pos.x-p.pos.x)*sin(p.h)+(a.pos.z-p.pos.z)*cos(p.h)>0)p.watch+=2*dt
@@ -652,11 +849,16 @@ function createStreetPlay(city){
   const yaw=wrap(atan2(direction.x,direction.z)-a.heading),up=atan2(direction.y,hypot(direction.x,direction.z));
   rotation.setFromEuler(new G.Euler(-up+lift*.66-kick*.125,yaw+lift*.32,lift*.75,'YXZ'));
   point.set(-.189,1.469+a.y/a.avatar.g.scale.y-.21*lift+kick*.023+.006*sin(a.time*2.1),(long?.306:.438)-lift*.092-kick*.042);
-  a.avatar.hold(point,rotation,long,lift,kick);
+  a.avatar.hold(point,rotation,long,lift,kick,stroke);
   g.visible=true;g.scale.copy(a.avatar.g.scale);g.position.copy(point);a.avatar.g.localToWorld(g.position);
   g.quaternion.copy(a.avatar.g.quaternion).multiply(rotation);
-  weapon.upper.position.z=-kick*(long?.007:.024);weapon.mag.position.y=-lift*lift*.128;weapon.flash.visible=false;
-  weapon.support.position.set(0,-.128*lift,-(long?.065:.025)*lift);
+  weapon.upper.position.z=-kick*(kind==='pistol'?.024:.006);
+  if(kind==='wheel'){
+   weapon.mag.position.x=.081*lift;
+   weapon.mag.rotation.z=(weapon.size-rounds[selected]-kick/weapon.k)*PI/3
+  }else weapon.mag.position.y=(kind==='scatter'?.023:0)-lift*lift*.128;
+  weapon.pump.position.z=-stroke;weapon.flash.visible=false;
+  weapon.support.position.set(0,-.128*lift,-(long?.065:.025)*lift-stroke);
   const fw=direction.set(sin(a.heading),0,cos(a.heading));
   const offset=zoom?(long?.388:.495):.77,behind=zoom?.47:1.52;
   const height=(zoom?(long?1.792:1.735):1.88)*a.avatar.g.scale.y;
@@ -665,14 +867,22 @@ function createStreetPlay(city){
   C.position.y+=height+a.y-sin(pitch)*behind;
   city.camera(a);
   C.lookAt(a.pos.x+fw.x*15,1.43+a.y+Math.tan(pitch+kick*.019)*15,a.pos.z+fw.z*15);
-  C.fov=zoom?39:53;C.updateProjectionMatrix();C.updateMatrixWorld(true);
-  if((pressed||long&&keys.KeyJ)&&!delay&&!reload&&rounds[selected])fire(weapon,target);
+  if(scoped){
+   C.position.copy(eye);
+   C.lookAt(a.pos.x+fw.x*15,eye.y+Math.tan(pitch+kick*.018)*15,a.pos.z+fw.z*15);
+   a.avatar.g.visible=g.visible=false
+  }
+  C.fov=scoped?15:zoom?39:53;C.updateProjectionMatrix();C.updateMatrixWorld(true);
+  if((pressed||weapon.auto&&keys.KeyJ)&&!delay&&!reload&&rounds[selected])fire(weapon,target);
   pressed=false;
   const cross=$('cross'),pos=probe.copy(aim).project(C);
   cross.style.left=clamp(50+pos.x*50,5,95)+'%';cross.style.top=clamp(50-pos.y*50,5,95)+'%';
+  cross.classList.toggle('wideAim',kind==='scatter');
+  cross.classList.toggle('precision',scoped);
   cross.classList.toggle('hot',!!target);cross.classList.toggle('hit',hit>0);
   hud()
  }
- return {units,people,start,exit,tick,view,armed,aimDrag,key,get stars(){return stars},get selected(){return selected},
+ return {units,people,start,exit,tick,view,armed,aimDrag,key,
+  get rush(){return !!(flags&4)},get stopped(){return !!(flags&8)},get leap(){return !!(flags&16)},get stars(){return stars},get selected(){return selected},
   get detained(){return arrest>0},get ammo(){return rounds[selected]},bikeShot(){alarm();report(2)}}
 }

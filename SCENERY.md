@@ -14,7 +14,7 @@ Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to ente
 
 ### Weapons and police in Port Azure
 
-On foot, press **G** or tap **Weapons** to draw the Kestrel 9. Press again to switch to the Vela C carbine. **B** puts it away. Drag on the scene to aim, use **Z** or right-click for a closer view and tap the scene or press **J** to fire. Hold **J** or the Fire button for automatic fire with the carbine. **T** reloads. Empty magazines refill automatically after the reload animation. Entering a vehicle holsters the weapon. The bike keeps its own mounted controls.
+On foot, press **G** or tap **Weapons** to draw the Kestrel 9. Press again to cycle through the Vela C carbine, Flux SMG, Breaker shotgun, Lynx MR scoped rifle and Warden revolver, then back to empty hands. **B** puts it away. Drag on the scene to aim, use **Z** or right-click for a closer view and tap the scene or press **J** to fire. Hold **J** or the Fire button for automatic fire with the carbine or SMG. The Breaker spreads a shot across nearby targets, the Lynx has a magnified scope and the six-shot Warden has heavier recoil. **T** reloads. Empty magazines refill automatically after the reload animation. Entering a vehicle holsters the weapon. The bike keeps its own mounted controls.
 
 Gunfire, hitting pedestrians with a vehicle and attacks on officers raise a five-star wanted level. Police drive toward the last reported location, get out and pursue on foot. Flashing map dots show responding units. Break sight and stay away until the search expires, or surrender with **H**. If an officer stays close while you are on foot or stopped, the arrest meter fills and you return to the waterfront. The map pauses the pursuit.
 
