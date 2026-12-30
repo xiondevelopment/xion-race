@@ -12,6 +12,14 @@ Select **Free roam**, choose **Xion City** and a lighting preset, then pick your
 
 Use **WASD** or the arrow keys to move, **Shift** to run or boost, **E** to enter or exit a stopped vehicle, **C** to switch between wide and close views on foot or cockpit and chase while driving, and **R** on foot to recall your two vehicles. Drag on the scene to turn and look up or down. Alt-drag orbits the character. On desktop, click the scene with empty hands or press **L** to capture the mouse. Press **L** or **Esc** to release it. Hold the middle mouse button to walk forward. With mouse look active on foot, **A** and **D** sidestep. Faiz can use his teleport power on the same map. Escape closes the map or returns to the main menu. The city runs locally in single-player Free Roam.
 
+### City graphics
+
+The street camera sits closer to walking height and the chase camera pulls back with speed. Wet patches respond to the selected sky and street lighting. Desktop also uses the depth buffer to reflect nearby traffic and buildings. Distant harbour towers and the terraced east bank are scenery outside the street network.
+
+The city loads two local WebP textures created for Xion Race. The nine views in `scenery/interiors.webp` project onto recessed window bays. They give decorative shopfronts and upper floors depth as you move. The four crowns in `scenery/avenue.webp` complement the close 3D woodland meshes. The original glass and tree materials remain available while the new assets load. Both textures are included in the offline cache.
+
+Desktop Free Roam targets one render pixel per CSS pixel up to a 2.3 megapixel budget, with extra resolution when performance allows. Under sustained load it can drop further. Phone presets retain their own resolution limits.
+
 ### Azure Palace
 
 Use **M → 10 Azure Palace** to route to North Beach. Open the game with `?mode=world&map=sunset&home=1` to start at the gate. Walk or drive up from either side. The gate stays open while a player vehicle is in the opening. Turn left into the 16-space motor court or walk right to the swimming pool and garden pavilion.

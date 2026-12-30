@@ -2638,9 +2638,21 @@ function adjustResolution(now,city){
  let next=renderScale;
  // Keep textures and detail intact. Only scale the framebuffer when sustained
  // frame times need it, with headroom before stepping back up.
- const floor=city?Math.min(cap,Math.max(.68,cap*.64)):Math.min(cap,Math.max(1,cap*.66));
- if(fps<(city&&!mobileMode?44:28))next=Math.max(floor,renderScale-.12);
- else if(fps>(city&&!mobileMode?56:44))next=Math.min(cap,renderScale+.05);
+ if(city&&!mobileMode){
+  // Stay at one render pixel per CSS pixel on typical desktops.
+  // Leave a lower fallback for 4K displays and genuinely slow GPUs.
+  const native=Math.min(cap,1,Math.sqrt(2304000/(innerWidth*innerHeight)));
+  const floor=Math.max(.68,cap*.64,native*.84);
+  const target=Math.max(native,floor);
+  if(fps<25)next=Math.max(floor,renderScale-.08);
+  else if(renderScale>target&&fps<42)next=Math.max(target,renderScale-.09);
+  else if(renderScale<target&&fps>35)next=Math.min(target,renderScale+.06);
+  else if(fps>56)next=Math.min(cap,renderScale+.05)
+ }else{
+  const floor=city?Math.min(cap,Math.max(.68,cap*.64)):Math.min(cap,Math.max(1,cap*.66));
+  if(fps<28)next=Math.max(floor,renderScale-.12);
+  else if(fps>44)next=Math.min(cap,renderScale+.05)
+ }
  if(Math.abs(next-renderScale)>.01){
   renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)
  }
@@ -3552,13 +3564,20 @@ function roamTick(dt){
  let dist=c?(c.d.type==='bike'?6.7:c.d.body?10+(c.d.L-4.5):10):a.held?5.15:3.36-.19*fightView+.46*moving;
  let height=c?3.4+(c.d.body?c.d.hh-1.17:0):1.58+.36*fightView+(a.held?.43:0);
  let lens=a.drone?65:c?58:fast?69:49+5*moving,shoulder=0;
+ if(a.city&&c&&!a.drone&&!a.pov){
+  const bike=c.d.type==='bike',pace=clamp(Math.abs(c.v)/48,0,1);
+  const extra=c.d.body?Math.max(0,c.d.hh-1.17):0;
+  dist=(bike?5.75:7.62+.52*Math.max(0,c.d.L-4.35))+.75*pace;
+  height=(bike?2.02:2.29+extra*.87)+.35*pace;
+  lens=52+6*pace
+ }
  if(walking){
   // Keep feet and the path ahead in view. Follow keyboard turns softly,
   // but let pointer and touch aiming control the view immediately.
   const indoors=!!a.city.venues.inside,near=a.closeView,t=1-Math.exp(-dt*8);
-  const range=near?2.42:indoors?3.25:4.45+.55*moving;
-  const rise=near?1.83:indoors?2.03:2.39+.18*moving;
-  const fov=near?58:indoors?62:fast?69:56+5*moving;
+  const range=near?2.42:indoors?3.25:4.01+.51*moving;
+  const rise=near?1.83:indoors?2.03:1.87+.16*moving;
+  const fov=near?58:indoors?62:fast?69:53+5*moving;
   const view=a.footView??={angle,range,rise,fov,offset:.26};
   if(lockedLook()||orbitDrag||a.time-(a.manualLook??-1)<.14)view.angle=angle;
   else view.angle+=wrap(angle-view.angle)*(1-Math.exp(-dt*17));
@@ -3567,7 +3586,7 @@ function roamTick(dt){
   height=view.rise+=(rise-view.rise)*t;
   lens=view.fov+=(fov-view.fov)*t;
   const visitor=a.city.venues.contact,room=a.city.venues.inside;
-  let offset=near?.55:indoors?.37:.26;
+  let offset=near?.55:indoors?.37:.47;
   if(visitor?.actor&&room){
    const x=room.x+room.s*(visitor.u+visitor.offset)-a.pos.x;
    const z=room.edge-room.s*visitor.v-a.pos.z;

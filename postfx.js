@@ -90,8 +90,8 @@ window.XionFX={install(THREE,R,mobile=false){
  }`);
  const bright=mat({t:{value:null}},'uniform sampler2D t;void main(){vec3 c=texture2D(t,v).rgb;float l=dot(c,vec3(.2126,.7152,.0722));float peak=max(c.r,max(c.g,c.b));float mask=max(smoothstep(.81,.995,l),smoothstep(.77,.993,peak)*smoothstep(.22,.65,peak-l));gl_FragColor=vec4(c*mask,1.);}');
  const blur=mat({t:{value:null},s:{value:new THREE.Vector2()}},'uniform sampler2D t;uniform vec2 s;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+s*1.385).rgb+texture2D(t,v-s*1.385).rgb)*.316;c+=(texture2D(t,v+s*3.231).rgb+texture2D(t,v-s*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}');
- const grade=mat({texel:{value:new THREE.Vector2()},cityLook:{value:false},aoMap:{value:occlusion.texture},useAO:{value:useAO},t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},style:{value:new THREE.Vector4()},strength:{value:1},speed:{value:0}},
- `uniform sampler2D t,a,b,c,aoMap;uniform bool useAO,cityLook;uniform vec2 texel;uniform vec4 style;uniform float strength,speed;void main(){
+ const grade=mat({texel:{value:new THREE.Vector2()},cityLook:{value:false},sunDisc:{value:new THREE.Vector3()},aoMap:{value:occlusion.texture},useAO:{value:useAO},t:{value:null},a:{value:mips[0].a.texture},b:{value:mips[1].a.texture},c:{value:mips[2].a.texture},style:{value:new THREE.Vector4()},strength:{value:1},speed:{value:0}},
+ `uniform sampler2D t,a,b,c,aoMap;uniform bool useAO,cityLook;uniform vec3 sunDisc;uniform vec2 texel;uniform vec4 style;uniform float strength,speed;void main(){
   vec4 base=texture2D(t,v);
   vec3 col=base.rgb;
   if(cityLook){
@@ -107,7 +107,11 @@ window.XionFX={install(THREE,R,mobile=false){
     vec2 tangent=vec2(u-d,l-r);
     tangent=texel*.74*tangent/(.028+length(tangent));
     vec3 pair=.5*(texture2D(t,v+tangent).rgb+texture2D(t,v-tangent).rgb);
-    col=mix(col,pair,.65*smoothstep(.085,.37,spread));
+    col=mix(col,pair,.61*smoothstep(.085,.37,spread));
+   }else{
+    // Lift low-contrast weave and road grain without outlining silhouettes.
+    float detail=p-.25*(l+r+u+d);
+    col+=clamp(detail,-.031,.031)*.38*smoothstep(.019,.09,p);
    }
   }
   if(useAO){
@@ -130,12 +134,29 @@ window.XionFX={install(THREE,R,mobile=false){
   col=mix(col,col*col*(3.-2.*col),style.y);
   col*=mix(vec3(1.-style.z,1.0,1.+style.z),vec3(1.+style.w,1.0,1.-style.w),smoothstep(.1,.8,l));
   if(cityLook){
+   // Scatter the existing bloom towards the projected sun. A building
+   // covering the disc also extinguishes the glow behind it.
+   if(sunDisc.z>.0){
+    vec2 ray=sunDisc.xy-v;
+    float falloff=max(0.,1.-1.74*length(ray*vec2(texel.y/texel.x,1.)));
+    if(falloff>0.){
+     vec3 shaft=vec3(0.);
+     vec3 source=texture2D(c,sunDisc.xy).rgb;
+     for(int j=1;j<=7;j++)shaft+=texture2D(b,v+ray*(float(j)*.125)).rgb;
+     float power=smoothstep(.12,.71,dot(source,vec3(.27,.59,.14)))*sunDisc.z;
+     col+=(1.-col)*(shaft*.022+source*.075)*falloff*power*vec3(1.,.91,.78);
+    }
+   }
    // Retain blue skylight in the shadows and warm specular highlights.
    float y=dot(col,vec3(.2126,.7152,.0722));
    vec3 ink=mix(vec3(.945,.986,1.035),vec3(1.045,1.008,.953),smoothstep(.11,.83,y));
-   col=mix(vec3(y),col,.885)*ink;
+   float chroma=max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b);
+   col=mix(vec3(y),col,.926-.126*smoothstep(.17,.68,chroma))*ink;
+   col+=vec3(.006,.011,.018)*(1.-smoothstep(.01,.39,y));
    col+=(y-.42)*(.126*(1.-smoothstep(.59,1.,y))*smoothstep(.02,.36,y));
-   col+=vec3(.012,.014,.017)*(1.-smoothstep(.05,.29,y));
+   col+=vec3(.006,.007,.009)*(1.-smoothstep(.05,.29,y));
+   vec3 high=max(vec3(0.),col-.78);
+   col=clamp(col-high+high/(1.+high*.93),0.,1.);
    col+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)*.005;
   }
   vec2 d=v-.5;col*=1.-dot(d,d)*.24;
@@ -165,7 +186,7 @@ window.XionFX={install(THREE,R,mobile=false){
   label._t=setTimeout(()=>label.style.display='none',1600)
  });
  const pass=(m,out)=>{quad.material=m;R.setRenderTarget(out);draw(scene,cam)};
- const previous=new THREE.Vector3(),still=matchMedia('(prefers-reduced-motion: reduce)');
+ const solar=new THREE.Vector3(),previous=new THREE.Vector3(),still=matchMedia('(prefers-reduced-motion: reduce)');
  let W=0,H=0,last=0;
  R.render=(S,C)=>{
   if(R.getRenderTarget()!==null)return draw(S,C);
@@ -175,6 +196,16 @@ window.XionFX={install(THREE,R,mobile=false){
   grade.uniforms.texel.value.set(1/W,1/H);
   grade.uniforms.cityLook.value=!!S.userData?.xionCity;
   R.setRenderTarget(full);draw(S,C);
+  const disc=grade.uniforms.sunDisc.value,dir=S.userData?.citySun;
+  disc.z=0;
+  if(dir&&!mobile){
+   solar.copy(dir).transformDirection(C.matrixWorldInverse);
+   if(solar.z<-.25){
+    solar.applyMatrix4(C.projectionMatrix);
+    const fade=1.-Math.max(Math.abs(solar.x),Math.abs(solar.y));
+    if(fade>0)disc.set(.5+.5*solar.x,.5+.5*solar.y,Math.min(1,fade*6))
+   }
+  }
   if(useAO){
    ao.uniforms.camProj.value.copy(C.projectionMatrix);
    ao.uniforms.inverseProjection.value.copy(C.projectionMatrixInverse);
