@@ -523,7 +523,7 @@ function createCityAirport(env){
   [0x657561,0x322e24,0x262e37],[0xc0b096,0x513c28,0x1b2a37],[0x665378,0xf7cc79,0x333438],[0x315363,0xf4e0c4,0x343133]];
  function actor(i,role){
   const guard=role==='guard';
-  const rig=XionCrew.create(guard?3:i%4,false,false,role?[0x233b50,0xd7ad66,0x1b2836]:palette[i%6],guard?1:0);
+  const rig=XionCrew.resident(guard?3:i%4,i,role?[0x233b50,0xd7ad66,0x1b2836]:palette[i%6],guard?1:0);
   const bag=new G.Group();
   if(!role){
    const shell=metal([0x273644,0x80513d,0x866543,0x324c53][i%4],.42,.38),trim=metal(0x191e21);
