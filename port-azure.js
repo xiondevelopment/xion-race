@@ -3452,7 +3452,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
    return
   }
   if(!p.actor){
-   p.actor=XionCrew.create(p.skin,false,false,[p.coat,gold,0x243043],b.spot.id==='police'?1:0);
+   p.actor=XionCrew.resident(p.skin,b.spot.id==='motors'?0:p.name.charCodeAt(0)+p.name.length+b.staff.indexOf(p),[p.coat,gold,0x243043],b.spot.id==='police'?1:0);
    p.actor.g.name=p.name;p.step=0;p.gesture=0;
    const badge=new G.Mesh(cube,glow);
    badge.scale.set(.073,.027,.009);badge.position.set(.086,.109,b.spot.id==='police'?.172:.146);
@@ -4366,7 +4366,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     }
    }
    lamp(x+3.9,z+2*face);
-   people.push({x,z:z-.21*face,yaw:face===1?0:pi,skin:[1,3,0,2][index],coat:cloth,
+   people.push({x,z:z-.21*face,yaw:face===1?0:pi,skin:[1,3,0,1][index],coat:cloth,
     name:['Salma','Ravi','Arif','Leela'][index],job:['Fruit seller','Chai maker','Spice trader','Baker'][index],service:'market',index})
   }
   function farm(){
@@ -4577,7 +4577,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    const t=a.worldT+i*5.2,phase=p.walk?t*1.16%(p.walk*2):0;
    const x=p.x+(p.walk?p.walk*.5-abs(phase-p.walk):0),z=p.z,d=hypot(a.pos.x-x,a.pos.z-z);
    if(d>(mobileMode?32:58)){if(p.rig?.g.parent)root.remove(p.rig.g);continue}
-   if(!p.rig)p.rig=XionCrew.create(p.skin,false,false,[p.coat,0xffcf7d,0x302d33]);
+   if(!p.rig)p.rig=XionCrew.resident(p.skin,i+Math.floor(i/3),[p.coat,0xffcf7d,0x302d33,0xeadfcf,0x413429],0,i%3===1?'summer':'field');
    const rig=p.rig;
    if(!rig.g.parent)root.add(rig.g);
    rig.g.position.set(x,.055,z);

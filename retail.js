@@ -107,14 +107,16 @@ const XionRetail=(()=>{
    if(rig)rig.pose(0,0,0,false,false,false,{time:view.time});
    else if(view.spin)view.angle+=dt*.27;
    const aspect=rect.width/rect.height,d=factory[row.i];
-   const target=rig?.95:row.bike?.76:d.hh*.47;
-   const distance=rig?max(3.38,1.8/aspect):max(1.13*d.L,1.95*d.L/aspect);
+   const closeUp=rig&&view.closeUp;
+   const target=closeUp?rig.mounts.head.getWorldPosition(view.center).y+.079*g.scale.y:rig?.95:row.bike?.76:d.hh*.47;
+   const distance=closeUp?max(.786,.47/aspect):rig?max(3.38,1.8/aspect):max(1.13*d.L,1.95*d.L/aspect);
    cam.aspect=innerWidth/innerHeight;
    cam.setViewOffset(innerWidth,innerHeight,(innerWidth-rect.width)/2-rect.left,(innerHeight-rect.height)/2-rect.top,innerWidth,innerHeight);
    cam.fov=2*Math.atan(Math.tan(pi/10)*innerHeight/rect.height)*180/pi;
    cam.updateProjectionMatrix();
-   cam.position.set(distance*sin(view.angle),target+(rig?.16:distance*.26),distance*cos(view.angle));
-   cam.lookAt(0,target,0);R.render(studioScene,cam)
+   const x=closeUp?view.center.x:0,z=closeUp?view.center.z:0;
+   cam.position.set(x+distance*sin(view.angle),target+(closeUp?.053:rig?.16:distance*.26),z+distance*cos(view.angle));
+   cam.lookAt(x,target,z);R.render(studioScene,cam)
   }
   function open(a,p,id,start){
    const library=id==='closet',clothes=id==='threads'||library;
@@ -131,8 +133,15 @@ const XionRetail=(()=>{
    }
    const stage=node('div','shop-stage','',panel);
    const spin=button(stage,'shop-turn','Turn model ↻',()=>{view.spin=false;view.angle+=pi/3});
+   let closeUp=false;
+   const zoom=clothes&&button(stage,'shop-portrait','Face close-up',()=>{
+    closeUp=view.closeUp=!closeUp;
+    zoom.textContent=closeUp?'Full outfit':'Face close-up';
+    zoom.setAttribute('aria-pressed',closeUp);
+    if(closeUp)view.angle=.08
+   });
    let drag=null;
-   stage.onpointerdown=e=>{if(e.target===spin)return;drag=e.clientX;stage.setPointerCapture(e.pointerId)};
+   stage.onpointerdown=e=>{if(e.target===spin||e.target===zoom)return;drag=e.clientX;stage.setPointerCapture(e.pointerId)};
    stage.onpointermove=e=>{if(drag!==null){view.spin=false;view.angle+=(drag-e.clientX)*.013;drag=e.clientX}};
    stage.onpointercancel=stage.onlostpointercapture=stage.onpointerup=()=>{drag=null};
    const side=node('div','shop-side','',panel);
@@ -167,7 +176,7 @@ const XionRetail=(()=>{
     clear();
     const rig=clothes?wear(a.id,row):null;
     const g=rig?rig.g:a.city.fleet.copy(row.i,true).g;
-    view={g,rig,stage,row,angle:rig?.21:.86,spin:!rig,time:0,cam:new G.PerspectiveCamera(36,1,.04,85)};
+    view={g,rig,stage,row,closeUp,center:new G.Vector3(),angle:rig?.21:.86,spin:!rig,time:0,cam:new G.PerspectiveCamera(36,1,.04,85)};
     studioScene.add(g);refresh();
     note.textContent=owns(p,row)?'Already owned · no charge':clothes?'Try on as many outfits as you like.':'Delivery to the bays outside. Cash first, then bank.'
    }
@@ -352,7 +361,7 @@ const XionRetail=(()=>{
  function shopper(b,p,u,v,t,dt){
   const k=p.k,dist=hypot(p.u-u,p.v-v);
   if(!p.rig&&dist<(mobileMode?18:29)){
-   const rig=p.rig=XionCrew.create(p.skin,false,false,[[0x8c3f35,0x97b6cc,0x203340,0x366854][p.skin],0xe8cd8e,0x292c35]);
+   const rig=p.rig=XionCrew.resident(p.skin,(b.spot.id==='motors'?1:2)+p.skin,[[0x8c3f35,0x97b6cc,0x203340,0x366854][p.skin],0xe8cd8e,0x292c35]);
    b.root.add(rig.g);
    const prop=p.prop=new G.Group(),motors=b.spot.id==='motors';
    rig.mounts.sides[1].hand.add(prop);

@@ -672,7 +672,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  try{const m=JSON.parse(localStorage.getItem(familyKey));if(m&&Array.isArray(m.chats)&&m.chats.length===3)memory=m}catch{}
  function save(){try{localStorage.setItem(familyKey,JSON.stringify(memory))}catch{}}
  function resident(id,name,role,model,outfit,spots){
-  const rig=XionCrew.create(model,false,false,outfit),g=rig.g;
+  const rig=id===1?XionCrew.create(model,false,false,outfit):XionCrew.resident(model,id,outfit),g=rig.g;
   if(id===1){
    g.scale.multiplyScalar(.721);
    rig.mounts.head.scale.setScalar(1.19);

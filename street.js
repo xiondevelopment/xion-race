@@ -343,7 +343,11 @@ function createStreetPlay(city){
  const outfits=[[0x456257,0xcdb07a,0x252c33],[0xac634d,0xffc391,0x283944],[0xd3cdb9,0x142b38,0x6b5848],
   [0x394557,0x78babe,0x222634],[0x986388,0xebd3b1,0x322a36],[0x806344,0xf6ba60,0x282c32]];
  for(let i=0;i<(low?5:mobileMode?7:12);i++){
-  const rig=XionCrew.create(i%4,false,false,outfits[i%outfits.length]);
+  // Each slot keeps one identity and an outfit. Avoid building new meshes
+  // whenever pedestrians enter the camera's active neighbourhood.
+  const style=['field','moto','summer','hood','summer','varsity','moto','field','moto','summer','field','varsity'][i];
+  const colors=[...outfits[i%outfits.length],i%2?0xe0ded1:0x1e252c,i%3?0x282522:0xd3ccc0];
+  const rig=XionCrew.resident(i%4,Math.floor(i/4),colors,0,style);
   rig.g.visible=false;pool.push(rig);scene.add(rig.g)
  }
  // Both sight and shots use the same solid footprints as player movement.
@@ -627,7 +631,11 @@ function createStreetPlay(city){
   for(const p of nearby.slice(pool.length)){if(p.rig){p.rig.g.visible=false;p.rig=null}}
   nearby.length=min(nearby.length,pool.length);
   for(const p of nearby){
-   if(!p.rig){p.rig=pool.find(r=>!r.g.visible);p.rig.g.visible=true;p.rig.g.rotation.y=p.h}
+   if(!p.rig){
+    const preferred=pool[p.id%pool.length];
+    p.rig=preferred.g.visible?pool.find(r=>!r.g.visible):preferred;
+    p.rig.g.visible=true;p.rig.g.rotation.y=p.h
+   }
    if(p.hp>0){
     if(a.car&&abs(a.car.v)>4&&p.d2<3.7&&dt){
      report(1);injure(p,105);alarm();a.car.v*=.83
@@ -720,7 +728,7 @@ function createStreetPlay(city){
  function newPatrol(id){
   const car=fleet.copy(2),g=car.g,lamps=[];
   const face=[3,2,0].filter(k=>k!==a.id);
-  const rig=XionCrew.create(face[id%face.length],false,false,[0x405974,0x273851,0x293c51],id+1);
+  const rig=XionCrew.resident(face[id%face.length],id,[0x405974,0x273851,0x293c51],id+1);
   const {head,chest}=rig.mounts;
   fitUniform(head,chest);
   for(const side of [-1,1]){
