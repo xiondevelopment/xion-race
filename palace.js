@@ -60,7 +60,10 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const F=(x,z,w,d,c=ivory,m=marble,y=.049,range=340)=>sheet(m,X+x,y,Z+z,w,d,c,0,range);
  const A=(m,g,x,y,z,w,h,d,c,a=0,range=320,cast=true)=>add(m,g,X+x,y,Z+z,w,h,d,c,a,range>500?920:range>260?410:220,cast);
  const ball=(x,y,z,w,h,d,c,m=stone,range=260)=>A(m,sphere,x,y,z,w,h,d,c,0,range);
- const post=(x,z,y,h,d,c,m=stone,range=320)=>A(m,round,x,y+h/2,z,d,h,d,c,0,range);
+ const post=(x,z,y,h,d,c,m=stone,range=320)=>{
+  A(m,round,x,y+h/2,z,d,h,d,c,0,range);
+  if(y<=.1&&h>.5&&d<.5)block(x,z,d,d,y+h).round=true
+ };
  const ao=new G.MeshBasicMaterial({map:dot,transparent:true,depthWrite:false,color:0x160e0a,opacity:.58});
  const sh=(x,z,w,d)=>sheet(ao,X+x,.087,Z+z,w,d,0xffffff,0,237);
  const glow=(x,y,z,intensity=36,dist=9)=>{

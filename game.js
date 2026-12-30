@@ -3219,6 +3219,7 @@ function leaveWorld(){
 // showroom model can already be on the road as one of the three local racers.
 function changeCityRide(a,{ride,old,x,z,h}){
  const bike=ride.d.type==='bike',city=a.city;
+ if(!bike)city.rides.clearTrim();
  if(ride!==old){
   const index=a.traffic.indexOf(ride);
   if(bike)clearBattle();
@@ -3262,8 +3263,8 @@ function interact(){
   if(a.city){a.pos.x-=2*Math.cos(c.h);a.pos.z+=2*Math.sin(c.h);a.city.resolve(a.pos,.36)}
   else a.pos.addScaledVector(Nm[c.idx],c.lat>0?-2:2);a.orbit=0;if(gn)gn.gain.value=0;return
  }
+ if(a.city){a.city.rides.use(a);return}
  const c=nearestRide();if(!c||a.pos.distanceTo(c.pos)>4.3){toast('Move closer or press Recall.');return}
- if(a.city){a.drone=0;XionMotion.board(a,c,false);return}
  a.action=null;a.travel=0;a.pov=false;a.car=c;a.avatar.g.visible=false;setDriver(c,true);driverColors(c,a.id);a.orbit=0;a.drone=0;c.n=1;c.st=0
 }
 function recall(){
@@ -3630,9 +3631,10 @@ function roamTick(dt){
  else{sun.position.copy(a.pos).addScaledVector(SD,150);sun.target.position.copy(a.pos);sky.position.copy(C.position)}
  tickFx(dt);
  $('g').style.filter=frozen?'saturate(.56) hue-rotate(15deg)':'';
- const near=nearestRide(),close=near&&near.pos.distanceTo(a.pos)<=4.3;
+ const option=a.city?.rides.candidate(a),near=a.city?null:nearestRide();
+ const close=option||near&&near.pos.distanceTo(a.pos)<=4.3;
  const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
- set('interact',a.board?(a.board.out?'Exiting…':'Entering…'):a.car?'E · Exit':close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!!a.board||!a.car&&!close;
+ set('interact',a.board?(a.board.out?'Exiting…':'Entering…'):a.car?'E · Exit':option?'E · '+option.label:close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!!a.board||!a.car&&!close;
  $('interact').classList.toggle('lit',!!close&&!c);$('recall').classList.toggle('hide',!!c);
  set('cyclePower','Q · '+abilities[a.active]);set('firePower',storyFoot?'F · Strike':['F · '+(a.held?'Throw':'Use'),a.drone?'F · Land':'F · Drone','F · Strike',a.focus?'F · Standard':'F · Precision'][a.id]);
  set('ultimate','X · XION'+(a.ult?' '+Math.ceil(a.ult)+'s':a.cool?' '+Math.ceil(a.cool)+'s':''));$('ultimate').disabled=a.cool>0;

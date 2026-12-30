@@ -34,6 +34,13 @@ function createPortAzure(){
   // Keep runway access outside the public traffic graph.
   if(from.z< -584&&from.x<604)return [from,...route({x:0,z:-570},dest)];
   if(dest.z< -584&&dest.x<604)return [...route(from,{x:0,z:-570}),dest];
+  if(dest.id==='vipers'||dest.id==='wolves'){
+   if(hypot(dest.x-from.x,dest.z-from.z)<45)return [from,dest];
+   const gate=dest.id==='wolves'?village.spot:{x:527,z:444};
+   const line=route(from,gate);
+   if(dest.id==='wolves')line.push({x:4820,z:177});
+   line.push(dest);return line
+  }
   if(dest.id==='airfield')return [...route(from,village.spot),dest];
   if(from.x>4760&&from.z>250&&from.x<4880)return [from,...route(village.spot,dest)];
   const out=from.x>604,away=dest.x>604;
@@ -70,7 +77,7 @@ function createPortAzure(){
    }
   return rect
  }
- function resolve(p,r,alt=0,vehicle=false){
+ function resolveStatic(p,r,alt=0,vehicle=false){
   let hit=false;
   for(let iteration=0;iteration<3;iteration++){
    let touched=false;
@@ -78,7 +85,12 @@ function createPortAzure(){
     if(alt>b.h||b.vehicleOnly&&!vehicle)continue;
     const x=p.x-b.x,z=p.z-b.z,dx=b.w+r-abs(x),dz=b.d+r-abs(z);
     if(dx<=0||dz<=0)continue;
-    if(dx<dz)p.x+=Math.sign(x||1)*(dx+.002);else p.z+=Math.sign(z||1)*(dz+.002);
+    if(b.round){
+     const d=hypot(x,z);
+     if(d>=b.w+r)continue;
+     const shift=b.w+r+.002-d;
+     p.x+=d?x*shift/d:shift;p.z+=d?z*shift/d:0
+    }else if(dx<dz)p.x+=Math.sign(x||1)*(dx+.002);else p.z+=Math.sign(z||1)*(dz+.002);
     hit=touched=true
    }
    if(!touched)break
@@ -104,6 +116,54 @@ function createPortAzure(){
  // A positive result gives the shortest displacement out of the other body.
  const contact={x:0,z:0,depth:0};
  const dimensions=v=>v.d||CARS[v.model];
+ // Project a walking capsule onto a vehicle's local axes. Use the same
+ // envelope when testing each traffic step, even at a rotated corner.
+ function footContact(v,p,r,alt,push=false){
+  const dx=p.x-v.pos.x,dz=p.z-v.pos.z;
+  if(dx*dx+dz*dz>25||v.pos.y>.62)return false;
+  const d=dimensions(v);
+  if(alt>max(d.hh||1.5,1.2))return false;
+  const s=sin(v.h),c=cos(v.h),x=dx*c-dz*s,z=dx*s+dz*c;
+  const w=d.w*.5,l=d.L*.5;
+  let u=x-clamp(x,-w,w),t=z-clamp(z,-l,l);
+  const q=u*u+t*t;
+  if(q>=r*r)return false;
+  if(!push)return true;
+  if(q>1e-12){
+   const ratio=(r+.002)/sqrt(q)-1;u*=ratio;t*=ratio
+  }else if(w-abs(x)<l-abs(z)){
+   u=Math.sign(x||1)*(w+r+.002)-x;t=0
+  }else{
+   t=Math.sign(z||1)*(l+r+.002)-z;u=0
+  }
+  p.x+=u*c+t*s;p.z+=t*c-u*s;return true
+ }
+ function resolve(p,r,alt=0,vehicle=false){
+  let hit=resolveStatic(p,r,alt,vehicle);
+  if(vehicle||alt>3||!roam?.park)return hit;
+  for(let pass=0;pass<4;pass++){
+   let moved=false;
+   for(const v of roam.park)if(v!==roam.held&&footContact(v,p,r,alt,true))moved=true;
+   for(const u of roam.law?.units||[])if(u.active&&footContact(u.body,p,r,alt,true))moved=true;
+   // The traffic grid is built once per frame. Until the first frame,
+   // placement and arrival checks use the original lists.
+   function test(cars,stalls){
+    for(const v of cars)if(v.placed&&!v.racer?.fall&&footContact(v,p,r,alt,true))moved=true;
+    for(const v of stalls)if(footContact(v,p,r,alt,true))moved=true
+   }
+   if(!districts.size)test(traffic,parked);
+   else{
+    const home=cell(p.x,p.z);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+     const bin=districts.get(home+i+j*256);
+     if(bin)test(bin.moving,bin.parked)
+    }
+   }
+   if(!moved)break;
+   hit=true;resolveStatic(p,r,alt)
+  }
+  return hit
+ }
  function overlap(v,u){
   const x=v.pos.x-u.pos.x,z=v.pos.z-u.pos.z;
   if(x*x+z*z>49)return false;
@@ -304,7 +364,10 @@ function createPortAzure(){
  }
  const box=(x,y,z,w,h,d,tint=0xffffff,m=masonry,angle=0,range=360,cast=true)=>add(m,cube,x,y,z,w,h,d,tint,angle,range,cast);
  const sheet=(m,x,y,z,w,d,tint=0xffffff,angle=0,range=360)=>add(m,plane,x,y,z,w,1,d,tint,angle,range,false);
- const pole=(x,z,h,r=.13,y=0,c=0x46525a)=>add(brushed,cyl,x,y+h/2,z,r,h,r,c,0,210);
+ const pole=(x,z,h,r=.13,y=0,c=0x46525a)=>{
+  add(brushed,cyl,x,y+h/2,z,r,h,r,c,0,210);
+  if(y<=.25)wall(x,z,r,r,h+y).round=true
+ };
  const rod=(a,b,r,c,range=360)=>{
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
   add(brushed,cyl,a[0]+x/2,a[1]+y/2,a[2]+z/2,r,hypot(x,y,z),r,c,Math.atan2(x,z),range,true,Math.atan2(hypot(x,z),y))
@@ -2281,6 +2344,133 @@ function createPortAzure(){
   const model=catalogue[(i+5)%catalogue.length];
   parked.push({pos:new V(x,.035,z),kind:CARS[model].type==='bike'?2:0,model,park:true,h,lean:CARS[model].type==='bike'?.12:0})
  }
+ // Only the two active Free Roam vehicles need full driving physics. Promote
+ // a street instance through the same model swap used by the showroom.
+ for(const [x,z,model] of [[4832,164,14],[4861,144,8],[4784,142,17]]){
+  parked.push({pos:new V(x,.035,z),kind:model===8?2:0,model,park:true,h:pi/2,lean:0})
+ }
+ const initialParking=parked.slice();
+ const rides=streetRides();
+ function streetRides(){
+  let ejected=null,trim=null;
+  const drivers=[];
+  function candidate(a){
+   if(a.car||a.board||a.held||a.map||a.stun||a.law?.detained)return null;
+   let best=null,score=Infinity;
+   const check=(v,own=false,unit=null)=>{
+    const dx=a.pos.x-v.pos.x,dz=a.pos.z-v.pos.z,dd=dx*dx+dz*dz;
+    if(dd>16*16||v.pos.y>.6||v.racer?.fall)return;
+    const d=dimensions(v),s=sin(v.h),c=cos(v.h),x=abs(dx*c-dz*s),z=dx*s+dz*c;
+    const gap=hypot(max(0,x-d.w/2),max(0,abs(z)-d.L/2));
+    const moving=(unit?unit.drive:v.v)>.28;
+    const inReach=gap<=1.94||(own&&dd<4.3**2);
+    if(!inReach&&(!moving||z<0||x>5.6||gap>12))return;
+    const front=(-dx*sin(a.heading)-dz*cos(a.heading))/max(1,sqrt(dd));
+    const cost=gap-.61*front+(moving?1:0);
+    if(cost>=score||a.law?.canSee&&!a.law.canSee(v.pos,a.pos))return;
+    score=cost;
+    const occupied=unit?!unit.officerOn:!!v.path;
+    const label=moving?'Stop':own||v.returnable?'Enter':occupied?'Pull driver out':'Take';
+    best={v,unit,own,moving,occupied,label:label+(occupied&&!moving?' · ':' ')+(unit?'patrol':d.n)}
+   };
+   for(const v of a.park)if(!a.flying.some(f=>f.c===v))check(v,true);
+   for(const v of traffic)if(v.placed)check(v);
+   for(const v of parked)check(v);
+   for(const u of a.law?.units||[])if(u.active)check(u.body,false,u);
+   return best
+  }
+  function clearTrim(){
+   if(trim){trim.parent?.remove(trim);trim=null}
+  }
+  function use(a){
+   const choice=candidate(a);
+   if(!choice){toast('Move closer to a vehicle or press Recall.');return}
+   const {v,unit,own,moving,occupied}=choice;
+   if(moving){
+    // A driver yields briefly, then rejoins the signal and lane logic.
+    (unit||v).stopUntil=a.worldT+9;
+    toast('Stopping · Approach a door and press E again');return
+   }
+   const path=XionMotion.approach(a,v,false);
+   if(!path){toast('Door blocked · Try the other side');return}
+   a.drone=0;
+   if(own){XionMotion.board(a,v,false,path);return}
+   const ride=all[v.model],bike=ride.d.type==='bike';
+   const old=a.park.find(c=>(c.d.type==='bike')===bike);
+   if(a.flying.length||ride.fall){toast('Wait for the vehicle to land');return}
+   const {x,z}=v.pos,h=v.h;
+   let livery;
+   if(unit){
+    livery=a.law.takePatrol(unit);
+   }else if(v.path){
+    v.placed=false;v.entry=v.exit=v.since=null;v.v=0;v.respawn=a.worldT+8;
+    if(v.racer)v.racer.m.g.visible=v.racer.m.contact.visible=false
+   }else parked.splice(parked.indexOf(v),1);
+   if(old.pos.distanceToSquared(a.pos)<80**2)
+    parked.push({pos:old.pos.clone(),model:old.i,kind:bike?2:0,park:true,returnable:true,h:old.h,lean:0});
+   districts.clear();
+   changeCityRide(a,{ride,old,x,z,h});
+   if(unit){trim=livery;trim.userData.patrol=true;ride.m.g.add(trim)}
+   if(!v.returnable)a.law.theft(unit?2:1);
+   XionMotion.board(a,ride,false,path);
+   if(occupied&&a.board)eject(ride,a.board,!!unit);
+   toast((v.returnable?'Back in ':occupied?'Driver removed · ':'Vehicle taken · ')+ride.d.n)
+  }
+  function eject(ride,board,police){
+   if(ejected)ejected.rig.g.visible=false;
+   const id=police?2:ride.i%2;
+   let rig=drivers[id];
+   if(!rig){
+    rig=drivers[id]=XionCrew.resident(id===1?3:0,id,[police?0x32456a:id?0x80735e:0x525c5c,0xb6c1c8,0x222832],police?1:0);
+    scene.add(rig.g)
+   }
+   const angle=ride.h+board.side*pi/2;
+   ejected={rig,ride,board,angle,t:-board.walk-.12,pos:ride.pos.clone().setY(0),origin:ride.pos.clone(),h:ride.h};
+   rig.g.visible=true
+  }
+  function driver(a,dt){
+   if(!ejected)return;
+   const p=ejected,{rig,ride,pos,h,board}=p,g=rig.g,t=p.t+=dt;
+   if(t>6||pos.distanceToSquared(a.pos)>66**2){g.visible=false;ejected=null;return}
+   if(a.board!==board&&t<0)p.t=0;
+   const ratio=clamp(t/.62,0,1),arc=sin(pi*ratio);
+   const speed=t>1.28?4.6:0;
+   if(t<=.62){
+    const d=ride.d,across=board.side*((d.type==='bike'?0:.33)+(d.w/2+1.48)*ratio);
+    const along=(d.seatZ||0)+.55*ratio;
+    pos.set(p.origin.x+across*cos(h)+along*sin(h),0,p.origin.z-across*sin(h)+along*cos(h));
+    if(abs(across)>=d.w*.5+.3)resolve(pos,.3)
+   }else if(speed){
+    pos.x+=speed*dt*sin(p.angle);pos.z+=speed*dt*cos(p.angle);
+    if(resolve(pos,.31))p.angle+=board.side*.65
+   }
+   g.position.copy(pos);g.position.y=.05+.26*arc;
+   g.rotation.set(0,h+wrap(p.angle-h)*ratio,0);
+   rig.pose(t*11,speed,0,false,false,false,{time:a.worldT,action:t>0&&t<.68?{kind:'hit',p:t/.68}:null});
+   const {root,spine,sides}=rig.mounts;
+   const sit=1-ratio;
+   root.position.y-=sit*(ride.d.type==='bike'?.14:.44-(ride.d.seatY||0));
+   for(const side of sides){side.thigh.rotation.x-=1.36*sit;side.shin.rotation.x+=1.17*sit}
+   spine.rotation.x+=.46*arc;
+   if(t>.62&&t<1.28)rig.react('cover',t)
+  }
+  function recycle(a){
+   for(let i=parked.length-1;i>=0;i--)if(parked[i].returnable&&parked[i].pos.distanceToSquared(a.pos)>105**2)parked.splice(i,1);
+   for(const v of traffic)if(v.respawn&&v.respawn<=a.worldT){
+    v.respawn=a.worldT+2;
+    v.seg=(v.seg+1)%v.path.length;v.s=31;locate(v);
+    if(v.pos.distanceToSquared(a.pos)<245**2||obstruction(v,a))continue;
+    v.placed=true;v.respawn=v.stopUntil=v.alarm=v.damage=0;v.v=7
+   }
+  }
+  function reset(){
+   if(ejected)ejected.rig.g.visible=false;
+   ejected=null;clearTrim();districts.clear();
+   parked.splice(0,parked.length,...initialParking);
+   for(const v of traffic){v.placed=false;v.respawn=0}
+  }
+  return {candidate,use,driver,recycle,reset,clearTrim}
+ }
  function locate(v){
   const {path,seg,s,offset}=v,e=path[seg];
   const px=e.a.x+e.dx*s-e.dz*offset,pz=e.a.z+e.dz*s+e.dx*offset;
@@ -2394,6 +2584,7 @@ function createPortAzure(){
   }
  }
  function roadLife(a,dt,frozen,guard){
+  if(!frozen)rides.recycle(a);
   fleet.begin();lightsTick(a);
   if(!frozen)assignCrossings(a);
   for(const bin of districts.values())bin.moving.length=bin.parked.length=0;
@@ -2450,7 +2641,7 @@ function createPortAzure(){
      v.s+=step;
      if(v.s>=length){v.s-=length;v.seg=(v.seg+1)%v.path.length}
      locate(v);
-     if(obstruction(v,a,moving,stationary)){
+     if(obstruction(v,a,moving,stationary)||(!a.car&&footContact(v,a.pos,.365,a.y))){
       v.s=oldS;v.seg=oldSeg;v.v=0;locate(v);break
      }
      left-=step;v.spin=((v.spin||0)+step/.36)%(2*pi)
@@ -2464,10 +2655,6 @@ function createPortAzure(){
     for(const w of c.m.wh)w.sp.rotation.x+=dt*c.v/w.r;
     c.m.g.visible=c.m.contact.visible=d2<(mobileMode?112:210)**2;sync(c)
    }else fleet.vehicle(v,d2);
-   if(!a.car&&a.y<.86&&!a.stun&&d2<1.06**2&&v.v>2){
-    v.v=0;a.stun=guard?.2:.52;
-    if(!guard)gesture(a,'hit',.56)
-   }
   }
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
   for(const b of venues.buildings)if(b.displays&&b.root.parent){
@@ -2487,6 +2674,8 @@ function createPortAzure(){
    meadow,plane,village,cull,woods,sunlight,skyDome,rod,tiled,cube,occl});
   spots.push(...airport.fields.map(f=>f.spot))
  }
+ const gangs=createStreetRivals(scene,resolve);
+ spots.push(...gangs.bases);
  const business=createCityDesk([spots[8],...counters,village.spot],p=>destination(roam,p),venues,village);
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
@@ -2552,6 +2741,11 @@ function createPortAzure(){
   }
   x.font='bold '+size*1.19+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
   spots.forEach((s,i)=>{
+   if(s.color&&gangs.bases.includes(s)){
+    if(wide&&s!==a.dest&&s.id==='wolves')return;
+    pr(s,size*1.22,'#121922');pr(s,size,s.color);
+    x.fillStyle='#101821';x.fillText(s.id==='vipers'?'V':'W',u(s),v(s)+.5);return
+   }
    if(wide&&s!==village.spot&&s!==a.dest&&s.id!=='airport')return;
    if(i===9)pr(s,size*1.55,'#f4c879');
    pr(s,size*1.2,'#0d1721');pr(s,size,a.dest===s?'#ffbd60':a.visited.has(i)?'#65dcad':'#e5edf4');
@@ -2561,6 +2755,7 @@ function createPortAzure(){
    pr(car.pos,size*.67,'#111a23');pr(car.pos,size*.49,car.d.type==='bike'?'#e9a8ff':'#ecf3ff')
   }
   if(a.dest){pr(a.dest,size*1.31,'#ffba4e');pr(a.dest,size*.55,'#352218')}
+  if(!full)for(const p of gangs.active)if(p.hp)pr(p.pos,size*.32,gangs.bases[p.team].color);
   if(a.law)for(const unit of a.law.units)if(unit.active){
    const p=unit.officerOn?unit.foot:unit.pos;
    pr(p,size*.79,'#131a2b');pr(p,size*.54,a.time%1<.5?'#ff4262':'#449bff')
@@ -2587,6 +2782,9 @@ function createPortAzure(){
   if(p)arch.position.set(p.x,.138,p.z)
  }
  function pick(a,p){
+  if(gangs.bases.includes(p)){
+   a.tour=null;destination(a,p);closeMap(a);toast(p.title+' · '+p.area);return
+  }
   if(p.id==='airfield'){
    a.tour=null;destination(a,p);closeMap(a);toast('Valley Airfield · Fly from City Airport or follow the east road');return
   }
@@ -2616,6 +2814,8 @@ function createPortAzure(){
   const x=((e.clientX-r.left)/r.width-.5)*size+(wide?2230:0),z=((e.clientY-r.top)/r.height-.5)*size;
   const terminal=airport?.fields.find(f=>hypot(x-f.spot.x,z-f.spot.z)<(wide?65:28));
   if(terminal){pick(roam,terminal.spot);return}
+  const turf=gangs.bases.find(b=>hypot(x-b.x,z-b.z)<(wide?53:17));
+  if(turf&&(!wide||turf===roam.dest||turf.id==='vipers')){pick(roam,turf);return}
   if(wide&&x>604){pick(roam,village.spot);return}
   if(wide&&(x< -604||abs(z)>590))return;
   pick(roam,spots.find(q=>hypot(x-q.x,z-q.z)<31)||{...project({x,z}),title:'Waypoint'})
@@ -2625,6 +2825,9 @@ function createPortAzure(){
   if(XionRetail.store(p.id)||p.id==='village')b.classList.add('store-stop');
   if(p.id==='airport'){b.style.order='-2';b.classList.add('store-stop')}
   if(p.id==='village'){b.style.order='-1';b.innerHTML='<b>'+(i+1)+'</b> Old village · East road'}
+  if(gangs.bases.includes(p)){
+   b.textContent=p.title+' · '+p.area;b.style.color=p.color
+  }
   b.onclick=()=>pick(roam,p);$('portPlaces').appendChild(b)
  });
  function navigation(a){
@@ -2667,6 +2870,7 @@ function createPortAzure(){
    text=(a.tour?a.tour.i+1+'/'+a.tour.stops.length+' · ':'')+a.dest.title+' · '+Math.round(length)+' m'
   }
   if(a.pos.x>1250&&a.pos.x<1460&&a.car&&sin(a.heading)>.3)text='Kesar Lookout · Left in '+Math.round(1510-a.pos.x)+' m';
+  if(gangs.active.length&&!a.dest)text=gangs.status();
   if(palace.together)text='Mira + Ayan · '+text;
   $('portZone').textContent=zone(a.pos);$('portNav').textContent=text;
   mapDraw(a,false)
@@ -2703,6 +2907,7 @@ function createPortAzure(){
   roadLife(a,0,false,false);navigation(a)
  }
  function endLife(a){
+  rides.reset();gangs.reset();
   a.padLabels[0].textContent='Run';a.padLabels[1].textContent='Jump';
   closeMap(a);document.body.classList.remove('inPort');$('portHud').classList.add('hide');
   for(const c of a.traffic)c.m.g.visible=c.m.contact.visible=true
@@ -2711,7 +2916,7 @@ function createPortAzure(){
   if(a.wasDriving!==!!a.car){
    a.wasDriving=!!a.car;a.padLabels[0].textContent=a.car?'Boost':'Run';a.padLabels[1].textContent=a.car?'Drift':'Jump'
   }
-  roadLife(a,dt,frozen,guard);navigation(a);
+  roadLife(a,dt,frozen,guard);rides.driver(a,dt);gangs.tick(a,frozen?0:dt,guard);navigation(a);
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
  // A harbour skyline built out of stepped volumes on separate strips
@@ -2835,7 +3040,7 @@ function createPortAzure(){
   }
  }
  bakeSun();bake();
- return {airport,business,palace,venues,village,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {airport,business,palace,venues,village,rides,gangs,footContact,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }
 
 // Local, single-player accounts. Only the city clock earns revenue.
@@ -3980,7 +4185,10 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    emit(geo,mat,tint)
   }
   const B=(x,y,z,w,h,d,tint,mat=plaster,yaw=0,pitch=0,roll=0)=>put(cube,mat,x,y,z,w,h,d,tint,yaw,pitch,roll);
-  const post=(x,z,h,r,tint,y=0)=>put(cylinder,plaster,x,y+h*.5,z,r,h,r,tint);
+  const post=(x,z,h,r,tint,y=0)=>{
+   put(cylinder,plaster,x,y+h*.5,z,r,h,r,tint);
+   if(y<=.25&&y>=-.2&&h>.5)wall(x,z,r,r,h+y).round=true
+  };
   const shade=(x,z,w,d)=>put(flat,occl,x,.041,z,w,1,d,0xffffff);
   const beam=(x,y,z,u,v,w,r,tint,mat=plaster)=>{
    axis.set(u-x,v-y,w-z);stamp.scale.set(r,axis.length(),r);stamp.position.set((x+u)/2,(y+v)/2,(z+w)/2);
@@ -4650,4 +4858,157 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   ctx.restore()
  }
  return {spot,entrance,path,project,zone,tick,map,limit,line,width,ground,buildings,people,horses,get contact(){return contact}}
+}
+
+// South Docks and the village well are the two home grounds. Only the
+// district in view needs an animated cast. Reuse the same rigs between raids.
+function createStreetRivals(scene,resolve){
+ const G=THREE,V=G.Vector3,{sin,cos,min,max,hypot,atan2}=Math;
+ const bases=[
+  {id:'vipers',title:'Harbour Vipers',area:'South Docks',x:527,z:481,color:'#ff5161',coat:0x9c2438,trim:0xffb685},
+  {id:'wolves',title:'Ridge Wolves',area:'Old village',x:4835,z:177,color:'#38e3cf',coat:0x155b5c,trim:0x5be4ce}
+ ];
+ const count=low||mobileMode?2:3,roster=[],active=[],score=[0,0];
+ const rng=mulb(7196);
+ let ground=null,phase='',elapsed=0,round=0,winner=-1;
+ function member(team,i){
+  const f=bases[team],rig=XionCrew.resident([0,3,2][i],team*2+i,[f.coat,f.trim,team?0x212d38:0x29242d],0,'field');
+  const bar=new G.Sprite(new G.SpriteMaterial({color:f.color,depthWrite:false,toneMapped:false}));
+  bar.position.y=2.12;bar.scale.set(.72,.06,1);
+  rig.g.add(bar);scene.add(rig.g);rig.g.name=f.title+' / '+(i+1);
+  return {team,i,rig,bar,gang:true,pos:new V()}
+ }
+ function start(base){
+  ground=base;phase='approach';elapsed=0;winner=-1;round++;
+  for(let i=0;i<count;i++)for(let team=0;team<2;team++){
+   const k=2*i+team;
+   const p=roster[k]??=member(team,i);
+   const home=bases[team]===base;
+   const dir=(home?1:-1)*(round%2?1:-1);
+   const lane=(i-(count-1)*.5)*2.16;
+   const x=base.x-dir*(home?2.2:7.7);
+   p.pos.set(x,0,base.z+lane);resolve(p.pos,.34);
+   Object.assign(p,{hp:100,pace:0,speed:0,stagger:0,dead:0,wait:rng()*.4,fall:null,agro:0,
+    h:dir*Math.PI/2,combo:i+team,guard:0,move:{p:0,kind:'',side:dir,ready:0,block:0}});
+   p.rig.g.visible=true;p.rig.g.rotation.set(0,p.h,0);
+   active.push(p)
+  }
+  toast((base===bases[0]?'Ridge Wolves':'Harbour Vipers')+' moving into '+base.area)
+ }
+ function clear(){
+  for(const p of active)p.rig.g.visible=false;
+  active.length=0;ground=null;phase=''
+ }
+ function reset(){clear();round=score[0]=score[1]=0}
+ function hurt(p,power,from,player=false){
+  if(!p.hp)return;
+  if(player)p.agro=8;
+  p.hp=max(0,p.hp-power);p.stagger=.31;
+  p.move.kind='';p.move.p=p.guard=0;
+  const dx=p.pos.x-from.x,dz=p.pos.z-from.z,k=.24/max(.03,hypot(dx,dz));
+  p.pos.x+=k*dx;p.pos.z+=k*dz;resolve(p.pos,.33);
+  if(!p.hp)p.dead=p.speed=0
+ }
+ function target(p,a){
+  if(p.agro>0&&!a.car&&!a.board&&!a.law?.detained&&a.y<1.25&&
+     a.pos.distanceToSquared(p.pos)<10**2&&hypot(a.pos.x-ground.x,a.pos.z-ground.z)<13)return a;
+  let best=null,cost=Infinity;
+  for(const q of active)if(q.hp&&q.team!==p.team){
+   const d=q.pos.distanceToSquared(p.pos)+(q.i===p.i?0:2);
+   if(d<cost){cost=d;best=q}
+  }
+  return best
+ }
+ function separate(p,at,r){
+  const x=p.pos.x-at.x,z=p.pos.z-at.z,d=hypot(x,z);
+  if(d>=r)return;
+  const k=(r-d)/max(d,.001);
+  p.pos.x+=d?x*k:.2;p.pos.z+=z*k
+ }
+ function fight(p,a,dt,guard){
+  const m=p.move,q=target(p,a);
+  p.wait=max(0,p.wait-dt);p.agro=max(0,p.agro-dt);p.guard=max(0,p.guard-dt);
+  p.stagger=max(0,p.stagger-dt);p.speed=0;
+  if(!q||(phase==='hold'&&q!==a)){
+   m.ready=m.block=0;m.kind='';m.p=0;
+   // The winning crew spreads out to patrol the ground until the next raid.
+   const goalX=ground.x+(p.i-1)*3+1.35*sin(elapsed+p.i);
+   const goalZ=ground.z+1.6*cos(elapsed*.55+p.i);
+   p.h=atan2(goalX-p.pos.x,goalZ-p.pos.z);
+   if(hypot(goalX-p.pos.x,goalZ-p.pos.z)>.42)p.speed=1.1
+  }else{
+   const dx=q.pos.x-p.pos.x,dz=q.pos.z-p.pos.z,d=hypot(dx,dz);
+   p.h=atan2(dx,dz);
+   m.ready=clamp(5-d,0,1);
+   m.block=clamp(m.block+dt*(p.guard?8:-6),0,1);
+   if(m.kind){
+    const prev=m.p;
+    m.p=min(1,m.p+dt/(m.kind==='kick'?.72:.51));
+    if(prev<.54&&m.p>=.54&&d<1.57&&(!a.law?.canSee||a.law.canSee(p.pos,q.pos))){
+     if(q===a)a.law?.rivalStrike(p,m.kind==='kick'?16:10,guard);
+     else{
+      const block=q.move.block>.55;
+      if(!block)hurt(q,(m.kind==='kick'?25:17)+Math.floor(rng()*6),p.pos);
+      if(p.pos.distanceToSquared(a.pos)<15**2)a.law?.clash?.(block)
+     }
+    }
+    if(m.p>=1){m.kind='';m.p=0;p.wait=.28+rng()*.59;if(rng()<.44)p.guard=.46}
+   }else if(!p.stagger){
+    if(d>1.16)p.speed=min(3.52,(d-.97)*5);
+    else if((phase==='fight'||q===a)&&!p.wait&&!p.guard){
+     m.kind=['jab','cross','kick'][p.combo++%3];m.p=0;m.side=p.combo%2?1:-1
+    }
+   }
+  }
+  const beforeX=p.pos.x,beforeZ=p.pos.z;
+  p.pos.x+=sin(p.h)*p.speed*dt;p.pos.z+=cos(p.h)*p.speed*dt;
+  for(const other of active)if(other!==p&&other.hp)separate(p,other.pos,.74);
+  if(!a.car)separate(p,a.pos,.74);
+  if(resolve(p.pos,.33)&&p.speed&&hypot(p.pos.x-beforeX,p.pos.z-beforeZ)<dt*p.speed*.35){
+   // Move around a pole or a vehicle left in the square.
+   p.pos.x+=cos(p.h)*dt*2;p.pos.z-=sin(p.h)*dt*2;resolve(p.pos,.33)
+  }
+ }
+ function draw(p,a,dt){
+  const {rig,bar}=p,g=rig.g;
+  if(!p.hp&&p.dead>6){g.visible=false;return}
+  g.position.copy(p.pos);g.position.y=.055;
+  g.rotation.y+=wrap(p.h-g.rotation.y)*min(1,dt*15);
+  bar.visible=p.hp>0&&p.pos.distanceToSquared(a.pos)<42**2;
+  bar.scale.x=.72*p.hp/100;
+  p.pace+=dt*p.speed*3.74;
+  rig.pose(p.pace,p.speed,0,false,false,false,{time:a.worldT+p.i,duel:p.hp?p.move:null,
+   action:p.stagger?{kind:'hit',p:1-p.stagger/.31}:null});
+  if(!p.hp){p.dead+=dt;rig.react('down',p.dead)}
+ }
+ const alive=t=>active.reduce((n,p)=>n+(p.team===t&&p.hp>0?1:0),0);
+ function tick(a,dt,guard){
+  const dist=b=>hypot(a.pos.x-b.x,a.pos.z-b.z);
+  if(ground&&dist(ground)>77)clear();
+  if(!ground){
+   const base=bases.find(b=>dist(b)<51);
+   if(!base||!dt)return;
+   start(base)
+  }
+  if(!dt)return;
+  elapsed+=dt;
+  if(phase==='approach'&&elapsed>3){phase='fight';elapsed=0}
+  for(const p of active)if(p.hp)fight(p,a,dt,guard);
+  for(const p of active)draw(p,a,dt);
+  if(phase!=='hold'&&(!alive(0)||!alive(1)||elapsed>45)){
+   const total=t=>active.reduce((sum,p)=>sum+(p.team===t?p.hp:0),0);
+   const diff=total(0)-total(1);
+   winner=diff===0?-1:diff>0?0:1;
+   if(winner>=0)score[winner]++;
+   phase='hold';elapsed=0;
+   toast(winner<0?'Standoff · Both crews regroup':bases[winner].title+' control '+ground.area)
+  }
+  if(phase==='hold'&&elapsed>17){const base=ground;clear();start(base)}
+ }
+ function status(){
+  if(!ground)return '';
+  if(phase==='hold')return (winner<0?'Draw':bases[winner].title+' hold')+' · '+score.join(' – ')+' · '+Math.ceil(17-elapsed)+'s';
+  return 'Vipers '+alive(0)+' vs '+alive(1)+' Wolves'
+ }
+ return {bases,active,tick,reset,hurt,status,score,get phase(){return phase}}
 }
