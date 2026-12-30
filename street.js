@@ -6,7 +6,7 @@ function createGarageFleet(scene){
   const car=all[i],m=car.m,spokes=[];let driver;
   function clone(src){
    if(display&&(src===m.head||src===m.driver))return;
-   if(src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
+   if(src.userData.patrol||src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
    if(src!==m.g&&src!==m.head&&src!==m.driver&&!src.visible)return;
    const obj=src.isMesh?new G.Mesh(src.geometry,src.material):new G.Group();
    if(src.isMesh){obj.receiveShadow=true;obj.castShadow=ultra&&src.castShadow}
@@ -417,7 +417,7 @@ function createStreetPlay(city){
    }
    p.panic=6+(p.id%4)
   }
-  for(const v of traffic)if(v.pos.distanceToSquared(a.pos)<44**2)v.alarm=a.worldT+5
+  for(const v of traffic)if(v.placed&&v.pos.distanceToSquared(a.pos)<44**2)v.alarm=a.worldT+5
  }
  // A call is queued once per incident. Witnesses can update a location
  // without calling in an instant patrol or restarting the dispatch clock.
@@ -466,6 +466,7 @@ function createStreetPlay(city){
    if(score<best){best=score;victim=p}
   };
   for(const u of units)if(u.active)test(u,u.foot);
+  for(const p of city.gangs.active)test(p,p.pos);
   for(const p of nearby)test(p,p.pos);
   return victim
  }
@@ -527,6 +528,7 @@ function createStreetPlay(city){
   if(!health)detain()
  }
  function injure(p,power){
+  if(p.gang){city.gangs.hurt(p,power,a.pos,true);return}
   if(p.hp<=0)return;
   p.hp=max(0,p.hp-power);p.stagger=.32;
   if(p.officer){
@@ -731,17 +733,18 @@ function createStreetPlay(city){
   const rig=XionCrew.resident(face[id%face.length],id,[0x405974,0x273851,0x293c51],id+1);
   const {head,chest}=rig.mounts;
   fitUniform(head,chest);
+  const trim=new G.Group();g.add(trim);
   for(const side of [-1,1]){
-   part(g,new G.PlaneGeometry(1.57,.39),livery,side*1.016,.56,-.05,side*PI/2);
+   part(trim,new G.PlaneGeometry(1.57,.39),livery,side*1.016,.56,-.05,side*PI/2);
    const color=side<0?0xff172d:0x197aff;
-   const panel=part(g,new G.BoxGeometry(.43,.102,.19),new G.MeshBasicMaterial({color,toneMapped:false}),side*.235,1.221,-.215);
+   const panel=part(trim,new G.BoxGeometry(.43,.102,.19),new G.MeshBasicMaterial({color,toneMapped:false}),side*.235,1.221,-.215);
    const halo=new G.Sprite(new G.SpriteMaterial({map:dot,color,transparent:true,depthWrite:false,blending:G.AdditiveBlending,toneMapped:false}));
    halo.scale.set(2.44,1.46,1);panel.add(halo);lamps.push({panel,halo,color})
   }
-  part(g,new G.BoxGeometry(.96,.082,.212),navy,0,1.139,-.215);
-  part(g,new G.PlaneGeometry(1.05,.26),livery,0,.625,-2.212,PI);
+  part(trim,new G.BoxGeometry(.96,.082,.212),navy,0,1.139,-.215);
+  part(trim,new G.PlaneGeometry(1.05,.26),livery,0,.625,-2.212,PI);
   g.visible=rig.g.visible=false;scene.add(g,rig.g);
-  const u={id,officer:true,body:{pos:g.position,model:2,get h(){return g.rotation.y}},car,rig,lamps,pos:g.position,foot:new V(),active:false};
+  const u={id,trim,officer:true,body:{pos:g.position,model:2,get h(){return g.rotation.y}},car,rig,lamps,pos:g.position,foot:new V(),active:false};
   units.push(u);return u
  }
  function retire(u){
@@ -761,7 +764,7 @@ function createStreetPlay(city){
   }
   if(!spawn)return;
   Object.assign(u,{hp:135,hits:0,lastHit:-10,fall:null,gaze:0,dead:0,active:true,officerOn:false,returning:false,speed:0,pace:0,pose:'',stagger:0,
-   path:[],nav:0,drive:13,obstacle:null,brake:0,wait:.47,order:0,combo:u.id,move:fists(),sight:0,draw:0,recoil:0,flash:0,lateral:0,back:false});
+   path:[],nav:0,stopUntil:0,drive:13,obstacle:null,brake:0,wait:.47,order:0,combo:u.id,move:fists(),sight:0,draw:0,recoil:0,flash:0,lateral:0,back:false});
   u.pos.set(spawn.x,0,spawn.z);
   const first=route(u.pos,incident).find(v=>distance(v,u.pos)>.45)||incident;
   u.car.g.rotation.set(0,atan2(first.x-u.pos.x,first.z-u.pos.z),0);u.car.g.visible=u.car.driver.visible=true;
@@ -769,6 +772,7 @@ function createStreetPlay(city){
   u.rig.g.visible=false;nextUnit=a.worldT+5.5
  }
  function driveUnit(u,saw,d,dt){
+  if(u.stopUntil>a.worldT){u.drive=0;return}
   const g=u.car.g;
   u.nav-=dt;
   if(u.nav<=0){u.path=route(u.pos,incident).slice(1);u.nav=.55}
@@ -783,7 +787,7 @@ function createStreetPlay(city){
    g.rotation.y+=wrap(atan2(x,z)-g.rotation.y)*min(dt*8,1);
    const step=min(dist,u.drive*dt,max(0,d-4));
    u.pos.x+=x*step/dist;u.pos.z+=z*step/dist;
-   if(city.obstruction(u.body,a)){
+   if(city.obstruction(u.body,a)||(!a.car&&city.footContact(u.body,a.pos,.365,a.y))){
     u.pos.x=oldX;u.pos.z=oldZ;g.rotation.y=lastHeading;u.drive=0;u.nav=0
    }else for(const w of u.car.spokes)w.rotation.x+=step/.34
   }
@@ -1174,12 +1178,13 @@ function createStreetPlay(city){
    if(score>=best)return;
    best=score;target={who,type};aim.copy(subject)
   }
+  for(const p of city.gangs.active)if(p.hp>0)consider(p,p.pos,1.29,.46,'person');
   for(const p of nearby)if(p.hp>0)consider(p,p.pos,p.pose==='cover'?.86:1.29,.46,'person');
   for(const u of units)if(u.active){
    if(u.officerOn&&u.hp>0)consider(u,u.foot,1.29,.46,'person');
    consider(u,u.pos,.94,.84,'patrol')
   }
-  for(const v of traffic)if(!v.racer?.fall&&v.pos.distanceToSquared(a.pos)<(low?114:mobileMode?166:242)**2)
+  for(const v of traffic)if(v.placed&&!v.racer?.fall&&v.pos.distanceToSquared(a.pos)<(low?114:mobileMode?166:242)**2)
    consider(v,v.pos,v.kind===2?1.15:.88,v.kind===2?.4:.76,'vehicle');
   if(!target)aim.lerpVectors(eye,aim,clearFraction(eye,aim));
   return target
@@ -1286,7 +1291,10 @@ function createStreetPlay(city){
   cross.classList.toggle('hot',!!target);cross.classList.toggle('hit',hit>0);
   hud()
  }
- return {restore(amount){health=min(100,health+amount)},settleFine:clearPursuit,units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
+ return {canSee,clash:impactSound,rivalStrike(p,power,guard){
+   injurePlayer({foot:p.pos,h:p.h},power,guard)
+  },takePatrol(u){retire(u);return u.trim.clone()},theft(level){alarm();report(level)},
+  restore(amount){health=min(100,health+amount)},settleFine:clearPursuit,units,people,start,exit,tick,view,prepare,armed,aimDrag,key,
   get framing(){return framing},get duel(){return player},get health(){return health},get surrender(){return arrest?clamp((3.5-arrest)/.69,0,1):0},
   get rush(){return !!(flags&4)},get stopped(){return !!(flags&8)},get leap(){return !!(flags&16)},get stars(){return stars},get selected(){return selected},
   get detained(){return arrest>0},get ammo(){return rounds[selected]},bikeShot(){alarm();report(2)}}

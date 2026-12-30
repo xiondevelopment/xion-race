@@ -217,29 +217,46 @@ const XionMotion=(()=>{
   a.quaternion.slerp(upper,amount);
   b.quaternion.slerp(lower.premultiply(upper.invert()),amount)
  }
- function board(a,c,out){
+ // Test both doors before releasing a driver or changing a parking slot.
+ // A bumper approach needs a dogleg around the nearest end of the body.
+ function approach(a,v,out){
+  const d=v.d||CARS[v.model],s=sin(v.h),c=cos(v.h);
+  const dx=a.pos.x-v.pos.x,dz=a.pos.z-v.pos.z,lateral=c*dx-s*dz,along=s*dx+c*dz;
+  const prefer=out?a.exitSide||1:lateral<0?-1:1;
+  const point=(x,z)=>new V(v.pos.x+c*x+s*z,0,v.pos.z-s*x+c*z);
+  const probe=new V(),edge=d.w/2+.53;
+  function clear(from,to){
+   const n=max(1,Math.ceil(from.distanceTo(to)/.16));
+   for(let i=1;i<=n;i++)if(a.city.resolve(probe.lerpVectors(from,to,i/n),.35))return false;
+   return true
+  }
+  for(const side of [prefer,-prefer]){
+   const stand=point(side*edge,d.type==='bike'?-.32:(d.seatZ||0)-1.045);
+   if(a.city.resolve(probe.copy(stand),.38))continue;
+   const start=a.pos.clone().setY(0);
+   if(out||clear(start,stand))return {side,stand,start,corner:start};
+   for(const end of [along<0?-1:1,along<0?1:-1]){
+    const corner=point(side*edge,end*max(d.L/2+.44,along*end));
+    if(clear(start,corner)&&clear(corner,stand))return {side,stand,start,corner}
+   }
+  }
+  return null
+ }
+ function board(a,c,out,path=approach(a,c,out)){
+  if(!path){toast('Door blocked · Move to a clear side');return}
   const bike=c.d.type==='bike',r=a.avatar,g=r.g,body=c.m.g;
   a.pov=false;a.action=null;a.travel=a.turn=a.sideSpeed=a.lookPitch=a.orbit=0;
   c.v=c.st=c.roll=c.pit=0;sync(c);resetKeys();
   if(a.law.selected)a.law.key('KeyB');
   if(out){setDriver(c,false);resetDriver(c);a.car=null}
   body.updateMatrixWorld(true);
-  const local=body.worldToLocal(a.pos.clone()),width=c.d.w*.5;
   const localPoint=(x,y,z)=>body.localToWorld(new V(x,y,z));
-  let side=out?(a.exitSide||1):(local.x<0?-1:1);
-  // Resolve both candidates before choosing which side of the vehicle to use.
-  const beside=s=>localPoint(s*(bike?.64:width+.53),0,bike?-.32:(c.d.seatZ||0)-1.045).setY(0);
-  const blocked=s=>{
-   const p=beside(s),q=p.clone();
-   a.city.resolve(q,.39);
-   return q.distanceTo(p)>.075||a.park.some(v=>v!==c&&v.pos.distanceTo(q)<1.36)
-  };
-  if(blocked(side)&&!blocked(-side))side*=-1;
-  const stand=beside(side);a.city.resolve(stand,.38);
-  const start=a.pos.clone(),dist=out?0:stand.distanceTo(start);
-  const walk=min(1.55,dist/2.92),duration=bike?1.14:1.5;
+  const {side,stand,start,corner}=path,first=start.distanceTo(corner);
+  const dist=out?0:first+corner.distanceTo(stand);
+  const walk=dist/2.92,duration=bike?1.14:1.5;
   const nearYaw=c.h-side*(bike?.42:1.03),initialYaw=a.heading;
-  const walkYaw=Math.atan2(stand.x-start.x,stand.z-start.z);
+  const heading=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z);
+  const into=heading(start,corner),last=heading(corner,stand);
   const original=g.scale.clone(),before=capture(r);
   // The seating solver expects neutral, vehicle-local axes.
   g.rotation.set(0,0,0);
@@ -281,12 +298,18 @@ const XionMotion=(()=>{
    camIn=ease(elapsed,0,.32);
    const speed=w<1?dist/walk:0;
    if(w<1)a.pace+=dt*speed*2*PI/1.85;
+   const turn=first?ease(w*dist,first-.3,first+.3):1;
+   const walkYaw=into+wrap(last-into)*turn;
    const stepYaw=walkYaw+wrap(nearYaw-walkYaw)*ease(w,.55,1);
    const yaw=initialYaw+wrap(stepYaw-initialYaw)*ease(w,0,.29);
    const fold=bike?ease(t,.23,.9):ease(t,.35,.85);
    const duck=bike?sin(PI*ease(t,.08,.89)):sin(PI*ease(t,.21,.84));
-   const move=out?1:w;
-   const upright=(out?stand.clone():start.clone().lerp(stand,move)).setY(.049);
+   const travel=w*dist;
+   const upright=w===1?stand.clone():travel<first?start.clone().lerp(corner,travel/first):
+    corner.clone().lerp(stand,(travel-first)/(dist-first));
+   // A moving vehicle may have entered the path after the key press.
+   if(!out&&elapsed<=walk&&a.city.resolve(upright,.35)){finish(true);return}
+   upright.y=.049;
    const lift=bike?sin(PI*ease(t,.18,.9))*.128:0;
    const hip=upright.clone().addScaledVector(new V(0,.946,0),original.y);
    hip.lerp(seat,fold);hip.y+=lift-(bike?0:.119*duck);
@@ -381,7 +404,7 @@ const XionMotion=(()=>{
    C.fov=mix(startingFov,mix(49,58,ease(t,.68,1)),camIn);C.updateProjectionMatrix()
   }
   document.body.classList.add('boarding');
-  a.board={frame,camera,cancel:()=>finish(true),vehicle:c,out};frame(0)
+  a.board={frame,camera,walk,side,cancel:()=>finish(true),vehicle:c,out};frame(0)
  }
- return {board,knockdown}
+ return {board,approach,knockdown}
 })();

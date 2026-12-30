@@ -52,6 +52,14 @@ On foot, press **Space** or tap **Jump**. Your lead foot, arm swing and landing 
 
 Press **E** near your vehicle. Your character approaches a door or swings a leg over the bike. Wait for the camera to return to chase view before driving. Brake to a stop and press **E** again to get out. Taking a hit can interrupt the movement. Opening the map pauses it.
 
+### Street vehicles and rival gangs
+
+Streetlights, traffic signals, village posts and vehicles now block walking. Approach a moving vehicle from the front or side and press **E** or tap **Stop**. The driver brakes and waits for nine seconds. Move to a clear door and press **E** again to pull the driver out and get in. Parked vehicles only need one press. The character can walk around a bumper to reach the door.
+
+Taking a street vehicle adds one wanted star. Taking a police vehicle adds two. The new ride fills the active car or bike slot for this Free Roam session. Your saved purchases and showroom selections stay intact.
+
+Press **M** or tap the minimap and select **Harbour Vipers** at South Docks or **Ridge Wolves** by the Old village well. Red marks the Vipers and teal marks the Wolves. Nearby rivals fight for control, regroup and raid again. The minimap tracks each side and the bars above the fighters show their health. Watch from a distance or join the fight with **J** and **K**. Attacking a member can provoke retaliation and bring the police.
+
 ### Fighting and police in Xion City
 
 With empty hands, press **J** to strike. Hold it to chain a jab, cross and kick. Hold **K** to guard while facing an attacker. In mouse look, use the left button to strike and hold the right button to guard. On touchscreens, use **Strike** and **Guard**. An officer can block or counter. An attack only connects at the moment of impact, so you can back away during the windup.
