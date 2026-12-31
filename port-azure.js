@@ -2374,7 +2374,7 @@ function createPortAzure(){
     best={v,unit,own,moving,occupied,label:label+(occupied&&!moving?' · ':' ')+(unit?'patrol':d.n)}
    };
    for(const v of a.park)if(!a.flying.some(f=>f.c===v))check(v,true);
-   for(const v of traffic)if(v.placed)check(v);
+   for(const v of traffic)if(v.placed&&!v.cab)check(v);
    for(const v of parked)check(v);
    for(const u of a.law?.units||[])if(u.active)check(u.body,false,u);
    return best
@@ -2531,7 +2531,7 @@ function createPortAzure(){
   return false
  }
  function routeBlocked(v,a){
-  if(!a.car&&pathBlocked(v,a.pos))return true;
+  if(!a.car&&!a.board?.cab&&pathBlocked(v,a.pos))return true;
   for(const c of a.park)if(c!==a.held&&c.pos.y<.6&&pathBlocked(v,c.pos,c))return true;
   for(const u of a.law?.units||[])if(u.active&&(pathBlocked(v,u.body.pos,u.body)||u.officerOn&&pathBlocked(v,u.foot)))return true;
   return false
@@ -2599,7 +2599,8 @@ function createPortAzure(){
    }
    const e=v.path[v.seg],gap=e.len-v.s;
    let want=dimensions(v).body==='Truck'?min(12,v.limit):v.limit;
-   const remaining=v.entry===e?Infinity:max(0,gap-stopLine);
+   const stop=v.cabStop;
+   const remaining=min(v.entry===e?Infinity:max(0,gap-stopLine),stop?.seg===v.seg?max(0,stop.s-v.s):Infinity);
    if(remaining<20)want=min(want,remaining*1.65,sqrt(24*remaining));
    const next=v.path[(v.seg+1)%v.path.length];
    if(gap<20&&(next.dx!==e.dx||next.dz!==e.dz))want=min(want,7.4);
@@ -2622,7 +2623,7 @@ function createPortAzure(){
     const edge=u.path[u.seg];
     if(edge.a===e.a&&edge.b===e.b)yieldTo(u,u.v)
    }
-   if(!a.car)follow(a.pos,4.3,0);
+   if(!a.car&&!a.board?.cab)follow(a.pos,4.3,0);
    for(const u of a.law?.units||[])if(u.active){
     yieldTo(u.body,0);
     if(u.officerOn)follow(u.foot,3.7,0)
@@ -2641,7 +2642,7 @@ function createPortAzure(){
      v.s+=step;
      if(v.s>=length){v.s-=length;v.seg=(v.seg+1)%v.path.length}
      locate(v);
-     if(obstruction(v,a,moving,stationary)||(!a.car&&footContact(v,a.pos,.365,a.y))){
+     if(obstruction(v,a,moving,stationary)||(!a.car&&!a.board?.cab&&footContact(v,a.pos,.365,a.y))){
       v.s=oldS;v.seg=oldSeg;v.v=0;locate(v);break
      }
      left-=step;v.spin=((v.spin||0)+step/.36)%(2*pi)
@@ -2657,6 +2658,7 @@ function createPortAzure(){
    }else fleet.vehicle(v,d2);
   }
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
+  cabs.tick(a,frozen?0:dt);
   for(const b of venues.buildings)if(b.displays&&b.root.parent){
    for(const {car} of b.displays)if(car)fleet.vehicle(car,car.pos.distanceToSquared(a.pos))
   }
@@ -2677,6 +2679,7 @@ function createPortAzure(){
  const gangs=createStreetRivals(scene,resolve);
  spots.push(...gangs.bases);
  const business=createCityDesk([spots[8],...counters,village.spot],p=>destination(roam,p),venues,village);
+ const cabs=createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,resolve,resolveStatic,spots,business,zone,venues});
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
  const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=1290;
@@ -2735,7 +2738,7 @@ function createPortAzure(){
    x.fillStyle='#f7e9bf';x.textAlign='center';x.font='bold 26px sans-serif';
    x.fillText('Xion City',u({x:0}),v({z:-725}))
   }
-  if(a.route){
+  if(a.route&&!cabs.active){
    x.lineWidth=full?9:6;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#52e3fd';
    x.beginPath();x.moveTo(u(a.pos),v(a.pos));for(const q of a.route)x.lineTo(u(q),v(q));x.stroke()
   }
@@ -2760,6 +2763,7 @@ function createPortAzure(){
    const p=unit.officerOn?unit.foot:unit.pos;
    pr(p,size*.79,'#131a2b');pr(p,size*.54,a.time%1<.5?'#ff4262':'#449bff')
   }
+  cabs.draw(a,x,u,v,size);
   x.save();x.translate(u(a.pos),v(a.pos));x.rotate(-a.heading+pi);
   x.beginPath();x.moveTo(0,-1.53*size);x.lineTo(-size,1.31*size);x.lineTo(0,.89*size);x.lineTo(size,1.31*size);x.closePath();
   x.strokeStyle='#0d1722';x.lineWidth=4.6;x.stroke();x.fillStyle='#58edff';x.fill();x.restore();
@@ -2839,7 +2843,7 @@ function createPortAzure(){
    try{localStorage.setItem('xion.port.places',JSON.stringify([...a.visited]))}catch{}
    toast(spots[i].title+' discovered · '+a.visited.size+'/'+spots.length)
   }
-  if(a.dest&&dist(a.dest)<14){
+  if(a.dest&&!cabs.active&&dist(a.dest)<14){
    const t=a.tour;
    if(t&&++t.i<t.stops.length){
     destination(a,spots[t.stops[t.i]]);toast(t.name+' · Next stop is '+a.dest.title)
@@ -2854,7 +2858,7 @@ function createPortAzure(){
    a.car.n=1;text='Nitro refilled'
   }
   waypoint.count=0;
-  if(a.dest){
+  if(a.dest&&!cabs.active){
    const line=a.route=route(a.pos,a.dest);let length=dist(line[0]);
    for(let i=1;i<line.length;i++){
     const p=line[i-1],q=line[i],x=q.x-p.x,z=q.z-p.z,l=hypot(x,z);
@@ -2872,7 +2876,7 @@ function createPortAzure(){
   if(a.pos.x>1250&&a.pos.x<1460&&a.car&&sin(a.heading)>.3)text='Kesar Lookout · Left in '+Math.round(1510-a.pos.x)+' m';
   if(gangs.active.length&&!a.dest)text=gangs.status();
   if(palace.together)text='Mira + Ayan · '+text;
-  $('portZone').textContent=zone(a.pos);$('portNav').textContent=text;
+  $('portZone').textContent=zone(a.pos);$('portNav').textContent=cabs.active?(cabs.riding?'Xion Cabs · On trip':'Gold ring · Pickup'):text;
   mapDraw(a,false)
  }
  function beginLife(a){
@@ -2881,7 +2885,7 @@ function createPortAzure(){
   $('portHud').classList.remove('hide');
   a.visited=new Set();try{a.visited=new Set(JSON.parse(localStorage.getItem('xion.port.places')||'[]'))}catch{}
   destination(a,null);a.navTime=0;
-  for(const v of traffic)v.placed=false;
+  cabs.prepare();for(const v of traffic)v.placed=false;
   traffic.forEach((v,i)=>{
    v.entry=v.since=null;v.racer=a.traffic[i];v.v=8;v.stopUntil=v.alarm=v.damage=0;
    if(v.racer){
@@ -2904,10 +2908,10 @@ function createPortAzure(){
   });
   a.park.forEach(c=>{c.idx=a.idx});
   a.avatar.g.position.copy(a.pos);a.avatar.g.rotation.y=a.heading;
-  roadLife(a,0,false,false);navigation(a)
+  cabs.start(a);roadLife(a,0,false,false);navigation(a)
  }
  function endLife(a){
-  rides.reset();gangs.reset();
+  cabs.reset();rides.reset();gangs.reset();
   a.padLabels[0].textContent='Run';a.padLabels[1].textContent='Jump';
   closeMap(a);document.body.classList.remove('inPort');$('portHud').classList.add('hide');
   for(const c of a.traffic)c.m.g.visible=c.m.contact.visible=true
@@ -3040,7 +3044,7 @@ function createPortAzure(){
   }
  }
  bakeSun();bake();
- return {airport,business,palace,venues,village,rides,gangs,footContact,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
+ return {airport,business,palace,venues,village,rides,cabs,gangs,footContact,navigate:destination,obstruction,zone,scene,woods,sky:skyDome,enter,exit,tick,fleet,traffic,parked,solids,cell,constrain,resolve,camera,recall,drop,place,showMap,nodes,roads,route,project,spots}
 }
 
 // Local, single-player accounts. Only the city clock earns revenue.
@@ -3238,7 +3242,13 @@ function createCityDesk(places,navigate,venues,village){
    for(const entry of p.log)el('div',entry,log)
   }
  }
- return {tick,open,save:stop,room:id=>state.accounts[id].room,preview:store.frame,
+ function payCab(id,cost,name){
+  const p=state.accounts[id];
+  if(!Number.isSafeInteger(cost)||cost<=0||p.cash+p.bank<cost)return false;
+  const cash=Math.min(cost,p.cash);
+  p.cash-=cash;p.bank-=cost-cash;record(p,'Xion Cabs · '+name,-cost);save();return true
+ }
+ return {tick,open,save:stop,available:id=>state.accounts[id].cash+state.accounts[id].bank,payCab,room:id=>state.accounts[id].room,preview:store.frame,
   outfit,avatar:id=>XionRetail.wear(id,outfit(id)),selected}
 }
 
