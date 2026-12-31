@@ -282,7 +282,7 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
    g.position.copy(pos);const e=a.city.project(pos).r;
    g.position.x+=offset*e.dx;g.position.z+=offset*e.dz;
    a.city.resolve(g.position,.31);g.position.y=.05;
-   g.visible=!studying&&range(a.pos,pos)<(mobileMode?48:87);
+   g.visible=!studying&&range(a.pos,pos)<87;
    if(g.visible){
     g.rotation.set(0,Math.atan2(e.dx,e.dz)+(cos(clock*.6)<0?Math.PI:0),0);
     p.rig.pose(p.pace+=dt*5,abs(cos(clock*.6))*1.5,0,false,false,false,{time:clock})
@@ -375,7 +375,7 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
    if(elapsed>7||danger()){v.phase='out';v.since=clock;post(2,'Delivery received. I’ll see the courier out.')}
   }else if(v.z<55.62)walk(-1.9,55.65,2.24);
   else if(walk(-36,55.65,2.34)){g.visible=false;visit=null;gateTimer=clock+172;return}
-  g.position.set(X+v.x,.05,Z+v.z);g.visible=range(a.pos,g.position)<(mobileMode?52:94);
+  g.position.set(X+v.x,.05,Z+v.z);g.visible=range(a.pos,g.position)<94;
   if(g.visible){
    visitor.pose(clock*6,speed,0,false,false,false,{time:clock});
    if(v.phase==='wait'&&v.kind==='intruder')visitor.react('cover',clock)

@@ -49,7 +49,7 @@ function createCityAirport(env){
   g.setIndex(index);g.computeVertexNormals();return g
  }
  function livery(spec,jet){
-  const map=cv(mobileMode?1024:2048,mobileMode?512:1024,(c,w,h)=>{
+  const map=cv(2048,1024,(c,w,h)=>{
    c.scale(w/2048,h/1024);c.translate(0,512);
    const g=c.createLinearGradient(0,0,0,512);
    for(const [i,col] of [[0,'#fdfdfb'],[.38,'#f2f4f3'],[.61,'#e3e8e9'],[.78,'#aeb9c0'],[1,'#535d69']])g.addColorStop(i,col);
@@ -94,7 +94,7 @@ function createCityAirport(env){
     c.restore()
    }
   });
-  map.wrapS=map.wrapT=G.ClampToEdgeWrapping;map.anisotropy=mobileMode?2:8;return map
+  map.wrapS=map.wrapT=G.ClampToEdgeWrapping;map.anisotropy=R.capabilities.getMaxAnisotropy();return map
  }
  const models=new Map();
  function airframe(type){
@@ -123,7 +123,7 @@ function createCityAirport(env){
   const rings=[[-19.5,.04,.06,5.42],[-18.8,.42,.37,5.25],[-17.2,.8,.75,5.11],[-15.4,1.18,1.13,4.84],[-13,1.65,1.69,4.42],[-11,1.92,1.99,4.12],
    [-9,2.01,2.09,4.03],[0,2.02,2.1,4.02],[11.8,2.02,2.1,4.02],[13.9,1.96,2.04,3.99],[15.2,1.86,1.85,3.88],
    [16.36,1.66,1.54,3.68],[17.38,1.43,1.25,3.58],[18.48,1.09,.91,3.56],[19.03,.74,.61,3.56],[19.39,.38,.31,3.54],[19.5,.01,.01,3.54]];
-  attach(skin(rings,mobileMode?36:64,true),hull);
+  attach(skin(rings,88,true),hull);
   // Closed cambered sections with a slender trailing edge and turned tips.
   function foil(stations,side,fin=false,m=skinMat){
    const pos=[],uv=[],idx=[],N=20;
@@ -421,7 +421,7 @@ function createCityAirport(env){
   f.bridge=new G.Group();f.bridge.position.set(X(-32.88),4.23,Z(66));f.bridge.rotation.y=rot;
   for(const [y,h,w,m] of [[0,2.53,3.04,glassBlue],[-1.32,.22,3.27,brushed],[1.32,.22,3.27,brushed]]){
    const panel=new G.Mesh(new G.BoxGeometry(w,h,16),m);
-   panel.position.set(0,y,-8);panel.castShadow=ultra;f.bridge.add(panel)
+   panel.position.set(0,y,-8);panel.castShadow=true;f.bridge.add(panel)
   }
   scene.add(f.bridge);
   // A flight information board just inside the portal.
@@ -502,7 +502,7 @@ function createCityAirport(env){
    }
   }
   for(let i=0;i<2;i++){
-   const f=fields[i],near=hypot(a.pos.x-f.x,a.pos.z-f.z)<(mobileMode?540:870);
+   const f=fields[i],near=hypot(a.pos.x-f.x,a.pos.z-f.z)<870;
    for(const [j,o] of f.parked.entries())visible(o,near&&!(inFlight&&(j===a.flight.type||j===0)));
    f.bridge.visible=near;
    f.bridge.scale.z=inFlight ? .02 : 1;
@@ -515,7 +515,7 @@ function createCityAirport(env){
    const t=(tick+i*11)%132;
    if(t<5||t>=109)continue;
    const pos=track(i,t);
-   if(pos.distanceToSquared(a.pos)<(low?1120:1850)**2)animate(timed[i],i,t)
+   if(pos.distanceToSquared(a.pos)<1850**2)animate(timed[i],i,t)
   }
  }
  // A shared set of articulated actors follows the active concourse.
@@ -553,7 +553,7 @@ function createCityAirport(env){
   const show=(p,x,z,h,speed,i)=>{
    const {rig,bag}=p;
    const dist=hypot(C.position.x-x,C.position.z-z);
-   if(dist>(low?44:83))return;
+   if(dist>83)return;
    rig.g.visible=true;rig.g.position.set(x,.078,z);rig.g.rotation.y=h;
    if(!p.role){
     bag.visible=true;bag.position.set(x+.34*cos(h)-.34*sin(h),.073,z-.34*sin(h)-.34*cos(h));
@@ -565,7 +565,7 @@ function createCityAirport(env){
    const walk=i===1?sin(.46*t)*.32:0;
    show(p,f.x+f.s*(p.u+walk),f.z-f.s*p.v,(f.s===1?0:P)+.16*sin(t*.71+i),0,i)
   }
-  const count=low?10:mobileMode?15:26;
+  const count=26;
   if(visitors.length<count)visitors.push(actor(visitors.length,null));
   visitors.forEach((p,i)=>{
    // Two-way circulation with a stop at the counters, then a walk to the gates.

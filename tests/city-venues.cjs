@@ -1,4 +1,4 @@
-// Run with node tests/city-venues.cjs. Use LOW=1 or MOB=1 to test smaller lots.
+// Run from the project root. LOW=1 selects the night map at PC detail.
 const assert=require('node:assert/strict');
 const {THREE,ctx,city,a,C}=require('./city-fixture.cjs');
 const venues=city.venues;

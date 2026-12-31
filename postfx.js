@@ -10,8 +10,8 @@ window.XionFX={install(THREE,R,mobile=false){
  const mat=(uniforms,body)=>new THREE.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:false,
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:'varying vec2 v;'+body});
- // Reconstruct view positions from the resolved MSAA depth. Half-resolution AO
- // shares the scene render and skips distant geometry. Phones use contact masks.
+ // Resolve against the original MSAA depth. Free Roam uses one occlusion
+ // and reflection sample grid per render pixel, including after a resize.
  const useAO=!mobile&&!/[?&]ao=0/.test(location.search);
  R.roadReflections=useAO;
  const occlusion=target(1,1);
@@ -42,19 +42,19 @@ window.XionFX={install(THREE,R,mobile=false){
   if(ray.z>-.05)return vec3(0.);
   vec2 uv=projectUV(p+ray*260.);
   float start=.035,end=.13;
-  for(int i=0;i<19;i++){
+  for(int i=0;i<TRACE_STEPS;i++){
    vec3 q=p+ray*end;
    vec2 probe=projectUV(q);
    if(any(greaterThan(abs(probe-.5),vec2(.499))))break;
    if(q.z<viewPos(probe).z-.018){
-    for(int j=0;j<4;j++){
+    for(int j=0;j<REFINE_STEPS;j++){
      float t=(start+end)*.5;
      vec3 m=p+ray*t;
      if(m.z<viewPos(projectUV(m)).z)end=t;else start=t;
     }
     uv=projectUV(p+ray*end);break;
    }
-   start=end;end=end*1.389+.043;
+   start=end;end=end*TRACE_GROWTH+.043;
   }
   float fade=1.-smoothstep(.44,.502,max(abs(uv.x-.5),abs(uv.y-.5)));
   vec2 dist=vec2(.52,1.84)*pixel;
@@ -65,7 +65,7 @@ window.XionFX={install(THREE,R,mobile=false){
  }
  void main(){
   // Anchor the whole kernel at one pixel centre. Independently rounding
-  // neighbouring taps can give a zero tangent at half resolution.
+  // neighbouring taps can give a zero tangent at reduced resolution.
   vec2 centre=(floor(v/pixel)+.5)*pixel;
   vec3 p=viewPos(centre);
   if(p.z < -88.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
@@ -75,15 +75,15 @@ window.XionFX={install(THREE,R,mobile=false){
   float stride=clamp(radius*focal/(-p.z),3.,44.);
   vec2 dir=vec2(.84,.543);
   float occ=0.;
-  for(int i=0;i<12;i++){
-   vec2 tap=floor(dir*stride*((float(i)+.8)/12.)+.5);
+  for(int i=0;i<AO_TAPS;i++){
+   vec2 tap=floor(dir*stride*((float(i)+.8)/float(AO_TAPS))+.5);
    vec3 d=viewPos(centre+tap*pixel)-p;
    float r2=dot(d,d);
    float facing=max(0.,(dot(d,n)-.011)*inversesqrt(max(r2,.0001))-.085);
    occ+=facing*max(0.,1.-r2/(radius*radius));
    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  float vis=1.-min(.38,occ*.16)*(1.-smoothstep(54.,88.,-p.z));
+  float vis=1.-min(.38,occ*(1.92/float(AO_TAPS)))*(1.-smoothstep(54.,88.,-p.z));
   vec3 bounce=vec3(0.);
   if(texture2D(sceneColor,centre).a<.93)bounce=roadReflection(p,n);
   gl_FragColor=vec4(bounce,vis);
@@ -187,12 +187,32 @@ window.XionFX={install(THREE,R,mobile=false){
  });
  const pass=(m,out)=>{quad.material=m;R.setRenderTarget(out);draw(scene,cam)};
  const solar=new THREE.Vector3(),previous=new THREE.Vector3(),still=matchMedia('(prefers-reduced-motion: reduce)');
- let W=0,H=0,last=0;
+ let W=0,H=0,last=0,worldPass;
+ // Compile the two kernels separately so the extra rays never run in racing modes.
+ function sizeTargets(w,h,world){
+  if(worldPass!==world){
+   worldPass=world;
+   ao.defines=world?{AO_TAPS:18,TRACE_STEPS:28,REFINE_STEPS:6,TRACE_GROWTH:1.245}:
+                    {AO_TAPS:12,TRACE_STEPS:19,REFINE_STEPS:4,TRACE_GROWTH:1.389};
+   ao.needsUpdate=true
+  }
+  if(useAO){
+   occlusion.setSize(world?w:Math.ceil(w/2),world?h:Math.ceil(h/2));
+   ao.uniforms.pixel.value.set(1/w,1/h)
+  }
+  if(w===W&&h===H)return;
+  W=w;H=h;full.setSize(W,H);
+  for(const m of mips){
+   const x=Math.max(1,Math.ceil(w/m.d)),y=Math.max(1,Math.ceil(h/m.d));
+   m.a.setSize(x,y);m.b.setSize(x,y)
+  }
+ }
  R.render=(S,C)=>{
   if(R.getRenderTarget()!==null)return draw(S,C);
 
   R.getDrawingBufferSize(size);
-  if(size.x!==W||size.y!==H){W=size.x;H=size.y;full.setSize(W,H);if(useAO){occlusion.setSize(Math.ceil(W/2),Math.ceil(H/2));ao.uniforms.pixel.value.set(1/W,1/H)}mips.forEach(m=>{const w=Math.max(1,W/m.d|0),h=Math.max(1,H/m.d|0);m.a.setSize(w,h);m.b.setSize(w,h)})}
+  const world=!!R.freeRoamUltra;
+  if(size.x!==W||size.y!==H||world!==worldPass)sizeTargets(size.x,size.y,world);
   grade.uniforms.texel.value.set(1/W,1/H);
   grade.uniforms.cityLook.value=!!S.userData?.xionCity;
   R.setRenderTarget(full);draw(S,C);

@@ -421,7 +421,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
 
  // Convert a portion of the original traffic pool, retaining its vehicle
  // budget, intersection reservations and collision footprints.
- for(let i=5;i<traffic.length;i+=low?4:5){
+ for(let i=5;i<traffic.length;i+=5){
   const v=traffic[i];
   Object.assign(v,{cab:true,kind:0,offset:lane,model});streetCabs.push(v)
  }
@@ -464,7 +464,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   let slot=pool.find(k=>k.job===job);
   if(!slot){
    slot=pool.find(k=>!k.job);
-   if(!slot&&pool.length<(low?3:mobileMode?4:7)){
+   if(!slot&&pool.length<7){
     const i=pool.length;
     const rig=XionCrew.resident([1,0,3,2][i%4],i+1,[[0x1f887d,0xab6645,0x376692,0xb63753,0x546045,0xd19c60,0x514067][i],0xe0bc81,0x242e41]);
     scene.add(rig.g);pool.push(slot={rig})
@@ -478,7 +478,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   const {pickup,dest,phase,clock}=j;
   const onboard=phase==='aboard',out=phase==='leaving';
   const stop=out?dest:pickup,p=onboard?v.pos:stop.foot;
-  if(distance(a.pos,p)>(onboard?mobileMode?18:32:mobileMode?44:70))return;
+  if(distance(a.pos,p)>(onboard?32:70))return;
   const slot=actor(j);
   if(!slot)return;
   const {rig}=slot,g=rig.g;g.visible=true;
@@ -559,7 +559,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
     if(g.visible)p.rig.pose(p.pace,speed,0,false,false,false,{time:a.worldT});
     return false
    };
-   g.visible=distance(a.pos,r.position)<(mobileMode?48:94);
+   g.visible=distance(a.pos,r.position)<94;
    if(!dt)continue;
    r.stuck=v.v<.18&&!atStop(v)?r.stuck+dt:0;
    if(r.stuck>36&&distance(a.pos,r.position)>110){
@@ -605,7 +605,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
     return
    }
    t.delay=v.v<.25?t.delay+dt:0;
-   if(t.delay>20&&t.delay-dt<=20)toast('Heavy traffic · Press Space or tap Skip drive to finish')
+   if(t.delay>20&&t.delay-dt<=20)toast('Heavy traffic · Press Space or click Skip drive to finish')
   }else{
    if(a.id!==t.id||a.car||a.board||a.law?.detained||a.law?.stars||a.flight||distance(a.pos,t.from.foot)>98)return cancel();
    if(t.phase==='coming'){

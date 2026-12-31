@@ -36,6 +36,22 @@ assert.equal(life.visitor.kind,'courier');
 life.open(2);click('Allow courier');click('Close');
 until(()=>life.visitor.phase==='delivery',12);
 assert(life.visitor.z<49);
+// The night map starts at 18:40. Check the evening schedule in that scene
+// and keep the morning school and shopping sequence on the daylight map.
+if(process.env.LOW){
+ assert.equal(initial,18*60+40);
+ assert.equal(ayan.task,'Family dinner');
+ until(()=>life.visitor?.kind==='intruder',210);
+ assert(life.danger());assert.equal(rafiq.task,'Blocking intruder');
+ until(()=>life.visitor?.phase==='out',35);
+ assert.match(guard.memory,/turned away/);
+ until(()=>ayan.task==='Sleeping'&&mira.task==='Sleeping',160);
+ assert(life.allowed());assert.equal(son.money,740);
+ assert.equal(business.available(0),4780);
+ palace.exit();assert(!charlie.g.visible);
+ console.log('PASS · Nighttime household, delivery, dinner, security and bedtime');
+ return
+}
 until(()=>ayan.ride?.stage==='riding',65);
 assert(!palace.canInvite({...a,car:{d:{type:'car'},v:0}}));
 until(()=>ayan.away,70);assert.equal(ayan.away.place.title,'Xion Academy');

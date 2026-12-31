@@ -5,7 +5,7 @@
  --mint:#87f0d4;--amber:#ffd69c;--top:clamp(12px,2vh,24px);
  padding:var(--top) var(--edge);font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums
 }
-.inPort #roam :is(#wtop,#wactions,#armRack,#walkPad) button,
+.inPort #roam :is(#wtop,#wactions,#armRack) button,
 .inPort #roam :is(#cityTools,#portCamera,#cityCash,#cityCase,#cityTime){
  border-radius:12px;background:var(--glass);color:#edf6ff;box-shadow:0 2px 8px #0002;
  border:var(--hair);font:620 12px/1.25 system-ui;text-shadow:none;min-height:38px;padding:8px 12px
@@ -39,7 +39,7 @@
 #cityTools svg{height:17px;width:17px}
 .inPort #roam #wactions .lit,.inPort #roam #wactions #lifePhone{color:#082720;background:var(--mint);border-color:transparent}
 .inPort #roam #wactions #cabButton{background:var(--amber);color:#261908}
-.inPort #roam #walkPad button.pressed,.cityToolsOpen #roam #cityTools{border-color:#77e8cd;color:#77e8cd}
+.cityToolsOpen #roam #cityTools{border-color:#77e8cd;color:#77e8cd}
 .inPort:not(.cityToolsOpen) #roam #wactions :is(#cyclePower,#firePower,#ultimate,#recall,#cabButton),
 .inPort:not(.cityToolsOpen) #roam:not(.engaged) #armRack{display:none}
 .inPort #roam #wprompt{font-size:11px;font-weight:520;background:#0b1925cc;bottom:12vh;padding:6px 10px}
@@ -92,7 +92,7 @@
 .inPort #roam #lifePanel .choice{flex:auto}
 .inPort #roam #lifePanel :is(.appAlt,.appPrimary){text-align:center;margin:5px 0;font-size:14px;padding:13px}
 .inPort #roam #lifePanel :is(.appPrimary,.choice[aria-pressed=true]){background:var(--mint);color:#09291e}
-@media(max-height:610px),(pointer:coarse),(max-width:960px){
+@media(max-height:610px),(max-width:960px){
  .inPort #roam{--edge:12px;--top:10px}
  .inPort #roam #crewKeys i{width:27px}
  .inPort #roam #cityLive{top:50px;gap:5px;max-width:min(26vw,205px)}
@@ -108,10 +108,9 @@
  .inPort #portZone,.inPort #portNav{font-size:10px;padding:3px 4px}
  .inPort #roam #wprompt{bottom:auto;top:54px;max-width:42vw;font-size:10px}
  .inPort #roam :is(#wactions,#armRack) button{min-height:36px;font-size:11px;padding:7px}
- .inPort #roam #wactions{right:12px;bottom:15px;left:auto;max-width:calc(100vw - 180px);justify-content:flex-end;gap:5px}
+ .inPort #roam #wactions{right:12px;bottom:15px;left:auto;max-width:calc(100vw - 24px);justify-content:flex-end;gap:5px}
  .inPort #roam #armRack{bottom:64px;right:12px}
  .inPort #roam #vitality{top:146px}
- .inPort #roam #walkPad button{padding:3px}
  .inPort #roam #portPlaces button{padding-block:6px}
 }
 @media(max-height:610px) and (min-width:568px){
@@ -132,7 +131,7 @@
  .inPort #roam #cityLive{max-width:42vw}
  .inPort #roam #cityCash{right:12px;top:48px}
  .inPort #roam #portMiniButton{top:88px}
- .inPort #roam #wactions{max-width:calc(100vw - 165px)}
+ .inPort #roam #wactions{max-width:calc(100vw - 24px)}
  .cityToolsOpen #roam #armRack{bottom:208px}
 }
 @media(max-height:395px){

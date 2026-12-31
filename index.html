@@ -246,6 +246,10 @@ body #menu .panel,body.bike-preview #menu .panel{width:min(94vw,430px);margin:au
 </style><style>#preferences #offlineGame[hidden]{display:none}#preferences #offlineGame{width:100%;margin-top:12px;background:#ffb54c;color:#131923}#preferences #offlineGame:disabled{opacity:1;background:#254537;color:#bbf7d0}#offlineHint:not(:empty){display:block;margin:7px 0;font:13px/1.4 system-ui;color:#ccd6e6}</style><style>
 #worldPick{width:100%;display:block;margin-top:4px;background:#172333;color:white;border:1px solid #ffffff55;border-radius:7px;padding:9px}
 .azureMenu #menu #modeInfo{display:none}
+#worldPC{font:700 10px/1.4 system-ui;letter-spacing:1.15px;color:#96efdf;text-align:center;margin:1px auto 3px}
+.worldRestricted #menu :is(.vehicle,.setup,#openWorld){display:none!important}
+.worldRestricted #menu #worldPC{font-size:14px;letter-spacing:0;padding:18px 12px;background:#0d1b2c;border-radius:10px}
+.azureMenu #menu #openWorld{margin-bottom:0}
 
 #roam #portMiniButton{position:absolute;top:clamp(70px,6vw,95px);right:2vw;display:flex;flex-direction:column;align-items:center;border:none;background:transparent;box-shadow:none;padding:0;color:white;text-shadow:0 1px 4px #000}
 #portMini{display:block;border:3px solid #a8e4eeac;background:#163444;border-radius:50%;width:clamp(128px,12vw,188px);box-shadow:0 7px 24px #0003}
@@ -292,7 +296,7 @@ body.inPort #battleUI #combatBox{left:2vw;bottom:calc(4vh + 56px);padding:8px 12
 .inPort #combatBox #arms{grid-column:2;grid-row:1/3;margin:0}
 .inPort #combatBox #arms button{width:80px;height:38px}
 body.inPort:has(#portMap:not(.hide)) #toast{display:none}
-@media(pointer:coarse),(max-width:760px){
+@media(max-width:760px){
  body.inPort #battleUI #combatBox{display:block;width:145px;left:13px;bottom:120px;padding:5px}
  .inPort #combatBox #riders,.inPort #combatBox #lockName{font-size:10px}
  .inPort #combatBox #arms button{width:100%;height:34px;margin-top:3px}
@@ -305,10 +309,9 @@ body.inPort:has(#portMap:not(.hide)) #toast{display:none}
 #roam #chatStart{background:#8deaff;color:#082030;font-weight:700}
 @media(max-height:550px){#streetChat{top:9%;width:46vw}#chatBody{font-size:12px;padding:5px}#roam #streetChat button{font-size:11px;padding:6px}}
 #roam #portCamera{position:absolute;top:clamp(10px,2vw,28px);right:calc(2vw + 126px);font-size:12px;line-height:1.4}
-.inPort #walkPad button{font-variant-emoji:text}
 .inPort #portMap{z-index:96}
-@media(max-height:560px),(pointer:coarse){#roam #portCamera{right:calc(2vw + 98px);font-size:11px;padding:6px}}
-@media(max-height:560px),(max-width:800px),(pointer:coarse){
+@media(max-height:560px){#roam #portCamera{right:calc(2vw + 98px);font-size:11px;padding:6px}}
+@media(max-height:560px),(max-width:800px){
  #roam #portMiniButton{top:51px;right:9px}
  #portMini{width:clamp(75px,21vh,113px);border-width:2px}
  #portZone,#portNav{padding:3px 5px;max-width:138px;font-size:10px}
@@ -394,7 +397,7 @@ body.shopping #cityDesk.retail[open]{visibility:visible;display:grid;grid-templa
 #cityDesk output{display:block;color:#ffdc9f;margin:6px 0}
 #portMap .portTools{justify-content:flex-start;box-sizing:border-box}
 #roam #portPlaces button:nth-child(10){color:#f7dcac}
-@media(max-height:560px),(pointer:coarse){#roam #cityCash{font-size:10px;max-width:92px;padding:6px;right:6px}}
+@media(max-height:560px){#roam #cityCash{font-size:10px;max-width:92px;padding:6px;right:6px}}
 </style><style>
 #roam #cabButton,#roam #cabAction,#roam #cabBook{background:#ffca44;color:#101a25;border-color:#ffda77;font-weight:800}
 #roam #cabPanel{pointer-events:auto;touch-action:pan-y;padding:0;width:min(740px,95vw);margin:auto;max-height:94dvh;overflow:auto;color:#f6f9fc;background:#0d1823;border:1px solid #9fb6c645;border-radius:16px;box-shadow:0 24px 84px #0009;font:14px/1.4 system-ui;text-align:left}
@@ -431,7 +434,7 @@ body.inCab #cabStatus{top:auto;bottom:6%;max-width:86vw}
  #roam #cabPlan{height:13dvh}
  #cabHeading{font-size:13px}#cabHeading i{width:18px}#cabWallet{font-size:11px}
 }
-@media(max-height:540px),(max-width:780px),(pointer:coarse){
+@media(max-height:540px),(max-width:780px){
  .cabPlaces,.cabQuote{gap:6px;padding:10px}#cabPanel header{padding:6px 11px}
  #cabPanel h3{font-size:17px}#cabPanel small,#cabDetail{font-size:11px}
  #roam #cabBook{min-height:33px;padding:7px}#roam #cabList button{font-size:12px;padding:8px;min-height:34px}
@@ -632,19 +635,19 @@ body.inCab #cabStatus{top:auto;bottom:6%;max-width:86vw}
 #wprompt{background:#081121d9;border-radius:9px;padding:8px 14px;color:white;font-size:13px;position:absolute;left:50%;transform:translateX(-50%);bottom:15vh;text-align:center;width:max-content;max-width:85vw}
 #teleport{position:absolute;inset:0;background:#050e1abf;pointer-events:auto;display:grid;place-items:center}
 #teleport div{padding:12px;background:#101929;border-radius:15px;text-align:center}#teleport canvas{display:block;max-width:80vw;width:min(470px,90vh);cursor:crosshair}
-#walkPad{display:none}#roam .lit{background:#74dcff;color:#101729}
+#roam .lit{background:#74dcff;color:#101729}
 #roam button:disabled{opacity:.6}
 @media(max-width:650px){#crewCards{grid-template-columns:1fr 1fr;gap:8px}#crewScreen{padding:14px}#crewCards h3{margin:6px 10px 0}#crewCards span{margin:0 10px 6px;font-size:11px}#crewScreen footer{flex-direction:column;align-items:stretch;font-size:13px}#crewSkill{margin:0}#crewKeys button{font-size:0;gap:0;padding:3px}#crewKeys{gap:4px}}
-@media(pointer:coarse),(max-width:760px){#walkPad{display:grid;position:absolute;bottom:16px;left:12px;grid-template-columns:repeat(3,46px);gap:4px}#walkPad button{height:46px;padding:4px}#wactions{left:auto;bottom:16px;right:12px;justify-content:flex-end;max-width:calc(100vw - 180px);gap:4px}#wactions button{padding:8px;font-size:12px}#wprompt{bottom:auto;top:61px;font-size:11px;padding:6px 9px}#crewKeys button{font-size:0;gap:0;padding:3px}}
+@media(max-width:760px){#wactions{left:auto;bottom:16px;right:12px;justify-content:flex-end;max-width:calc(100vw - 180px);gap:4px}#wactions button{padding:8px;font-size:12px}#wprompt{bottom:auto;top:61px;font-size:11px;padding:6px 9px}#crewKeys button{font-size:0;gap:0;padding:3px}}
 #vitality{position:absolute;top:calc(2vw + 64px);left:2vw;display:flex;align-items:center;gap:9px;padding:7px 11px;background:#091522e8;border:1px solid #dce8f532;border-radius:9px;color:#fff;font:700 12px system-ui;font-variant-numeric:tabular-nums}
 #vitality b{color:#6ae4c8;font-size:16px}#vitality i{width:84px;background:#eef6ff28;border-radius:8px;overflow:hidden}
 #healthBar{height:5px;display:block;background:#63dec3;transition:width .16s}
 #vitality.hurt{background:#792921ec}#vitality.hurt i span{background:#ff9a82}
 #roam #strikeHand{border-color:#d99667ab}
 #roam #dodgeHand:disabled{opacity:.58}
-body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.boarding #wprompt,body.boarding #crewKeys{visibility:hidden}
+body.boarding #wactions,body.boarding #armRack,body.boarding #wprompt,body.boarding #crewKeys{visibility:hidden}
 @media(max-width:540px){#roam #fists{display:grid;grid-template-columns:repeat(3,1fr)}#roam #armRack #fists button{font-size:10px;padding:7px 4px}}
-@media(pointer:coarse),(max-width:760px){
+@media(max-width:760px){
  #vitality{left:12px;top:57px;padding:4px 7px;gap:6px;font-size:11px}
  #vitality i{width:50px}#fists{gap:3px}
 }
@@ -681,7 +684,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 @media(max-width:1110px){#armRack{bottom:calc(4vh + 48px)}}
 @media(min-width:921px) and (max-width:1250px){#wanted,#roam #giveUp{left:62%}}
 @media(max-width:920px){#wanted{top:71px}#roam #giveUp{top:112px}}
-@media(max-height:560px),(pointer:coarse),(max-width:760px){
+@media(max-height:560px),(max-width:760px){
  #armRack{right:12px;bottom:90px;gap:3px}
  #fireControls{gap:3px}
  #roam #armRack button,#roam #giveUp{font-size:11px;padding:8px 7px}
@@ -702,7 +705,6 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div id="glassSight" class="hide"><i></i></div>
 <div id="wtop" style="position:relative"><div id="crewKeys"></div><button id="leaveWorld">Main menu</button></div>
 <div id="wprompt"></div>
-<div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
 <div id="wactions"><button id="interact"></button><button id="lifePhone" class="hide" title="Home phone, 5">5 · Phone</button><button id="cabButton" class="hide" title="Book a cab, T">T · Cab</button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
 <div id="street" class="hide">
  <div id="streetChat" class="hide">
@@ -768,7 +770,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
  </button>
  <div id="portMap" role="dialog" aria-modal="true" aria-labelledby="portTitle" class="hide">
   <div class="portPanel">
-   <canvas id="portAtlas" width="1100" height="1100" aria-label="Tap any street to place a destination"></canvas>
+   <canvas id="portAtlas" width="1100" height="1100" aria-label="Click any street to place a destination"></canvas>
    <div class="portTools">
     <header><div><small id="portProgress"></small><h2 id="portTitle">Xion City</h2></div><button id="portClose" aria-label="Close map">×</button></header>
     <div id="portHint"></div><div id="portPlaces"></div>
@@ -789,13 +791,13 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div class="picker"><button id="prev" aria-label="Previous vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="cname" aria-live="polite"></div><div id="chips"></div></div><button id="next" aria-label="Next vehicle"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="metrics"><div>Top speed<i><b id="b0"></b></i></div><div>Acceleration<i><b id="b1"></b></i></div><div>Handling<i><b id="b2"></b></i></div></div>
 </section>
-<footer><button id="go">Start race <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="openWorld">Choose character <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="wifiBtn">Wi-Fi multiplayer <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></footer>
+<footer><div id="worldPC" role="status" hidden></div><button id="go">Start race <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="openWorld">Choose character <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><button id="wifiBtn">Wi-Fi multiplayer <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></footer>
 </main></div>
 <dialog id="preferences"><div class="line"><strong>Player settings</strong><button id="closePrefs" aria-label="Close">×</button></div>
 <button id="offlineGame" hidden>↓ Download for offline</button><span id="offlineHint" role="status"></span><label>Driver name<input id="uname" maxlength="14" placeholder="Enter your name" aria-label="Username" autocomplete="off"></label>
 <label id="phoneGraphics" style="display:none">Graphics<select id="graphicsQuality" style="width:100%"><option value="ultra">Ultra · Shadows and bloom</option><option value="normal">Normal · Balanced</option><option value="low">Low · Faster rendering</option></select><small style="display:block;margin-top:6px;letter-spacing:0;text-transform:none">Changing quality reloads the circuit.</small></label>
 <details><summary>Driving controls</summary><p>WASD or arrows to drive · Space to drift · Shift or N for nitro · C for camera · M for sound · Esc or P to pause · R to respawn</p><p>On touchscreens, use the steering and pedal buttons.</p><p>In Chill Mode, press V or tap Cruise to follow the road. Steer, accelerate or brake to take over.</p></details>
-<details><summary>Free roam controls</summary><p>1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles · M for the city map · Y to talk or say goodbye · U for directions · I for local tips</p></details>
+<details><summary>Free roam controls</summary><p>PC only · WASD to move · Click the scene for mouse look · L to release · 5 for phone · N for story or a palace action · 1–4 to switch · E to enter or exit · Shift to run · Space to jump · Q to select a power · F to use it · X for XION Mode · R to recall vehicles · M for the city map · Y to talk or say goodbye · U for directions · I for local tips</p></details>
 <button id="screenMode">Enter fullscreen</button><button id="installApp" class="install-btn">↓ Install app</button></dialog>
 <div id="battleUI" class="ov hide"><div id="combatBox"><strong id="riders"></strong><div id="life"><i id="armor"></i></div><span id="lockName"></span>
 <div id="arms"><button data-key="KeyJ">J · Gun</button><button id="plasmaKey" data-key="KeyK">K · Plasma</button></div></div><div id="combatNote"></div><div id="aimMark"></div></div>

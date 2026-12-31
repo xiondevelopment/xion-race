@@ -9,7 +9,7 @@ function createGarageFleet(scene){
    if(src.userData.patrol||src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
    if(src!==m.g&&src!==m.head&&src!==m.driver&&!src.visible)return;
    const obj=src.isMesh?new G.Mesh(src.geometry,src.material):new G.Group();
-   if(src.isMesh){obj.receiveShadow=true;obj.castShadow=ultra&&src.castShadow}
+   if(src.isMesh){obj.receiveShadow=true;obj.castShadow=src.castShadow}
    if(src!==m.g){
     obj.position.copy(src.position);obj.quaternion.copy(src.quaternion);obj.scale.copy(src.scale)
    }
@@ -60,7 +60,7 @@ function createGarageFleet(scene){
   for(const slot of slots)slot.g.visible=false;for(const g of cabDrivers)g.visible=false
  }
  function vehicle(v,d2){
-  if(d2<(low?114:mobileMode?166:242)**2){v.d2=d2;queue.push(v)}
+  if(d2<295**2){v.d2=d2;queue.push(v)}
  }
  const stale=(s,i)=>s.source!==all[i].m||s.coupe!==all[i].m.coupe;
  // Camera placement follows the player update, so delay batching until
@@ -75,7 +75,7 @@ function createGarageFleet(scene){
    sphere.center.copy(v.pos);
    if(!frustum.intersectsSphere(sphere))continue;
    const i=v.model,m=all[i].d;
-   if(v.d2<(mobileMode?18:32)**2&&detailed<(mobileMode?2:4)){
+   if(v.d2<46**2&&detailed<7){
     let slot=slots.find(q=>!q.g.visible&&q.g.userData.garageIndex===i&&!!q.g.userData.taxi===(!!v.cab&&!v.chauffeur)&&!stale(q,i));
     if(!slot){
      slot=copy(i,false,v.cab&&!v.chauffeur);slots.push(slot);scene.add(slot.g);
@@ -342,7 +342,7 @@ function createStreetPlay(city){
  trace.visible=false;trace.frustumCulled=false;scene.add(trace);
  const outfits=[[0x456257,0xcdb07a,0x252c33],[0xac634d,0xffc391,0x283944],[0xd3cdb9,0x142b38,0x6b5848],
   [0x394557,0x78babe,0x222634],[0x986388,0xebd3b1,0x322a36],[0x806344,0xf6ba60,0x282c32]];
- for(let i=0;i<(low?5:mobileMode?7:12);i++){
+ for(let i=0;i<12;i++){
   // Each slot keeps one identity and an outfit. Avoid building new meshes
   // whenever pedestrians enter the camera's active neighbourhood.
   const style=['field','moto','summer','hood','summer','varsity','moto','field','moto','summer','field','varsity'][i];
@@ -626,7 +626,7 @@ function createStreetPlay(city){
     if(p.dead>55&&p.pos.distanceToSquared(a.pos)>70**2)resetPerson(p)
    }
    p.d2=p.pos.distanceToSquared(a.pos);
-   if(p.d2<(mobileMode?80:108)**2&&p.dead<12)nearby.push(p);
+   if(p.d2<108**2&&p.dead<12)nearby.push(p);
    else if(p.rig){p.rig.g.visible=false;p.rig=null}
   }
   nearby.sort((u,v)=>u.d2-v.d2);
@@ -1040,7 +1040,7 @@ function createStreetPlay(city){
   [...$('crewKeys').children].forEach((button,i)=>{
    let start=0,y=0,id=null,skip=false;
    button.addEventListener('pointerdown',e=>{
-    skip=false;if(!live()||e.button!==0)return;
+    skip=false;if(!live()||e.pointerType==='touch'||e.button!==0)return;
     id=e.pointerId;y=e.clientY;start=performance.now();button.setPointerCapture(id)
    });
    button.addEventListener('pointercancel',()=>{id=null;skip=false});
@@ -1188,7 +1188,7 @@ function createStreetPlay(city){
    if(u.officerOn&&u.hp>0)consider(u,u.foot,1.29,.46,'person');
    consider(u,u.pos,.94,.84,'patrol')
   }
-  for(const v of traffic)if(v.placed&&!v.racer?.fall&&v.pos.distanceToSquared(a.pos)<(low?114:mobileMode?166:242)**2)
+  for(const v of traffic)if(v.placed&&!v.racer?.fall&&v.pos.distanceToSquared(a.pos)<295**2)
    consider(v,v.pos,v.kind===2?1.15:.88,v.kind===2?.4:.76,'vehicle');
   if(!target)aim.lerpVectors(eye,aim,clearFraction(eye,aim));
   return target

@@ -7,7 +7,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const material=(roughness,metalness,options={})=>new G.MeshStandardMaterial({roughness,metalness,...options});
  const tile=(map,repeat,props={})=>{
   const m=material(.58,.07,{map,...props});
-  map.wrapS=map.wrapT=G.RepeatWrapping;map.anisotropy=min(6,R.capabilities.getMaxAnisotropy());
+  map.wrapS=map.wrapT=G.RepeatWrapping;map.anisotropy=R.capabilities.getMaxAnisotropy();
   m.customProgramCacheKey=()=> 'palace'+repeat;
   m.onBeforeCompile=s=>{
    s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -48,7 +48,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const velvet=material(.97,0,{bumpMap:patina,bumpScale:.008});
  const darkGlass=material(.16,.46,{envMapIntensity:1.46}),leaf=material(.97,0,{bumpMap:patina,bumpScale:.09});
  const metal=material(.26,.72),porcelain=material(.19,.04),lamp=new G.MeshBasicMaterial({color:new G.Color().setScalar(night?2.5:1.45)});
- const sphere=new G.SphereGeometry(.5,mobileMode?10:16,9),shaft=new G.CylinderGeometry(.454,.5,1,16);
+ const sphere=new G.SphereGeometry(.5,16,9),shaft=new G.CylinderGeometry(.454,.5,1,16);
  const round=new G.CylinderGeometry(.5,.5,1,16),hip=new G.CylinderGeometry(.33,.707,1,4,1,false,P/4);
  const mould=new G.TorusGeometry(.5,.045,6,24,P),picture=new G.PlaneGeometry();
  const blocks=[],moving=new G.Group();moving.position.set(X,0,Z);scene.add(moving);
@@ -118,7 +118,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const roof=0x243e45;
  function dome(x,z,y,d){
   const profile=[[0,.98],[.03,.99],[.08,.91],[.11,.85],[.17,.83],[.23,.76],[.28,.58],[.36,.32],[.44,.09],[.48,0]];
-  const geom=new G.LatheGeometry(profile.map(([w,h])=>new G.Vector2(w,h)),mobileMode?24:48);
+  const geom=new G.LatheGeometry(profile.map(([w,h])=>new G.Vector2(w,h)),48);
   A(metal,geom,x,y,z,d,d*.69,d,0x437379,0,1050);
   for(let j=0;j<16;j++){
    const a=P*j/8;
@@ -179,7 +179,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const gate=[],boxGeo=new G.BoxGeometry(),lightGold=material(.32,.55,{color:colour(gold)}),iron=material(.34,.54,{color:colour(ink)});
  const part=(group,geo,m,x,y,z,w,h,d)=>{
   const o=new G.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);
-  o.castShadow=ultra;o.receiveShadow=true;group.add(o);return o
+  o.castShadow=true;o.receiveShadow=true;group.add(o);return o
  };
  function perimeter(x,z,w,d){
   block(x,z,w,d,3.7);
@@ -792,7 +792,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   if(!walking&&(near<5.2||p.mode==='Welcome'||p.mode==='Greeting'||talking))heading=atan2(x-p.x,z-p.z);
   p.dir+=atan2(sin(heading-p.dir),cos(heading-p.dir))*min(1,dt*8.3);
   p.speed+=((walking?(child?2.54:1.7):0)-p.speed)*min(1,dt*12);
-  p.g.visible=near<(low?43:mobileMode?61:100);
+  p.g.visible=near<100;
   if(!p.g.visible)return;
   p.g.position.set(X+p.x,.075,Z+p.z);p.g.rotation.set(0,p.dir,0);
   p.rig.pose(p.pace,p.speed,0,false,false,false,{time:t+p.id,stride:child?1.16:1.55,talk:talking,gaze:near<6?.11*sin(t):0});
@@ -811,14 +811,14 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
    p.rig.mounts.sides[0].thigh.rotation.x=-.44*max(0,cos(t*4.1))
   }
  }
- // A compact contextual control works with keys, pointer lock and touch.
+ // A compact contextual control works with keyboard and mouse.
  const card=$('homeCard'),primary=$('homeAct'),secondary=$('homeExtra');
  const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
  function hide(){card.classList.add('hide');candidate=null;topic=''}
  function show(subject,line,action,other=''){
   write($('homeWho'),subject);write($('homeWords'),line);
-  write(primary,(mobileMode?'':'N · ')+action);
-  write(secondary,(mobileMode?'':'O · ')+other);secondary.classList.toggle('hide',!other);
+  write(primary,'N · '+action);
+  write(secondary,'O · '+other);secondary.classList.toggle('hide',!other);
   card.classList.remove('hide')
  }
  function sight(x,z,p){

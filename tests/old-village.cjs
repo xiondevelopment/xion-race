@@ -1,4 +1,4 @@
-// Run with node tests/old-village.cjs. LOW=1 selects night and reduced detail.
+// Run from the project root. LOW=1 selects the night map at PC detail.
 const assert=require('node:assert/strict');
 const {THREE:G,city,a,ctx,C}=require('./city-fixture.cjs');
 const {village:v,palace}=city;
