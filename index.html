@@ -442,6 +442,35 @@ body.inCab #cabStatus{top:auto;bottom:6%;max-width:86vw}
 @media(max-height:340px){#roam #cabPlan{display:none}}
 </style>
 
+<style>
+#roam #lifePanel{pointer-events:auto;touch-action:pan-y;max-height:91dvh;margin:auto;width:min(412px,95vw);overflow:auto;padding:0;border:1px solid #85b4be59;border-radius:22px;background:linear-gradient(155deg,#183436,#0c1822 55%);color:#f0f7fa;box-shadow:0 25px 90px #000a;font:14px/1.45 system-ui;text-align:left;overscroll-behavior:contain}
+#lifePanel::backdrop{background:#050c13aa;backdrop-filter:blur(4px)}
+#lifePanel header,#lifePanel .lifeRow,#lifePanel .lifeWrite,#roam #lifePanel .lifeContact{display:flex;align-items:center;gap:11px}
+#lifePanel header{position:sticky;top:0;background:#10242c;z-index:2;justify-content:space-between;padding:10px 14px;font-size:12px;color:#aceddd}
+#lifePanel section{padding:15px 17px 22px}
+#lifePanel h2{margin:0;font:700 25px/1.22 system-ui;letter-spacing:-.6px}
+#lifePanel p,#lifePanel small{margin:6px 0 13px;color:#b7cfd3;font-size:13px}
+#roam #lifePanel button,#roam #lifePanel input{touch-action:manipulation;border:1px solid #9eceda32;border-radius:11px;color:inherit;background:#213441;padding:10px 11px;line-height:1.25;font:600 13px system-ui;cursor:pointer}
+#roam #lifePanel .lifeContact{width:100%;text-align:left;margin-bottom:8px;background:#e9ffff09;padding:13px;white-space:normal}
+#lifePanel .lifeContact b{display:block;font-size:15px}
+#lifePanel .lifeContact strong{margin-left:auto;color:#77ebcf;font-size:19px}
+#lifePanel .lifePic{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:50%;color:#13242b;font:bold 20px system-ui}
+.tribute0{background:#ffb7ac}.tribute1{background:#f5d17f}.tribute2{background:#9fc6ed}.tribute3{background:#78e2ce}
+#lifePanel .lifeStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:17px 0;color:#c7d6dc;font-size:12px}
+#lifePanel .lifeStats i{display:block;height:3px;margin-top:5px;background:#83e8ce;border-radius:3px}
+#lifePanel .lifeStats span:last-child i{background:#ff9478}
+#lifePanel .lifeFeed{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:24dvh;touch-action:pan-y}
+#lifePanel .lifeFeed div{padding:8px 11px;background:#243c49;border-radius:13px 13px 13px 2px;max-width:89%;align-self:flex-start;overflow-wrap:anywhere;font-size:13px}
+#lifePanel .lifeFeed .mine{background:#1d5957;border-radius:13px 13px 2px 13px;align-self:flex-end}
+#lifePanel .lifeWrite{margin:14px 0;gap:6px}
+#roam #lifePanel input{flex:1;min-width:0;background:#09161ec9;cursor:text;user-select:text;font-weight:400}
+#lifePanel .lifeTools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#roam #lifePanel button.call,#roam #lifePanel .lifeWrite button,#roam #lifeCall{background:#80f1d0;color:#0a2329;font-weight:700}
+#roam #lifePanel button.primary{background:#224d50;color:#baffeb}
+#roam #lifePanel button:hover{border-color:#81f1d0}
+#lifePanel details{margin-top:14px;cursor:pointer}
+#roam #lifeCall{position:absolute;left:50%;transform:translateX(-50%);top:17%;box-shadow:0 8px 20px #0006;z-index:4;border-radius:22px}
+</style>
 </head><body><style>
 #routeLoad,#rotatePhone{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#233553,#0b121f 54%,#060a11);color:white;z-index:9999;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none}
 #routeLoad{transition:opacity .27s;isolation:isolate}
@@ -674,7 +703,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div id="wtop" style="position:relative"><div id="crewKeys"></div><button id="leaveWorld">Main menu</button></div>
 <div id="wprompt"></div>
 <div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
-<div id="wactions"><button id="interact"></button><button id="cabButton" class="hide" title="Book a cab, T">T · Cab</button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
+<div id="wactions"><button id="interact"></button><button id="lifePhone" class="hide" title="Home phone, 5">5 · Phone</button><button id="cabButton" class="hide" title="Book a cab, T">T · Cab</button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
 <div id="street" class="hide">
  <div id="streetChat" class="hide">
   <div id="chatBody" class="hide">
@@ -706,6 +735,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
  <div id="detained" class="hide"><span>Xion City Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
 </div>
 <div id="portHud" class="hide">
+<button id="lifeCall" class="hide"></button><dialog id="lifePanel" aria-label="Home phone"></dialog>
 <dialog id="cabPanel" aria-labelledby="cabHeading">
  <header><strong id="cabHeading"><i></i>XION CABS</strong><span id="cabWallet"></span><button id="cabClose" aria-label="Close cab booking">×</button></header>
  <div class="cabBody">
@@ -714,7 +744,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
    <canvas id="cabPlan" width="660" height="258" aria-label="Route from blue pickup to gold drop-off"></canvas>
    <div id="cabLocation"></div><h3 id="cabTo"></h3>
    <div id="cabDetail"></div><button id="cabBook"></button>
-   <small>Pay on arrival with cash, then Xion Bank.</small>
+   <small id="cabPayment">Pay on arrival with cash, then Xion Bank.</small>
   </div>
  </div>
 </dialog>
@@ -933,6 +963,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <script src="./crew.js"></script>
 <script src="./bikes.js"></script>
 <script src="./movement.js"></script>
+<script src="./city-life.js"></script>
 <script src="./street.js"></script>
 <script src="./palace.js"></script>
 <script src="./retail.js"></script>

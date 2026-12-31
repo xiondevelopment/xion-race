@@ -625,7 +625,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   const speed=a.car?abs(a.car.v):0;
   const approach=abs(x)<14+min(9,speed*.55)&&abs(z-50)<19+min(36,speed*1.47);
   const busy=a.park.some(v=>v!==a.car&&v!==a.held&&abs(v.pos.x-X)<16.8&&abs(v.pos.z-Z-50)<4.35);
-  detected=approach||busy;
+  detected=busy||life.gateAccess()||(!life.danger()&&approach)||abs(x)<9&&abs(z-50)<(a.car?3.7:1.1);
   hold=detected?1.75:max(0,hold-dt);
   const last=opening;opening=clamp(opening+dt*(hold>0?.91:-.56),0,1);
   if(opening!==last)slide()
@@ -675,7 +675,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  try{const m=JSON.parse(localStorage.getItem(familyKey));if(m&&Array.isArray(m.chats)&&m.chats.length===3)memory=m}catch{}
  function save(){try{localStorage.setItem(familyKey,JSON.stringify(memory))}catch{}}
  function resident(id,name,role,model,outfit,spots){
-  const rig=id===1?XionCrew.create(model,false,false,outfit):XionCrew.resident(model,id,outfit),g=rig.g;
+  const rig=id===3?XionStreetWear.person(3,'charlie'):id===1?XionCrew.create(model,false,false,outfit,0,'hood'):XionCrew.resident(model,id,outfit,0,id===2?'field':'summer'),g=rig.g;
   if(id===1){
    g.scale.multiplyScalar(.721);
    rig.mounts.head.scale.setScalar(1.19);
@@ -690,7 +690,13 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
    hat.scale.z=.251;
    part(rig.mounts.head,boxGeo,iron,0,.209,.115,.209,.017,.116);
    part(rig.mounts.head,sphere,lightGold,0,.243,.124,.046,.047,.016);
-   part(rig.mounts.chest,boxGeo,lightGold,.091,.038,.149,.067,.034,.034)
+   part(rig.mounts.chest,boxGeo,lightGold,.091,.038,.149,.067,.034,.034);
+   for(const s of [-1,1])part(rig.mounts.chest,boxGeo,lightGold,s*.149,.126,0,.08,.018,.088);
+   const patch=material(.8,0,{map:cv(256,96,c=>{
+    c.fillStyle='#151e2a';c.fillRect(0,0,256,96);c.fillStyle='#ffe5af';c.font='bold 46px sans-serif';
+    c.textAlign='center';c.fillText('SECURITY',128,63,240)
+   })});
+   part(rig.mounts.chest,boxGeo,patch,0,.025,-.152,.27,.1,.017)
   }
   g.name='Palace / '+name;g.visible=false;scene.add(g);
   people.push({id,name,role,rig,g,spots,pace:0,dir:0,idx:0,x:spots[0][0],z:spots[0][1],route:[],task:'',speed:0,
@@ -711,6 +717,9 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   resident(2,'Rafiq','Watchman',0,[0x334753,0xd2ae78,0x16242b],[
    [10,45,'Gate duty',17,-.87],[10,42,'Checking the cabin',6,1.56],[20,40,'Garden patrol',6,1.59],
    [8,42,'Watching the drive',8,-.25]
+  ]);
+  resident(3,'Charlie','Driver & helper',3,null,[
+   [-13,34,'Checking cars',15,0],[-6,19,'By the drive',12,P],[6,41,'Helping at the gate',14,0]
   ])
  }
  const toy=part(moving,sphere,material(.49,.1,{color:colour(0xdf6238)}),0,0,0,.47,.47,.47);
@@ -729,13 +738,16 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  }
  function updateResident(p,a,x,z,dt,danger){
   const t=a.worldT,guard=p.id===2,child=p.id===1,near=distance(p,x,z);
-  const talking=p.until>t;
-  const target=guard?detected?'Welcome':'':danger?'Shelter':welcome>t?'Greeting':p.follow&&inside&&!a.car?'Following':'';
+  const talking=p.until>t&&!danger&&!guard;
+  const plan=life.regime(p);
+  const target=guard?plan?.[2]||(detected?'Welcome':''):danger?'Shelter':
+   p.id===3||p.going?plan?.[2]||'':welcome>t&&plan?.[2]!=='Sleeping'?'Greeting':p.follow&&inside&&!a.car?'Following':plan?.[2]||'';
   if(target!==p.mode){
    p.mode=target;
    if(target==='Welcome')routeTo(p,9,45,'Gate duty',0,5);
    else if(target==='Greeting')routeTo(p,child?-2:2,-2,'Welcome home',0,6);
-   else if(target==='Shelter')routeTo(p,child?-15:13,-32,'Taking shelter',P,9);
+   else if(target==='Shelter')routeTo(p,child?-15:p.id===3?13:-13,-32,'Taking shelter',P,9);
+   else if(plan&&target===plan[2])routeTo(p,...plan,7);
    else if(!target)nextStop(p);
    p.repath=0
   }
@@ -761,7 +773,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   let walking=false,heading=p.look;
   if(p.route.length&&!stop){
    const k=p.route[0],dx=getX(k)-p.x,dz=getZ(k)-p.z,d=hypot(dx,dz);
-   const speed=danger?3.64:child?2.54:guard?1.56:1.79,step=min(d,speed*dt);
+   const speed=danger?3.64:child?p.mode==='Greeting'?3.14:2.54:guard?plan?2.5:1.56:1.79,step=min(d,speed*dt);
    if(d<.001)p.route.shift();
    else{
     const u=p.x+dx/d*step,v=p.z+dz/d*step;
@@ -782,7 +794,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   p.speed+=((walking?(child?2.54:1.7):0)-p.speed)*min(1,dt*12);
   p.g.visible=near<(low?43:mobileMode?61:100);
   if(!p.g.visible)return;
-  p.g.position.set(X+p.x,.075,Z+p.z);p.g.rotation.y=p.dir;
+  p.g.position.set(X+p.x,.075,Z+p.z);p.g.rotation.set(0,p.dir,0);
   p.rig.pose(p.pace,p.speed,0,false,false,false,{time:t+p.id,stride:child?1.16:1.55,talk:talking,gaze:near<6?.11*sin(t):0});
   if(danger&&!guard&&!walking)p.rig.react('cover',t);
   else if(!walking&&(p.wave>t||p.mode==='Greeting'&&near<12&&near>4||guard&&p.mode==='Welcome'&&near<12)){
@@ -817,33 +829,13 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   }
   return true
  }
- function chat(p,t){
-  const visits=memory.visits,chats=memory.chats[p.id]++;
-  save();
-  if(p.id===2){
-   if(player.law?.stars)return 'There’s a patrol outside. The family is staying inside.';
-   return [visits?'Good to see you again. The motor court is on the left.':'Welcome to Azure Palace. The gate opens as you approach.',
-    'The pool is on the right. Walk down the deck to get in.',
-    'You can set your starting point at the desk in the office.'][chats%3]
-  }
-  if(p.follow)return p.id?'Can we go to the pool next?':'I’m right here. Let’s take the garden path.';
-  if(!chats)return p.id?'You’re home! Come see what I built in my room.':'Welcome home. Have you seen the view from our garden?';
-  if(p.task==='Watching TV')return tv?'The boats are coming in. Want to watch with me?':'Could you turn the TV on?';
-  if(p.task==='Playing ball')return 'Watch this! I can keep it up with one foot.';
-  if(p.task==='Making dinner')return 'Dinner is almost ready. Could you bring Ayan over?';
-  if(chats%3===1){
-   const q=people[1-p.id];
-   return (p.id?'Mira':'Ayan')+' is in the '+(zone({x:X+q.x,z:Z+q.z})||'garden').toLowerCase()+'.'
-  }
-  if(p.id)return chats%2?'Let’s race down the garden path!':'Which car did you bring home today?';
-  return night?'I left the lights on for you.':visits>1?'I’m glad you came back. Walk with me?':'How was the drive across the bridge?'
- }
+ function chat(p){return life.chat(p.id)}
  // Use the two actual residents throughout the trip. Their palace routines
  // pause until they get home, so a second family never appears at the gate.
  let trip=false,ride=null;
  const family=()=>people.slice(0,2);
  const atHome=a=>abs(a.pos.x-X)<68&&a.pos.z-Z>=-46&&a.pos.z-Z<=80;
- const canInvite=a=>!!(a?.car&&a.car.d.type!=='bike'&&!a.board&&!a.law?.detained&&abs(a.car.v)<.8&&atHome(a));
+ const canInvite=a=>!!((trip||life.allowed()&&!life.danger())&&a?.car&&a.car.d.type!=='bike'&&!a.board&&!a.law?.detained&&abs(a.car.v)<.8&&atHome(a));
  function sit(p,c){
   const {g,rig}=p,{head,spine,root,sides,shadow}=rig.mounts,child=p.id===1;
   if(!p.normal)p.normal=g.scale.clone();
@@ -949,9 +941,10 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   const t=player.worldT,other=k==='KeyO';
   if(candidate){
    const p=candidate;
-   if(!other)speak(p,chat(p,t),t);
+   if(!other)speak(p,chat(p),t);
+   else if(p.id===3||p.id===2&&life.visitor)life.open(p.id);
    else if(p.id===2){
-    if(player.law?.stars)return true;
+    if(life.danger()||!life.allowed()){speak(p,'Check the phone for family updates.',t);return true}
     welcome=t+38;for(const q of people)q.follow=false;
     speak(p,'I’ll call them to the main entrance.',t)
    }else{
@@ -960,7 +953,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
     p.until=t+1.45
    }
   }else if(topic==='tv'){
-   if(other&&player.law?.stars)return false;
+   if(other&&(life.danger()||!life.allowed()))return false;
    if(other){welcome=0;for(const p of people.slice(0,2)){
     p.follow=false;p.mode='';p.until=0;
     routeTo(p,p.id?-18:-24,-15,'Watching TV',P,39)
@@ -986,14 +979,14 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   if(a.car||a.drone||a.board||a.held||a.law?.armed()||a.law?.detained||a.map||a.action||swim>.08){hide();return}
   let closest=3.85;candidate=null;
   for(const p of people){
-   if(trip&&p.id<2)continue;
+   if(trip&&p.id<2||life.independent(p))continue;
    const d=distance(p,x,z);
    if(d<closest&&(p.id===2||!a.law?.stars)&&sight(x,z,p)){closest=d;candidate=p}
   }
   const t=a.worldT;
   if(candidate){
    const p=candidate;topic='person';
-   show(p.name+'  /  '+p.role,t<p.until?p.speech:p.task,'Talk',p.id===2?(a.law?.stars?'':'Call family'):p.follow?'Go back':'Follow me')
+   show(p.name+'  /  '+p.role,t<p.until?p.speech:p.task,'Talk',p.id===3?'Driver services':p.id===2?(life.visitor?'Gate report':a.law?.stars?'':'Call family'):p.follow?'Go back':'Follow me')
   }else if(x< -9&&x> -34&&z> -24.7&&z< -8){
    topic='tv';show('TV hall',expires>t?notice:'Azure Coast',tv?'TV off':'TV on',a.law?.stars?'':'Family time')
   }else if(x< -22&&x> -34&&z< -26&&z> -42){
@@ -1035,7 +1028,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  }
  function enter(a,home,place){
   player=a;lastFilm=-10;shoulder=0;opening=hold=swim=welcome=away=expires=0;inside=detected=false;
-  slide();hide();moving.visible=false;
+  slide();hide();moving.visible=false;life.start(a);
   for(const p of people){
    p.g.visible=false;p.mode=null;p.follow=false;p.until=p.wave=0;p.route=[];
    p.x=p.spots[0][0];p.z=p.spots[0][1];p.idx=0;p.task=p.spots[0][2];p.rest=6;p.look=p.spots[0][4]
@@ -1046,7 +1039,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   }
  }
  function exit(){
-  endTrip();hide();moving.visible=false;player=null;
+  endTrip();life.exit();hide();moving.visible=false;player=null;
   for(const p of people)p.g.visible=false
  }
  let shoulder=0;
@@ -1087,11 +1080,8 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   const x=a.pos.x-X,z=a.pos.z-Z,t=a.worldT;
   const near=abs(x)<139&&abs(z)<137;
   moving.visible=near;
-  if(!near){
-   if(inside||detected||opening){inside=detected=false;hold=opening=welcome=0;slide()}
-   for(const p of people)if(!trip||p.id===2){p.g.visible=false;p.follow=false}
-   swim=0;if(topic)hide();return
-  }
+  if(frozen)dt=0;
+  life.tick(a,dt,abs(x)<61.7&&abs(z)<49.6);
   household();clock.value=t;
   motor(a,x,z,dt);
   const here=abs(x)<61.7&&abs(z)<49.6;
@@ -1102,13 +1092,17 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
   if(!here&&inside){
    away+=dt;if(away>3){inside=false;welcome=0;for(const p of people)p.follow=false}
   }else away=0;
-  const alarm=!!a.law?.stars;
+  const alarm=life.danger();
   if(alarm){welcome=0;for(const p of people)if(p.id!==2){p.follow=false;p.until=0}}
   toy.visible=false;
-  for(const p of people)if(!trip||p.id===2)updateResident(p,a,x,z,frozen?0:dt,alarm);
+  for(const p of people)if((!trip||p.id>=2)&&!life.independent(p)){
+   updateResident(p,a,x,z,dt,alarm);life.animate(p)
+  }
+  if(!near){swim=0;if(topic)hide();return}
   screen.visible=hypot(x+21,z+20)<43;
   if(screen.visible&&tv&&t-lastFilm>.085)film(t);
   swimming(a,x,z,t);prompt(a,x,z)
  }
- return {x:X,enter,exit,tick,guide,zone,camera,drawMap,hide,key,frame,invite,canInvite,get together(){return trip}}
+ const life=createHomeLife({scene,X,Z,night,people,speak,household,together:()=>trip,gateOpen:()=>opening>.84});
+ return {x:X,life,enter,exit,tick,guide,zone,camera,drawMap,hide,key,frame,invite,canInvite,get together(){return trip}}
 }

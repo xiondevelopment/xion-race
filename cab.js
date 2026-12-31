@@ -32,28 +32,13 @@ function finishCityCab(g,source){
  g.add(kit.proto.clone());g.name='Xion Cabs · Regent LX';g.userData.taxi=true
 }
 
-// Nearby cabs get seated city residents at the wheel. Driver rigs are
-// pooled independently from the garage so changing cars never changes them.
-function showCabDriver(pool,g,driver){
- driver.visible=false;
- let body=pool.find(o=>!o.visible);
- if(!body){
-  const i=pool.length;
-  const r=XionCrew.resident([0,3,1,2][i%4],i+1,[0x46677c,0xeed7b8,0x222e3f]);
-  r.seated(false);body=r.g;body.position.add(driver.position);
-  pool.push(body)
- }
- if(body.parent!==g)g.add(body);
- body.visible=true
-}
-
 function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,resolve,resolveStatic,spots,business,zone,venues}){
  const G=THREE,V=G.Vector3,{sin,cos,min,max,abs,hypot,round}=Math,rand=mulb(4817);
  const lane=6.08,model=15,fare=m=>30+5*Math.ceil(m/50),money=n=>'₹'+n.toLocaleString('en-IN');
  const metres=m=>m>=1000?(m/1000).toFixed(2)+' km':round(m)+' m';
  const list=$('cabList'),panel=$('cabPanel'),book=$('cabBook'),status=$('cabStatus'),main=$('cabButton');
  const streetCabs=[],departing=[],pool=[];
- let trip=null,choice=null,sequence=0,nextHUD=0,settled=0;
+ let privateHire=false,trip=null,choice=null,sequence=0,nextHUD=0,settled=0;
  const directed=(r,a)=>r.a===a?r:{a,b:r.a,len:r.len,dx:-r.dx,dz:-r.dz,bridge:r.bridge};
  const point=(e,s,k=lane)=>new V(e.a.x+s*e.dx-e.dz*k,0,e.a.z+s*e.dz+e.dx*k);
  const distance=(p,q)=>hypot(p.x-q.x,p.z-q.z);
@@ -117,6 +102,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   if(!eligible(p)||distance(a.pos,p)<29)return null;
   let best=null;
   const targets=stops(a,p,false);
+  if(p.familyStop)targets.sort((u,v)=>distance(u.foot,p)-distance(v.foot,p)).splice(1);
   for(const from of origins)for(const to of targets){
    const x=from.e,y=to.e;
    let path,length;
@@ -167,9 +153,10 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
    x.strokeStyle='#0b1420';x.lineWidth=4;x.stroke()
   }
  }
- function open(){
+ function open(driver=false){
   const a=roam;
   if(!a?.city||a.map||trip)return;
+  privateHire=driver===true;
   if(!ready(a))return toast(a.law?.stars?'Lose the police before booking a cab':'Stand on foot with your weapon put away');
   if(a.freeze||a.ult||a.law?.stopped)return toast('Resume city time to call a cab');
   if(venues.inside||!inCity(a.pos))return toast('Walk outside to a street in Xion City');
@@ -180,13 +167,16 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   if(!quotes.length)return toast('Move closer to a clear city street for pickup');
   releaseLook();resetKeys();business.save();a.map=true;
   const balance=business.available(a.id);
+  $('cabHeading').textContent=privateHire?'CHARLIE  /  PRIVATE DRIVER':'XION CABS';
+  $('cabPayment').textContent=privateHire?'Your driver · No fare charged':'Pay on arrival with cash, then Xion Bank.';
+  if(privateHire)for(const q of quotes)q.price=0;
   $('cabWallet').textContent=money(balance)+' available';
-  $('cabLocation').textContent=zone(a.pos)+'  ·  '+streetCabs.filter(v=>v.placed).length+' city cabs on duty';
+  $('cabLocation').textContent=privateHire?'Personal pickup · Regent LX':zone(a.pos)+'  ·  '+streetCabs.filter(v=>v.placed).length+' city cabs on duty';
   list.replaceChildren();
   let selected=null;
   for(const q of quotes){
    const b=document.createElement('button'),name=document.createElement('span'),cost=document.createElement('b');
-   name.textContent=q.dest.title;cost.textContent=money(q.price);
+   name.textContent=q.dest.title;cost.textContent=privateHire?metres(q.length):money(q.price);
    b.append(name,cost);list.append(b);
    b.onclick=()=>{
     selected?.setAttribute('aria-pressed','false');selected=b;b.setAttribute('aria-pressed','true');
@@ -194,7 +184,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
     $('cabTo').textContent=q.dest.title;
     $('cabDetail').textContent=metres(q.length)+' drive · '+metres(q.walk)+' to pickup · '+metres(q.after)+' from drop-off';
     book.disabled=q.price>balance;
-    book.textContent=book.disabled?'Need '+money(q.price-balance)+' more':'Book cab  ·  '+money(q.price)
+    book.textContent=privateHire?'Ask Charlie to pick me up':book.disabled?'Need '+money(q.price-balance)+' more':'Book cab  ·  '+money(q.price)
    };
    if(!selected||q.dest===a.dest)b.onclick()
   }
@@ -217,10 +207,10 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
    if(!obstruction(v,a)&&distance(v.pos,a.pos)>5){clear=true;break}
   }
   if(!clear){$('cabDetail').textContent='Pickup lane blocked · Try another stop or move along the street';return}
-  close();traffic.push(v);
+  close();v.chauffeur=privateHire;pin.material.map=privateHire?driverTag:tag;traffic.push(v);
   trip={...q,v,id:a.id,phase:'coming',delay:0,wait:0,code:++sequence+210,approach:q.from.s-v.s,angle:v.h};
   v.cabStop={seg:0,s:q.from.s};a.navTime=-1;nextHUD=0;
-  updateHUD(a);toast('Cab '+trip.code+' dispatched · Meet it at the gold marker')
+  updateHUD(a);toast(v.chauffeur?'Charlie is on his way · Meet him at the gold marker':'Cab '+trip.code+' dispatched · Meet it at the gold marker')
  }
  book.onclick=dispatch;
 
@@ -229,16 +219,21 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
  const tag=cv(320,88,(x,w,h)=>{
   x.fillStyle='#ffca41';x.fillRect(0,0,w,h);x.fillStyle='#0e1922';x.font='900 47px sans-serif';x.textAlign='center';x.fillText('YOUR CAB',160,61)
  });
+ const driverTag=cv(320,88,(x,w,h)=>{
+  x.fillStyle='#80f1d0';x.fillRect(0,0,w,h);x.fillStyle='#0e1922';
+  x.font='900 47px Arial,sans-serif';x.textAlign='center';x.fillText('CHARLIE',160,61)
+ });
  const pin=new G.Sprite(new G.SpriteMaterial({map:tag,depthWrite:false}));
  ring.visible=pin.visible=false;scene.add(ring,pin);
  const atStop=v=>v.cabStop&&v.seg===v.cabStop.seg&&v.cabStop.s-v.s<.10&&v.v<.35;
  const riding=()=>trip?.phase==='ride';
- function seat(rig){
+ function seat(rig,child=false){
   const g=rig.g,size=g.scale.clone(),joints=rig.skeleton.bones.map(b=>[b,b.position.clone(),b.quaternion.clone()]);
   g.rotation.set(0,0,0);g.position.set(0,0,0);
   rig.pose(0,0,0,false,false,false,{time:0});
   for(const [b] of joints)b.quaternion.identity();
   rig.seated(false);
+  if(child)g.scale.copy(size).multiplyScalar(.74);
   // Passengers rest their hands on their lap, clear of the front seat.
   for(const {s,upper,fore,hand} of rig.mounts.sides){
    upper.rotation.set(-.38,0,.08*s);
@@ -246,7 +241,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
    hand.rotation.set(-.11,0,0);hand.position.y=-.26
   }
   // Back seat, behind the driver's opposite shoulder.
-  const y=g.position.y+.277;
+  const y=child?.253:g.position.y+.277;
   return {
    sync(v){
     const c=cos(v.h),s=sin(v.h);
@@ -383,6 +378,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   }
   setFoot(a,t,t.to);clearTrip();
   if(v.placed)release(a,v);
+  if(v.chauffeur){a.navTime=-1;toast('Charlie · We’re here. No fare.');return}
   const paid=business.payCab(t.id,t.price,t.dest.title);
   a.navTime=-1;
   toast(paid?t.dest.title+' · Paid '+money(t.price)+' · '+money(business.available(t.id))+' left':'Cab payment failed · Check your balance')
@@ -393,10 +389,10 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   if(!t)return;
   document.body.classList.add('cabActive');status.classList.remove('hide');
   const on=riding(),here=t.phase==='waiting',near=here&&distance(a.pos,t.v.pos)<=7.4;
-  $('cabName').textContent=on?t.dest.title+' · '+money(t.price):'Cab '+t.code+'  ·  '+(here?'At pickup':metres(max(0,t.from.s-t.v.s))+' away');
-  $('cabNote').textContent=t.walk?(t.walk.out?'Arriving at the curb':'Boarding cab '+t.code):on?metres(remaining(t))+' left · '+round(t.v.v*3.6)+' km/h':
+  $('cabName').textContent=on?t.dest.title+' · '+(t.v.chauffeur?'Charlie':money(t.price)):(t.v.chauffeur?'Charlie':'Cab '+t.code)+'  ·  '+(here?'At pickup':metres(max(0,t.from.s-t.v.s))+' away');
+  $('cabNote').textContent=t.walk?(t.walk.out?'Arriving at the curb':t.v.chauffeur?'Joining Charlie':'Boarding cab '+t.code):on?metres(remaining(t))+' left · '+round(t.v.v*3.6)+' km/h':
    near?'Ready to board':metres(distance(a.pos,t.from.foot))+' to the gold pickup ring';
-  $('cabAction').textContent=on?'Skip drive · Pay '+money(t.price):'E · Board';
+  $('cabAction').textContent=on?t.v.chauffeur?'Skip drive':'Skip drive · Pay '+money(t.price):'E · Board';
   $('cabAction').classList.toggle('hide',!near&&!on);
   $('cabCancel').classList.toggle('hide',on);
   $('cabMeter').style.width=100*(on?clamp(1-remaining(t)/t.length,0,1):here?1:clamp(1-(t.from.s-t.v.s)/t.approach,0,1))+'%';
@@ -531,8 +527,71 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
    remove(departing[i]);departing.splice(i,1)
   }
  }
+  // A household member reserves a separate car. Personal and public
+ // bookings share lanes and signals but never share a wallet or trip.
+ const relatives=new Map();
+ function familyRide(a,person,origin,target){
+  if(relatives.has(person))return null;
+  const proxy={pos:origin,park:a.park};
+  const starts=stops(proxy,origin,false).sort((x,y)=>distance(origin,x.foot)-distance(origin,y.foot));
+  const q=estimate(proxy,{...target,familyStop:true},starts.slice(0,1));
+  if(!q)return null;
+  const v=cabCar(q.path,0);
+  for(let d=min(42,q.from.s-13);d>=9;d-=3){
+   v.s=q.from.s-d;locate(v);
+   if(obstruction(v,a)||distance(a.pos,v.pos)<4)continue;
+   v.cabStop={seg:0,s:q.from.s};traffic.push(v);
+   const ride={...q,v,stage:'pickup',position:origin.clone(),wait:0,progress:0,stuck:0};
+   relatives.set(person,ride);return ride
+  }
+  return null
+ }
+ function familyTick(a,dt){
+  for(const [p,r] of relatives){
+   const {v,from,to}=r,g=p.g;
+   const walking=(goal,speed)=>{
+    const h=distance(r.position,goal);
+    if(h<.035)return true;
+    const d=min(h,dt*speed);
+    g.rotation.set(0,Math.atan2(goal.x-r.position.x,goal.z-r.position.z),0);
+    r.position.lerp(goal,d/h);
+    g.position.copy(r.position).setY(.049);p.pace+=d*4;
+    if(g.visible)p.rig.pose(p.pace,speed,0,false,false,false,{time:a.worldT});
+    return false
+   };
+   g.visible=distance(a.pos,r.position)<(mobileMode?48:94);
+   if(!dt)continue;
+   r.stuck=v.v<.18&&!atStop(v)?r.stuck+dt:0;
+   if(r.stuck>36&&distance(a.pos,r.position)>110){
+    // Recover off camera only, never drive through an obstruction.
+    r.seat?.restore();remove(v);relatives.delete(p);
+    r.position.copy(to.foot);r.stage='done';g.visible=false;continue
+   }
+   if(r.stage==='pickup'){
+    if(walking(from.foot,1.83)&&atStop(v))r.stage='boarding'
+   }else if(r.stage==='boarding'){
+    if(walking(point(from.e,v.s-.65,7.57),1.95)){
+     r.seat=seat(p.rig,p.id===1);r.seat.sync(v);r.stage='riding';
+     v.cabStop={seg:v.path.length-1,s:to.s}
+    }
+   }else if(r.stage==='riding'){
+    r.position.copy(v.pos);r.seat.sync(v);
+    if(atStop(v)){
+     r.seat.restore();r.seat=null;r.stage='leaving';
+     r.position.copy(point(to.e,to.s-.65,7.57))
+    }
+   }else if(walking(to.foot,1.93)){
+    release(a,v);r.stage='done';relatives.delete(p)
+   }
+  }
+ }
+ function clearRelatives(){
+  for(const r of relatives.values()){r.seat?.restore();remove(r.v)}
+  relatives.clear()
+ }
+
  function tick(a,dt){
-  residents(a,dt);
+  familyTick(a,dt);residents(a,dt);
   const t=trip;
   if(!t){if(a.time>=nextHUD){updateHUD(a);nextHUD=a.time+.2}return}
   const v=t.v;
@@ -559,7 +618,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
       v.cabStop={seg:v.seg,s:v.s};v.v=0
      }
      t.phase='waiting';nextHUD=0;
-     toast('Your cab is here · Approach and press E')
+     toast(v.chauffeur?'Charlie is here · Press E to join him':'Your cab is here · Approach and press E')
     }
    }else if((t.wait+=dt)>80)return cancel('Cab left · No charge');
    ring.visible=pin.visible=true;
@@ -570,7 +629,7 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   if(a.time>=nextHUD)updateHUD(a)
  }
  function reset(){
-  if(trip){if(riding())trip.seat?.restore();remove(trip.v);clearTrip()}
+  clearRelatives();if(trip){if(riding())trip.seat?.restore();remove(trip.v);clearTrip()}
   for(const v of departing)remove(v);departing.length=0;
   for(const slot of pool)releaseRig(slot);
   for(const v of streetCabs)v.job=v.cabStop=null;
@@ -585,6 +644,6 @@ function createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,r
   if(k==='Space'&&riding()){finish(true);return true}
   return false
  }
- return {start,prepare,reset,open,enter,key,draw,tick,get active(){return !!trip},get riding(){return riding()},
+ return {start,prepare,reset,open,enter,key,draw,tick,familyRide,get privateCar(){return trip?.v.chauffeur?trip.v:departing.find(v=>v.chauffeur)},get active(){return !!trip},get riding(){return riding()},
   get nearby(){return trip?.phase==='waiting'&&distance(roam.pos,trip.v.pos)<=7.4}}
 }

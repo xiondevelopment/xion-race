@@ -25,7 +25,7 @@ function createGarageFleet(scene){
  }
  function simplify(i,park,taxi){
   const temp=copy(i,false,taxi),pos=[],col=[],idx=[],pt=new V();
-  temp.driver.visible=!park;temp.shadow.visible=false;temp.g.updateMatrixWorld(true);
+  temp.driver.visible=false;if(!park)temp.g.add(XionStreetWear.distant(i,temp.driver));temp.shadow.visible=false;temp.g.updateMatrixWorld(true);
   const detail=all[i].d.type==='bike'?16:10;
   temp.g.traverseVisible(o=>{
    if(!o.isMesh||!o.material.color||o.material.alphaTest>.1)return;
@@ -76,20 +76,20 @@ function createGarageFleet(scene){
    if(!frustum.intersectsSphere(sphere))continue;
    const i=v.model,m=all[i].d;
    if(v.d2<(mobileMode?18:32)**2&&detailed<(mobileMode?2:4)){
-    let slot=slots.find(q=>!q.g.visible&&q.g.userData.garageIndex===i&&!!q.g.userData.taxi===!!v.cab&&!stale(q,i));
+    let slot=slots.find(q=>!q.g.visible&&q.g.userData.garageIndex===i&&!!q.g.userData.taxi===(!!v.cab&&!v.chauffeur)&&!stale(q,i));
     if(!slot){
-     slot=copy(i,false,v.cab);slots.push(slot);scene.add(slot.g);
+     slot=copy(i,false,v.cab&&!v.chauffeur);slots.push(slot);scene.add(slot.g);
      if(slots.length>11){const k=slots.findIndex(q=>!q.g.visible);if(k>=0)scene.remove(slots.splice(k,1)[0].g)}
     }
     detailed++;slot.g.visible=true;slot.g.position.copy(v.pos);slot.g.rotation.set(0,v.h,v.lean,'YXZ');
-    slot.driver.visible=!v.park;if(v.cab)showCabDriver(cabDrivers,slot.g,slot.driver);
+    XionStreetWear.show(cabDrivers,slot,v);
     for(const w of slot.spokes)w.rotation.x=v.spin||0;
     continue
    }
-   const key=i+(v.cab?200:v.park?100:0);let proto=library.get(key);
+   const key=i+(v.cab&&!v.chauffeur?200:v.park?100:0);let proto=library.get(key);
    if(!proto||stale(proto,i)){
     if(proto){scene.remove(proto.batch);proto.batch.geometry.dispose()}
-    proto=simplify(i,v.park,v.cab);library.set(key,proto)
+    proto=simplify(i,v.park,v.cab&&!v.chauffeur);library.set(key,proto)
    }
    const batch=proto.batch;
    dummy.position.copy(v.pos);dummy.rotation.set(0,v.h,v.lean,'YXZ');dummy.scale.setScalar(1);dummy.updateMatrix();
@@ -729,7 +729,11 @@ function createStreetPlay(city){
  }
  function newPatrol(id){
   const car=fleet.copy(2),g=car.g,lamps=[];
+  car.driver.visible=false;
   const face=[3,2,0].filter(k=>k!==a.id);
+  const patrol=XionStreetWear.seated(XionCrew.resident(face[id%face.length],id,[0x405974,0x273851,0x293c51],id+1),false);
+  fitUniform(patrol.mounts.head,patrol.mounts.chest);
+  patrol.g.position.add(car.driver.position);car.driver=patrol.g;g.add(car.driver);
   const rig=XionCrew.resident(face[id%face.length],id,[0x405974,0x273851,0x293c51],id+1);
   const {head,chest}=rig.mounts;
   fitUniform(head,chest);
@@ -1203,6 +1207,7 @@ function createStreetPlay(city){
   }
  }
  function fire(weapon,target){
+  city.palace.life.reportDanger(a);
   const wide=weapon.kind==='scatter';
   weapon.muzzle.getWorldPosition(origin);
   const fraction=clearFraction(origin,aim),blocked=clearFraction(eye,origin)<1;

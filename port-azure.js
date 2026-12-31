@@ -2677,6 +2677,13 @@ function createPortAzure(){
   spots.push(...airport.fields.map(f=>f.spot))
  }
  const gangs=createStreetRivals(scene,resolve);
+ // School stop on the north side of the boulevard. Leave the footpath open.
+ const school=lettering('XION  ACADEMY','#123b44','#ffdaa2');
+ sign(school,234,3.13,-317.23,7.6,1.32,0,155);
+ for(const x of [230.5,237.5]){
+  box(x,1.87,-317.33,.16,3.74,.16,0x31454b,brushed);
+  wall(x,-317.33,.15,.15,3.77)
+ }
  spots.push(...gangs.bases);
  const business=createCityDesk([spots[8],...counters,village.spot],p=>destination(roam,p),venues,village);
  const cabs=createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,resolve,resolveStatic,spots,business,zone,venues});
@@ -2763,7 +2770,7 @@ function createPortAzure(){
    const p=unit.officerOn?unit.foot:unit.pos;
    pr(p,size*.79,'#131a2b');pr(p,size*.54,a.time%1<.5?'#ff4262':'#449bff')
   }
-  cabs.draw(a,x,u,v,size);
+  palace.life.draw(a,x,u,v,size);cabs.draw(a,x,u,v,size);
   x.save();x.translate(u(a.pos),v(a.pos));x.rotate(-a.heading+pi);
   x.beginPath();x.moveTo(0,-1.53*size);x.lineTo(-size,1.31*size);x.lineTo(0,.89*size);x.lineTo(size,1.31*size);x.closePath();
   x.strokeStyle='#0d1722';x.lineWidth=4.6;x.stroke();x.fillStyle='#58edff';x.fill();x.restore();
@@ -2876,7 +2883,7 @@ function createPortAzure(){
   if(a.pos.x>1250&&a.pos.x<1460&&a.car&&sin(a.heading)>.3)text='Kesar Lookout · Left in '+Math.round(1510-a.pos.x)+' m';
   if(gangs.active.length&&!a.dest)text=gangs.status();
   if(palace.together)text='Mira + Ayan · '+text;
-  $('portZone').textContent=zone(a.pos);$('portNav').textContent=cabs.active?(cabs.riding?'Xion Cabs · On trip':'Gold ring · Pickup'):text;
+  $('portZone').textContent=zone(a.pos);$('portNav').textContent=cabs.active?(cabs.riding?cabs.privateCar?'Charlie · On trip':'Xion Cabs · On trip':'Gold ring · Pickup'):text;
   mapDraw(a,false)
  }
  function beginLife(a){
@@ -3248,7 +3255,14 @@ function createCityDesk(places,navigate,venues,village){
   const cash=Math.min(cost,p.cash);
   p.cash-=cash;p.bank-=cost-cash;record(p,'Xion Cabs · '+name,-cost);save();return true
  }
- return {tick,open,save:stop,available:id=>state.accounts[id].cash+state.accounts[id].bank,payCab,room:id=>state.accounts[id].room,preview:store.frame,
+ function householdPurchase(id,cost,label,item){
+  const p=state.accounts[id];
+  if(!Number.isSafeInteger(cost)||cost<=0||p.cash+p.bank<cost)return false;
+  const cash=Math.min(p.cash,cost);p.cash-=cash;p.bank-=cost-cash;
+  if(item==='food'||item==='kits')p[item]++;
+  record(p,label,-cost);save();return true
+ }
+ return {tick,open,save:stop,householdPurchase,available:id=>state.accounts[id].cash+state.accounts[id].bank,payCab,room:id=>state.accounts[id].room,preview:store.frame,
   outfit,avatar:id=>XionRetail.wear(id,outfit(id)),selected}
 }
 

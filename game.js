@@ -1938,7 +1938,7 @@ function bolt(c,v,power){
 function combatNote(msg){$('combatNote').textContent=msg;battle.notice=1.5}
 // Fight Mode recovery runs in bike-local axes, independently of the tilted frame.
 function ejectRider(c){
- const rig=c.runner??=makeWalker(c.crewId,false,!c.m.originalCrew);
+ const rig=c.runner??=battle.world&&c.m.cityWardrobe?XionStreetWear.person(c.crewId):makeWalker(c.crewId,false,!c.m.originalCrew);
  const side=c.lat*Math.cos(c.h-HD[c.idx])>0?1:-1;
  const skid=Math.min(2.4,Math.abs(c.v)*.06);
  const base=new THREE.Group();battle.group.add(base);
@@ -2110,7 +2110,7 @@ function pickMode(m){
  $('wifiBtn').classList.toggle('hide',m!=='wifi');
  $('format').classList.toggle('hide',m==='world'||easy);
  $('modeInfo').classList.toggle('hide',m==='race');
- $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'M for the map · T to book a cab · P for shops and banking.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
+ $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'5 for phone · M for map · T for a cab · P for shops and banking.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
  gan.visible=sl.visible=gridPaint.visible=!easy;
  lanePaint.value=future||easy?1:0;
 }
@@ -3178,6 +3178,7 @@ function startWorld(){
  roam={id:0,pos:P[home].clone().addScaledVector(Nm[home],2.65),heading:HD[home],idx:home,y:0,vy:0,pace:0,time:0,worldT:0,active:0,freeze:0,speed:0,guard:0,ult:0,cool:0,drone:0,stun:0,park,traffic,flying:[],orbit:0};
  if(!storyActive)startBikeGuns(cars.filter(c=>c.d.type==='bike'),true);
  roam.city=city;
+ if(!storyActive)traffic.forEach((c,i)=>XionStreetWear.mount(c,i+1));
  switchHero(pickCrew);
  if(city){
   roam.city.enter(roam);
@@ -3200,7 +3201,7 @@ function switchHero(i){
 }
 function driverColors(c,id){
  const outfit=roam?.city?.business.outfit(id);
- applyRaceCrew(c,id,outfit);
+ if(!storyActive)XionStreetWear.mount(c,id,outfit||XionStreetWear.outfit(id));else applyRaceCrew(c,id,outfit);
  const [jacket,trim]=outfit?.palette||crew[id].slice(3,5);
  const p=c.m.parts;p.helmet.color.copy(linearColor(jacket));p.suit.color.copy(linearColor(jacket));
  if(c.d.type==='bike')p.seat.color.copy(linearColor(trim))
@@ -3211,7 +3212,7 @@ function resetDriver(c){
 }
 function leaveWorld(){
  const a=roam;if(!a)return;const wasStory=storyActive;a.board?.cancel();releaseLook();a.law?.exit();a.city?.exit(a);clearBattle();storyFootClear();
- releaseModel(a.avatar);for(const c of cars){setDriver(c,true);resetDriver(c);c.m.contact.visible=false;c.m.g.visible=false;placeAt(c,N-14,0)}
+ releaseModel(a.avatar);for(const c of cars){XionStreetWear.restore(c);setDriver(c,true);resetDriver(c);c.m.contact.visible=false;c.m.g.visible=false;placeAt(c,N-14,0)}
  resetKeys();roam=null;$('roam').classList.add('hide');$('teleport').classList.add('hide');$('g').style.filter='';if(gn)gn.gain.value=0;
  for(const q of fx){q.t=0;q.s.visible=false}cars=all.slice(0,4);toMenu();if(wasStory){storyExit();storyMenu()}
 }
@@ -3233,11 +3234,11 @@ function changeCityRide(a,{ride,old,x,z,h}){
    spare.pos.copy(moving.pos);spare.roll=spare.pit=spare.st=spare.slip=0;
    spare.m.g.visible=spare.m.contact.visible=moving.placed;
    city.scene.add(spare.m.g,spare.m.contact);
-   applyTune(spare,false);setDriver(spare,true);sync(spare)
+   applyTune(spare,false);XionStreetWear.mount(spare,index+1);setDriver(spare,true);sync(spare)
   }
   if(!a.traffic.includes(old)){
    old.inCity=false;old.m.g.visible=old.m.contact.visible=false;
-   S.add(old.m.g,old.m.contact);resetDriver(old);setDriver(old,true)
+   S.add(old.m.g,old.m.contact);XionStreetWear.restore(old);resetDriver(old);setDriver(old,true)
   }
   a.park[a.park.indexOf(old)]=ride;cars=[...a.park,...a.traffic];
   city.scene.add(ride.m.g,ride.m.contact);
@@ -3334,6 +3335,7 @@ function walkKey(e){
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(a.city&&k==='Escape'&&!a.map&&(lockedLook()||performance.now()-mouseReleaseTime<260)){releaseLook();return}
+ if(a.city&&!a.map&&k==='Digit5'){a.city.palace.life.open();return}
  if(a.city&&!a.map&&a.city.cabs.key(k))return;
  if((a.board||a.law?.detained)&&k!=='Escape'&&k!=='KeyH'&&k!=='KeyM')return;
  if(a.city&&!a.map&&k==='KeyP'){a.city.business.open();return}
