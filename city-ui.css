@@ -1,0 +1,167 @@
+/* Xion City · compact play HUD and handset. Keep race/circuit controls independent. */
+#cityTools{display:none}
+.inPort #roam{
+ --edge:clamp(12px,1.8vw,26px);--glass:rgba(9,20,30,.91);--hair:1px solid #cee9fe36;
+ --mint:#87f0d4;--amber:#ffd69c;--top:clamp(12px,2vh,24px);
+ padding:var(--top) var(--edge);font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+.inPort #roam :is(#wtop,#wactions,#armRack,#walkPad) button,
+.inPort #roam :is(#cityTools,#portCamera,#cityCash,#cityCase,#cityTime){
+ border-radius:12px;background:var(--glass);color:#edf6ff;box-shadow:0 2px 8px #0002;
+ border:var(--hair);font:620 12px/1.25 system-ui;text-shadow:none;min-height:38px;padding:8px 12px
+}
+.inPort #roam #crewKeys{gap:5px}
+.inPort #roam #crewKeys button{font-size:0;gap:0;border-radius:50%;padding:2px;min-height:0}
+.inPort #roam #crewKeys i{width:33px;aspect-ratio:1;border-radius:50%}
+.inPort #roam #crewKeys .selected{border:2px solid var(--mint);padding:1px}
+.inPort #roam #cityCash,.inPort #roam #portCamera,.inPort #roam #leaveWorld{position:absolute;top:var(--top);min-height:36px}
+.inPort #roam #leaveWorld{right:0;top:0;width:95px}
+.inPort #roam #cityCash{right:calc(var(--edge) + 102px);max-width:130px;color:var(--mint);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.inPort #roam #portCamera{right:calc(var(--edge) + 239px);width:104px;padding-inline:5px}
+.inPort #roam #cityLive{position:absolute;top:calc(var(--top) + 51px);left:var(--edge);display:grid;gap:7px;justify-items:start;max-width:min(243px,30vw)}
+.inPort #roam #cityTime{color:var(--mint);padding:6px 12px;min-height:30px;letter-spacing:.4px}
+.inPort #roam #cityCase{text-align:left;display:grid;gap:4px;padding:10px 13px;white-space:normal;overflow:hidden;position:relative;line-height:1.32}
+.inPort #roam #cityCase:after{content:'';height:3px;background:#ff9f67;position:absolute;bottom:0;left:0;width:var(--recorded)}
+.inPort #cityCase small{color:var(--amber);font-size:9px;letter-spacing:1.3px}
+.inPort #cityCase b{font-weight:580}
+.inPort #roam #cityCase.ready{border-color:var(--amber);background:#352718f5}
+.inPort #roam #vitality{top:calc(var(--top) + 165px)}
+.inPort #roam #portMiniButton{top:calc(var(--top) + 53px);right:var(--edge);width:clamp(146px,13vw,194px);gap:0}
+.inPort #portMini{border:3px solid #c7f6ef99;outline:4px solid #051622c4;width:85%;box-shadow:0 5px 24px #0005}
+.inPort #portMiniButton b{color:#102528;background:var(--mint);border-radius:7px;top:0;right:0}
+.inPort #portZone,.inPort #portNav{background:var(--glass);width:100%;max-width:100%;white-space:normal;box-sizing:border-box}
+.inPort #portZone{margin-top:8px;border-radius:10px 10px 0 0;font-size:12px;font-weight:680;padding:6px 4px 2px}
+.inPort #portNav{color:var(--mint);font-size:11px;padding:2px 4px 7px;border-radius:0 0 10px 10px}
+.inPort #portMap .portPanel{background:#0c1a26f7;max-height:92dvh}
+.inPort #portMap .portTools{overscroll-behavior:contain;touch-action:pan-y}
+.inPort #roam #portPlaces button{touch-action:pan-y}
+.inPort #roam #cityTools{display:inline-flex;align-items:center;gap:5px}
+#cityTools svg{height:17px;width:17px}
+.inPort #roam #wactions .lit,.inPort #roam #wactions #lifePhone{color:#082720;background:var(--mint);border-color:transparent}
+.inPort #roam #wactions #cabButton{background:var(--amber);color:#261908}
+.inPort #roam #walkPad button.pressed,.cityToolsOpen #roam #cityTools{border-color:#77e8cd;color:#77e8cd}
+.inPort:not(.cityToolsOpen) #roam #wactions :is(#cyclePower,#firePower,#ultimate,#recall,#cabButton),
+.inPort:not(.cityToolsOpen) #roam:not(.engaged) #armRack{display:none}
+.inPort #roam #wprompt{font-size:11px;font-weight:520;background:#0b1925cc;bottom:12vh;padding:6px 10px}
+.inPort #roam #wactions{gap:6px}
+.inPort #roam #wactions #interact:disabled{display:none}
+.inPort #roam:has(#wanted:not(.hide)) #cityLive,.inPort.boarding #cityLive,.inPort.inCab #cityLive{display:none}
+.inPort #roam #lifePanel{
+ --ink:#e9f3ff;--rim:#e4f6ff23;--mint:#85f2ce;
+ width:min(365px,94vw);padding:0;color:var(--ink);border:5px solid #202933;
+ border-radius:34px;outline:1px solid #8795a3;max-height:92dvh;
+ background:linear-gradient(155deg,#193645,#101824 44%,#070f18);
+ scrollbar-width:thin;box-shadow:0 28px 90px #000b,0 0 0 2px #03070d;
+ font:500 14px/1.4 system-ui;overflow-y:auto;text-align:left;overscroll-behavior:contain
+}
+.inPort #lifePanel::backdrop{background:#020c1880;backdrop-filter:blur(6px)}
+.inPort #lifePanel header{padding:12px 15px 9px;background:#142735f5;gap:6px;backdrop-filter:blur(14px)}
+.inPort #lifePanel header b{letter-spacing:.3px;font-size:11px;color:#ebf6fc}
+.inPort #roam #lifePanel header button{border:0;font-size:12px;padding:8px;background:transparent;color:var(--mint)}
+.inPort #lifePanel section{padding:13px 17px 22px}
+.inPort #lifePanel:after{content:'';display:block;background:#e6f5ffbc;border-radius:3px;width:100px;margin:0 auto 9px;height:4px}
+.inPort #roam #lifePanel button{box-shadow:none;white-space:normal;touch-action:pan-y;transform:none}
+.inPort #roam #lifePanel button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.inPort #roam #lifePanel button:active{filter:brightness(1.25)}
+.inPort #roam #lifePanel :is(.phoneStory,.phoneHero,.appPrimary,.appAlt){width:100%;padding:15px;border-radius:19px;border-color:var(--rim);text-align:left}
+.inPort #roam #lifePanel .phoneHero{
+ background:radial-gradient(ellipse at 88% 20%,#ffedbb 0 2%,transparent 3%),linear-gradient(120deg,#0a193cc9,#14315130),linear-gradient(180deg,#5b93bc,#eeb281 57%,#132f47 59%,#295e6d);
+ color:white;display:grid;gap:3px;text-shadow:0 1px 6px #00132d88
+}
+.inPort #lifePanel .phoneHero b{font:500 46px/1 system-ui;letter-spacing:-2px}
+.inPort #lifePanel :is(.phoneHero,.phoneStory) small{font-size:10px;letter-spacing:1.3px;color:white;margin:4px 0 0}
+.inPort #roam #lifePanel .phoneStory{display:grid;gap:4px;margin-top:11px;background:linear-gradient(112deg,#312c29,#2a2422aa);border-color:#e6b07154}
+.inPort #lifePanel .phoneStory small,.inPort #lifePanel.storyScreen section small{color:var(--amber);margin:0 0 4px}
+.inPort #lifePanel .phoneStory b{font-size:18px;font-weight:620}
+.inPort #lifePanel .phoneStory span{font-size:12px;color:#ded7cb}
+.phoneApps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px 8px;margin:20px 0 12px}
+.inPort #roam #lifePanel .phoneApp{position:relative;display:grid;justify-items:center;gap:6px;background:none;border:none;font-size:12px;padding:0;font-weight:530}
+.phoneApp i{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(155deg,#88ecc0,#26a887);color:#072f2c;box-shadow:inset 0 1px 2px #ffffff65}
+.phoneApp svg{width:25px;height:25px}
+.phoneApp:nth-child(2) i{background:linear-gradient(135deg,#9eeef2,#4596ef);color:#112d56}
+.phoneApp:nth-child(3) i{background:linear-gradient(135deg,#ffe595,#f2a83b);color:#402401}
+.phoneApp:nth-child(4) i{background:linear-gradient(135deg,#b7afff,#6357c0);color:#fbfaff}
+.phoneApp:nth-child(5) i{background:linear-gradient(135deg,#ffb294,#d84e51);color:#420a0e}
+.phoneApp:nth-child(6) i{background:linear-gradient(135deg,#65aff3,#2863ad);color:white}
+.phoneApp u{background:#ea5361;padding:2px 6px;border-radius:15px;position:absolute;right:12%;top:-4px;text-decoration:none}
+.phoneBalance{letter-spacing:.3px;font-size:12px;color:var(--mint);text-align:center;padding-top:8px}
+#lifePanel .missionHint{display:block;margin:13px 0;color:#c5f3ec}
+#lifePanel .caseMessage{background:#9abddd11;border-left:2px solid var(--amber);border-radius:0 12px 12px 0;margin:15px 0;padding:12px 14px}
+.inPort #lifePanel .caseMessage p{font-size:14px;margin:4px 0;color:#d0e0ed;line-height:1.5}
+.inPort #lifePanel .skyOptions{display:flex;flex-wrap:wrap;gap:6px}
+.inPort #roam #lifePanel .choice{flex:auto}
+.inPort #roam #lifePanel :is(.appAlt,.appPrimary){text-align:center;margin:5px 0;font-size:14px;padding:13px}
+.inPort #roam #lifePanel :is(.appPrimary,.choice[aria-pressed=true]){background:var(--mint);color:#09291e}
+@media(max-height:610px),(pointer:coarse),(max-width:960px){
+ .inPort #roam{--edge:12px;--top:10px}
+ .inPort #roam #crewKeys i{width:27px}
+ .inPort #roam #cityLive{top:50px;gap:5px;max-width:min(26vw,205px)}
+ .inPort #roam #cityCase{padding:6px 9px;font-size:11px;gap:2px;min-height:32px}
+ .inPort #roam #cityCase small{font-size:8px}
+ .inPort #roam #cityTime{min-height:27px;font-size:11px}
+ .inPort #roam #cityCash,.inPort #roam #portCamera,.inPort #roam #leaveWorld{font-size:11px;padding:6px;min-height:33px}
+ .inPort #roam #leaveWorld{width:78px}
+ .inPort #roam #cityCash{right:95px;max-width:106px}
+ .inPort #roam #portCamera{right:206px;width:76px}
+ .inPort #roam #portMiniButton{top:52px;width:clamp(98px,26vh,137px)}
+ .inPort #portMini{width:77%;border-width:2px;outline-width:3px}
+ .inPort #portZone,.inPort #portNav{font-size:10px;padding:3px 4px}
+ .inPort #roam #wprompt{bottom:auto;top:54px;max-width:42vw;font-size:10px}
+ .inPort #roam :is(#wactions,#armRack) button{min-height:36px;font-size:11px;padding:7px}
+ .inPort #roam #wactions{right:12px;bottom:15px;left:auto;max-width:calc(100vw - 180px);justify-content:flex-end;gap:5px}
+ .inPort #roam #armRack{bottom:64px;right:12px}
+ .inPort #roam #vitality{top:146px}
+ .inPort #roam #walkPad button{padding:3px}
+ .inPort #roam #portPlaces button{padding-block:6px}
+}
+@media(max-height:610px) and (min-width:568px){
+ .inPort #roam #lifePanel.phoneLauncher{width:min(584px,90vw);border-radius:27px}
+ #roam #lifePanel.phoneLauncher section{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:9px 17px}
+ #lifePanel.phoneLauncher .phoneHero{grid-column:1}
+ .inPort #roam #lifePanel .phoneStory{margin:0;grid-column:1}
+ .phoneApps{grid-area:1/2/3/3;margin:6px 0;align-content:center}
+ .phoneBalance{grid-column:1/3;padding:2px}
+}
+@media(max-width:760px){
+ .cityToolsOpen #roam #armRack{bottom:108px}
+ .inPort #roam #portCamera{right:12px;top:auto;bottom:36vh}
+ .inPort #roam #cityCase.idle small{display:none}
+ .inPort #roam #wprompt{display:none}
+}
+@media(max-width:520px){
+ .inPort #roam #cityLive{max-width:42vw}
+ .inPort #roam #cityCash{right:12px;top:48px}
+ .inPort #roam #portMiniButton{top:88px}
+ .inPort #roam #wactions{max-width:calc(100vw - 165px)}
+ .cityToolsOpen #roam #armRack{bottom:208px}
+}
+@media(max-height:395px){
+ .inPort #roam #wprompt{display:none}
+ .inPort #roam #portMini{width:69px}
+ .inPort #roam #portZone{display:none}
+ .inPort #roam #portNav{margin-top:6px;border-radius:9px}
+ .inPort #roam #vitality{top:143px}
+}
+
+.inPort #roam #wtop #leaveWorld{white-space:nowrap;min-height:35px;padding:6px 3px;font-size:11px}
+.inPort #roam #lifePanel .phoneHero[data-sky=night]{background:radial-gradient(circle at 85% 25%,#e3edff 5%,transparent 5.5%),linear-gradient(160deg,#0d2143,#38648f 63%,#172e4b 65%,#203653)}
+.inPort #roam #lifePanel .phoneHero[data-sky=rain]{background:repeating-linear-gradient(112deg,transparent 0 11px,#ffffff0b 12px 13px),linear-gradient(140deg,#273547,#527a86)}
+.inPort #roam #lifePanel .phoneHero[data-sky=day]{background:radial-gradient(circle at 86% 24%,#fff2b7 4%,transparent 4.8%),linear-gradient(120deg,#0a193cc9,#14315130),linear-gradient(180deg,#5b93bc,#efba8b 57%,#132f47 59%,#295e6d)}
+@media (min-width:761px) and (max-width:870px){
+ .inPort.cityToolsOpen #roam #armRack{bottom:104px}
+}
+@media(max-height:440px){
+ .inPort #roam #cityLive{gap:3px}
+ .inPort #roam #cityCase.idle{max-width:176px}
+ .inPort #roam #portMap .portTools{padding:9px}
+}
+
+#cityDialogue{position:absolute;bottom:15vh;left:50%;transform:translateX(-50%);width:min(475px,48vw);background:#0a151ff0;border:1px solid #ffce8638;border-radius:12px;padding:11px 15px;color:#eef5ff;font:500 14px/1.45 system-ui;box-shadow:0 5px 15px #0002}
+#cityDialogue b{display:block;color:var(--amber);margin-bottom:3px;font-size:12px}
+.inPort #roam:has(#cityDialogue:not([hidden])) #wprompt,.inPort #roam:has(#homeCard:not(.hide)) #cityDialogue,.inPort #roam:has(#lifeCall:not(.hide)) #cityDialogue{display:none}
+@media(max-height:610px),(max-width:950px){
+ #cityDialogue{font-size:12px;padding:7px 11px;bottom:auto;top:11vh;width:38vw}
+ #cityDialogue b{font-size:11px}
+ .inPort #roam:has(#venueAction:not(.hide)) #cityDialogue{top:auto;bottom:24vh}
+}
+@media(max-width:530px){#cityDialogue{top:29vh;width:70vw}}

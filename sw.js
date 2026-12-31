@@ -1,5 +1,5 @@
-const CACHE='xion-race-mobile-49';
-const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js','aurora.js','chill.js','crew.js','bikes.js','movement.js','city-life.js','street.js','palace.js','retail.js','airport.js','cab.js','port-azure.js','scenery/crew.webp','scenery/faces.webp',
+const CACHE='xion-race-mobile-50';
+const CORE=['index.html','manifest.webmanifest','icon.svg','game.js','three.js','postfx.js','materials.js','xion-crew.css','GLTFLoader.js','RGBELoader.js','woodland.js','aurora.js','chill.js','crew.js','bikes.js','movement.js','city-life.js','street.js','palace.js','retail.js','airport.js','cab.js','city-ui.css','city-systems.js','port-azure.js','scenery/crew.webp','scenery/faces.webp',
  'art-deco-skyscraper.glb','modern-apartment-building.glb','abandoned-hospital-building.glb',
  'scenery/coupe.glb','scenery/patina.webp','scenery/bund.webp','scenery/ridge.webp',
  'scenery/aggregate.webp','scenery/interiors.webp','scenery/avenue.webp',

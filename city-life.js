@@ -518,11 +518,11 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
    save();if(phone.open)render()
   };return b
  }
- function open(i=-1){
+ function open(i=-3){
   const a=player;if(!a||a.map||a.city.cabs.riding||a.board||a.law?.detained||a.flight||a.stun||a.evade)return;
   if(a.car&&abs(a.car.v)>2.5){toast('Park before using your phone');return}
   releaseLook();resetKeys();a.city.business.save();a.map=true;
-  page=i<0&&call>=0?call:i;
+  page=i===-3&&call>=0?call:i;
   if(page===call&&call>=0)voice(page,info(page).messages.at(-1)?.line||'Hello');
   call=-1;$('lifeCall').classList.add('hide');
   render();phone.showModal()
@@ -649,14 +649,26 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
  function render(){
   const i=page,c=info(i);
   phone.replaceChildren();
+  phone.className=i===-3?'phoneLauncher':i===-5?'storyScreen':'';phone.scrollTop=0;
   const top=make('header',phone);
-  action(top,i===-1?'Settings':'‹ Contacts',()=>{pending?.abort();pending=null;page=i===-1?-2:-1});
+  action(top,i===-3?'Settings':i>=0?'‹ Family':'‹ Home',()=>{pending?.abort();pending=null;page=i===-3?-2:i>=0?-1:-3});
   make('b',top,'Day '+(day()+1)+' · '+fmt(db.time));
   action(top,'Close',close);
   const main=make('section',phone);
+  if(i<=-3){
+   player.city.systems.screen({page,main,make,action,close,setPage:p=>{page=p},wait:h=>{
+    const before=day();db.time+=((h*60-db.time%1440+1440)%1440);
+    if(day()!==before){
+     info(0).money+=1200;info(1).money+=240;
+     for(const c of db.contacts)c.anger=max(0,c.anger-8)
+    }
+    save()
+   }});
+   return
+  }
   if(i===-2){config(main);return}
   if(i<0){
-   make('h2',main,'Home');
+   make('h2',main,'Family');
    make('p',main,'Azure Palace  /  '+(danger()?'Security alert':visit?'Visitor at gate':'Secure'));
    for(const [j,name] of names.entries()){
     const card=action(main,undefined,()=>{page=j},'lifeContact');
@@ -697,7 +709,7 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
  }
  phone.oncancel=e=>{e.preventDefault();close()};
  phone.onkeydown=e=>{e.stopPropagation();if(e.code==='Digit5'&&e.target.tagName!=='INPUT')close()};
- button.onclick=()=>open();$('lifeCall').onclick=()=>open();
+ button.onclick=()=>open();$('lifeCall').onclick=()=>open(call>=0?call:-3);
  function start(a){
   household();player=a;clock=0;lastSave=0;lastCall=-75;nearDrive=false;lastArrival=-200;alarmUntil=guardUntil=0;gateTimer=44;
   button.classList.remove('hide');
@@ -719,6 +731,10 @@ function createHomeLife({scene,X,Z,night,people,speak,household,together,gateOpe
   $('lifeCall').classList.add('hide');button.classList.add('hide');
   window.speechSynthesis?.cancel()
  }
- return {start,exit,tick,open,chat,where,get residents(){return people},reportDanger,regime,animate,independent,allowed,gateAccess,draw,danger,
+ function dispatchStory(i,line,protect=false){
+  if(protect)guardUntil=clock+120;
+  remember(i,line);feel(i,3,3,2);post(i,line)
+ }
+ return {start,exit,tick,open,dispatchStory,chat,where,get residents(){return people},reportDanger,regime,animate,independent,allowed,gateAccess,draw,danger,
   get visitor(){return visit},get contacts(){return db.contacts},get time(){return db.time}}
 }
