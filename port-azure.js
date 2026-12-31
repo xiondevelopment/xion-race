@@ -1307,8 +1307,9 @@ function createPortAzure(){
    }
   }
  }
- const counters=[],venues=createCityVenues({scene,wall,box,front:fronts[4],night,colour,lettering,fixture,occl,lightPool});
+ const counters=[],properties=[],venues=createCityVenues({scene,wall,box,front:fronts[4],night,colour,lettering,fixture,occl,lightPool});
  function building(x,z,w,d,h,kind,face,retail=true,desk){
+  if(desk?.[0]==='cove')h=10;
   const tone=trim[kind],S=face?1:-1,y=retail?4.65:.07,high=h>53;
   const lot=landmark(x,z,w,d,h,y,S);
   rooflines.push([x,z,w*.5,d*.5,lot?max(h,lot.height):h]);
@@ -1323,7 +1324,9 @@ function createPortAzure(){
    else{
     const [id,title,bg,accent]=desk,angle=face?0:pi;
     const spot={id,title,x,z:edge+S*5};
-    counters.push(spot);
+    if(id==='cove'||id==='customs'){
+     spot.owner=2;properties.push(spot)
+    }else counters.push(spot);
     venues.register(spot,x,z,w,d,S,h,accent);
     const plaque=lettering(title.toUpperCase(),bg);
     sign(plaque,x,3.83,edge+S*.54,14,1.35,angle,350);
@@ -1346,6 +1349,12 @@ function createPortAzure(){
       }
      }
     }
+    if(id==='customs'){
+     for(const k of [-1,1]){
+      sign(lettering(k<0?'PERFORMANCE':'OFF ROAD',bg,'#9bffe5'),x+k*12,3.84,edge+S*.49,7.3,1,angle,235);
+      for(const m of [-1,1])sheet(paint,x+k*12+m*2,.071,edge+S*3.93,.114,6.41,accent)
+     }
+    }
     if(id==='house'||id==='bank'){
      for(const k of [-10,-7,7,10])box(x+k,3.2,edge+S*1.1,.83,6.4,.85,0xe5dcc8);
      box(x,6.5,edge+S*1.1,23,.65,3,0xe5dcc8);
@@ -1360,7 +1369,7 @@ function createPortAzure(){
    }
    if(rand()<.83){
     const side=rand()>.5?1:-1,sideLogo=signs[Math.floor(rand()*signs.length)];
-    sign(desk&&XionRetail.store(desk[0])?lettering(desk[1].toUpperCase(),desk[2]):sideLogo,x+side*(w/2+.035),3.62,z,10.2,1.58,side*pi/2);
+    sign(desk&&(XionRetail.store(desk[0])||['cove','customs'].includes(desk[0]))?lettering(desk[1].toUpperCase(),desk[2]):sideLogo,x+side*(w/2+.035),3.62,z,10.2,1.58,side*pi/2);
     box(x+side*(w/2+.71),2.73,z,1.45,.17,d*.84,kind===3?0x8f4328:ink,masonry,0,190)
    }
    const canopyY=desk?3.09:2.79;
@@ -1368,6 +1377,25 @@ function createPortAzure(){
    box(x,canopyY-.1,edge+S*1.58,w*.88,.105,.08,night?0xffc88d:tone,night?bright:masonry,0,180,false)
   }
   shade(x,z,w*1.84,d*1.84);
+  if(desk?.[0]==='cove'){
+   // Recessed upper floor, timber fins and a full-width seafront balcony.
+   const ledge=z+S*d*.5,plaster=0xe4d5bb,teak=0x814a32;
+   box(x,7.03,z,w-4,4.52,d-5,plaster,masonry,0,580);
+   box(x,6.99,ledge-S*2.42,w-5,3.86,.18,0x35576a,brushed,0,450);
+   box(x,9.48,z,w-1,.49,d-1,plaster,masonry,0,580);
+   box(x,9.83,z,w-2,.26,d-2,teak,masonry,0,520);
+   box(x,9.13,ledge-S*.86,w-3,.068,.13,0xffcd83,bright,0,250,false);
+   for(let j=-14;j<=14;j+=2)box(x+j,7,ledge-S*2.2,.13,4,.32,teak,masonry,0,275);
+   for(const k of [-1,1]){
+    box(x+k*9,5.42,ledge-S*.32,11,.83,.11,0x6e8b8a,brushed,0,280);
+    box(x+k*9,5.89,ledge-S*.32,11,.085,.14,teak,masonry,0,260);
+    for(let m=0;m<8;m++)box(x+k*(w*.5-.52-m*.27),2.24,ledge+S*.27,.14,4.44,.4,teak,masonry,0,230);
+    box(x+k*10.1,.44,ledge+S*1.2,5.8,.81,1.25,plaster,masonry);
+    wall(x+k*10.1,ledge+S*1.2,5.8,1.25,1);
+    for(let m=-4;m<=4;m++)box(x+k*10.1+m*.61,1,ledge+S*1.2,.66,.62+.17*cos(m*2),1.06,0x395b38,masonry,0,165)
+   }
+   return null
+  }
   proxy=lot;
   const top=high?h*.72:h;
   box(x,(top+y)/2,z,w,top-y,d,0xffffff,fronts[kind],0,high?1230:670);
@@ -1891,7 +1919,8 @@ function createPortAzure(){
   for(const s of [-1,1])for(const t of [-1,1]){
    const bw=w*(.262+rand()*.135),bd=d*(.26+rand()*.139),q=x+s*(w/2-8-bw/2),r=z+t*(d/2-8-bd/2);
    const mart=s===-1&&t===1&&(key===53||key===45);
-   if(rand()<.13&&!mart){
+   const sujal=s>0&&t<0&&(key===73||key===67);
+   if(rand()<.13&&!mart&&!sujal){
     // The showroom occupies part of the old grove. Keep the trees east of it.
     const grove=key===45&&t<0?129:q;
     for(let k=0;k<3;k++)tree(grove-8+k*8,r,2,11);continue
@@ -1902,6 +1931,8 @@ function createPortAzure(){
    // Both stores face the avenue just south of the starting point.
    if(t<0&&key===45&&s<0)building(68,192,82,39,ht,kind,false,true,['motors','Xion Motors','#10232e',0x67e1ef]);
    else if(t<0&&key===35&&s>0)building(-50,189.5,46,34,ht,kind,false,true,['threads','Xion Threads','#532739',0xffbb94]);
+   else if(sujal)building(q,r,bw,bd,ht,kind,false,true,key===73?
+    ['cove','Sujal’s Cove Villa','#17453e',0xf2c27e]:['customs','Sujal Customs','#182b38',0x53dbcb]);
    else building(q,r,bw,bd,ht,kind,t>0,true,mart?(key===53?['food','Meera Mart','#9d4029',0xff8159]:['gear','Kabir Market','#43236a',0xc699ff]):null)
   }
   for(const s of [-1,1]){
@@ -2695,8 +2726,9 @@ function createPortAzure(){
   box(x,1.87,-317.33,.16,3.74,.16,0x31454b,brushed);
   wall(x,-317.33,.15,.15,3.77)
  }
- spots.push(...gangs.bases);
- const business=createCityDesk([spots[8],...counters,village.spot],p=>destination(roam,p),venues,village);
+ // Preserve the discovery indices of the original addresses.
+ spots.push(...gangs.bases,...properties);
+ const business=createCityDesk([spots[8],...counters,village.spot,...properties],p=>destination(roam,p),venues,village);
  const cabs=createCityCabs({scene,traffic,parked,project,nodes,locate,obstruction,resolve,resolveStatic,spots,business,zone,venues});
  const tours=[{name:'Bay tour',stops:[2,3,4,1,5]},{name:'Courier',stops:[0,7,8,6]}];
  const display=$('portMap'),mini=$('portMini'),canvas=$('portAtlas'),span=1290;
@@ -2778,7 +2810,7 @@ function createPortAzure(){
    if(!full){
     if(hypot(s.x-a.pos.x,s.z-a.pos.z)>extent*.45||s===a.dest)return;
     const category=s.id==='hotel'?'H':s.id==='bank'?'₹':s.id==='police'?'P':s.id==='airport'?'A':
-     s.id==='motors'?'M':i===9?'⌂':i===0?'⚡':s.id==='dock'?'D':s.color?'!':'';
+     s.id==='motors'?'M':s.id==='customs'?'S':i===9||s.id==='cove'?'⌂':i===0?'⚡':s.id==='dock'?'D':s.color?'!':'';
     const r=category?size*1.02:size*.44;
     pr(s,r+2,'#0a1926');pr(s,r,s.color||(i===9?'#f7bf6a':s.id==='police'?'#80baff':a.visited.has(i)?'#6febbd':'#c8e1ec'));
     if(category){x.fillStyle='#091b29';x.fillText(category,u(s),v(s)+.7)}
@@ -2810,6 +2842,8 @@ function createPortAzure(){
    const p=unit.officerOn?unit.foot:unit.pos;
    pr(p,size*.79,'#131a2b');pr(p,size*.54,a.time%1<.5?'#ff4262':'#449bff')
   }
+  const friend=systems.partners?.position;
+  if(friend){pr(friend,size*.71,'#12212b');pr(friend,size*.5,'#81f2be')}
   palace.life.draw(a,x,u,v,size);cabs.draw(a,x,u,v,size);
   x.save();x.translate(u(a.pos),v(a.pos));x.rotate(-a.heading+pi);
   if(!full){
@@ -2852,7 +2886,7 @@ function createPortAzure(){
    a.heading=Math.atan2(q.r.dx,q.r.dz);
    if(p.id==='airport'){a.pos.set(0,0,-601);a.heading=pi}
    if(p===spots[9]){a.pos.set(palace.x,0,-316.9);a.heading=pi}
-   if(XionRetail.store(p.id)){a.pos.set(p.x,0,p.z);a.heading=0}
+   if(p.owner===2||XionRetail.store(p.id)){a.pos.set(p.x,0,p.z);a.heading=0}
    gesture(a,'teleport',.67)
   }else{a.tour=null;destination(a,p)}
   closeMap(a)
@@ -2878,7 +2912,7 @@ function createPortAzure(){
  };
  spots.forEach((p,i)=>{
   const b=document.createElement('button');b.innerHTML='<b>'+(i+1)+'</b> '+p.title;
-  if(XionRetail.store(p.id)||p.id==='village')b.classList.add('store-stop');
+  if(p.owner===2||XionRetail.store(p.id)||p.id==='village')b.classList.add('store-stop');
   if(p.id==='airport'){b.style.order='-2';b.classList.add('store-stop')}
   if(p.id==='village'){b.style.order='-1';b.innerHTML='<b>'+(i+1)+'</b> Old village · East road'}
   if(gangs.bases.includes(p)){
@@ -3100,6 +3134,7 @@ function createPortAzure(){
 function createCityDesk(places,navigate,venues,village){
  const key='xion.city.accounts.1',panel=$('cityDesk'),button=$('cityCash');
  const money=n=>'₹'+n.toLocaleString('en-IN');
+ const customsRate=50000;
  const fresh=()=>({bank:0,cash:5000,room:'',food:0,kits:0,log:[]});
  let state={accounts:crew.map(fresh),elapsed:0,minutes:0},temporary=false;
  try{
@@ -3141,7 +3176,7 @@ function createCityDesk(places,navigate,venues,village){
   const label=air?air.label:staff?'P · '+staff.name+'  /  '+staff.job:shopping?'P · '+venues.inside.spot.title+' · Browse':venues.hint;
   if(prompt.textContent!==label)prompt.textContent=label;
   prompt.classList.toggle('hide',!label);
-  prompt.disabled=air?!air.open:!staff&&!shopping
+  prompt.disabled=air?!air.open:!staff&&!shopping&&venues.inside?.spot.owner!==2
  }
  function record(p,label,n){
   p.log.unshift(label+'  '+(n<0?'−':'+')+money(Math.abs(n)));p.log.length=Math.min(10,p.log.length)
@@ -3156,7 +3191,10 @@ function createCityDesk(places,navigate,venues,village){
    const owner=state.accounts[0];
    owner.bank+=130000;
    record(owner,'South Docks',100000);record(owner,'Crown Grand',30000);
-   save();toast('Faiz · '+money(130000)+' credited to Xion Bank')
+   const sujal=state.accounts[2];
+   sujal.bank+=customsRate;record(sujal,'Sujal Customs',customsRate);
+   save();
+   if(a.id===0||a.id===2)toast(crew[a.id][0]+' · '+money(a.id===2?customsRate:130000)+' credited to Xion Bank')
   }
   showService(a);
   if(now-previous<200)return;
@@ -3209,7 +3247,22 @@ function createCityDesk(places,navigate,venues,village){
   el('output',message+(temporary?' · Storage unavailable, session only':''));
   if(a.city.airport?.menu(a,p,{action,el,buy,close,money}))return;
   if(a.city.palace?.canInvite(a))action(a.city.palace.together?'Drop off family':'Take Mira and Ayan',()=>{close();a.city.palace.invite(a)});
-  if(id==='market'){
+  if(here?.owner===2){
+   el('p',here.id==='cove'?'Sujal’s home · Sea view, study, suite and indoor pool.':'Owner · Sujal  /  '+money(customsRate)+' per active minute');
+   if(a.id===0||a.id===2){
+    action('Faiz & Sujal · Best friends',()=>{close();a.city.palace.life.open(-6)});
+    if(here.id==='cove'){
+     action('Rest in the villa',()=>{a.law.restore(100);return 'Rested · Full health'});
+     if(id==='cove')action('Chai and breakfast',()=>{if(p.food>=3)return 'You already have provisions';p.food++;return 'Naina packed a meal for the road.'})
+    }else if(id==='customs'){
+     action('Refill nitro · On the house',()=>{
+      const car=a.park.find(c=>c.d.type!=='bike'&&Math.hypot(c.pos.x-here.x,c.pos.z-here.z)<26&&c!==a.held);
+      if(!car)return 'Park your car outside the workshop first.';
+      car.n=1;return 'Kabir · The tank is full. Ready for the road.'
+     })
+    }
+   }else el('p','Play as Faiz (1) or Sujal (3) to work together.')
+  }else if(id==='market'){
    const [name,price,hp]=[['Mango basket',120,10],['Masala chai',35,15],['Village thali',160,35],['Fresh roti',60,15]][staff.index];
    buy(name,price,()=>{a.law.restore(hp);if(staff.index!==1)p.food++});
    el('p','The guest house is across from the market to the west. Follow the lane east to the horse paddocks.')
@@ -3275,8 +3328,9 @@ function createCityDesk(places,navigate,venues,village){
   const garage=XionRetail.stock().filter(row=>XionRetail.owns(p,row));
   if(garage.length)el('div','Owned vehicles · '+garage.map(r=>r.name).join(', '),collection);
   for(const shop of places.filter(q=>XionRetail.store(q.id)))action('GPS · '+shop.title,()=>{close();a.tour=null;navigate(shop)},collection);
-  const income=el('section','Faiz · Business income per minute');
-  el('div','South Docks '+money(100000)+' + Crown Grand '+money(30000),income);
+  const income=el('section','Business income per active minute');
+  el('div','Faiz · South Docks '+money(100000)+' + Crown Grand '+money(30000),income);
+  el('div','Sujal · Sujal Customs '+money(customsRate),income);
   el('div','Next bank credit in '+Math.ceil((60000-state.elapsed)/1000)+'s of play',income);
   el('small','GPS  /  CITY DIRECTORY');
   if(village){
@@ -3311,7 +3365,29 @@ function createCityDesk(places,navigate,venues,village){
   p.docksAwards=(p.docksAwards||0)|flag;
   p.bank+=n;record(p,'South Docks · Ch '+(chapter+1),n);save();return true
  }
- return {tick,open,save:stop,reward,householdPurchase,available:id=>state.accounts[id].cash+state.accounts[id].bank,payCab,room:id=>state.accounts[id].room,preview:store.frame,
+ // Store both partners' receipts with the route checkpoint. An old
+ // confirmation cannot repeat a payment, even after a save and reload.
+ const work=state.joint;
+ if(!work||!Number.isSafeInteger(work.runs)||work.runs<0||!Number.isInteger(work.step)||work.step<0||work.step>3)
+  state.joint={runs:0,step:0,active:false};
+ else work.active=work.active===true;
+ function jointProgress(){return {...state.joint}}
+ function setJointActive(active){state.joint.active=active;save()}
+ function jointStep(run,step){
+  const job=state.joint;
+  if(!job.active||job.runs!==run||job.step!==step)return false;
+  if(step<3)job.step++;
+  else{
+   const fee=run%2?45000:25000;
+   for(const id of [0,2]){
+    const p=state.accounts[id];p.bank+=fee;
+    record(p,run%2?'Old village delivery':'Crown Grand delivery',fee)
+   }
+   job.runs++;job.step=0;job.active=false
+  }
+  save();return true
+ }
+ return {tick,open,save:stop,reward,jointProgress,setJointActive,jointStep,householdPurchase,available:id=>state.accounts[id].cash+state.accounts[id].bank,payCab,room:id=>state.accounts[id].room,preview:store.frame,
   outfit,avatar:id=>XionRetail.wear(id,outfit(id)),selected}
 }
 
@@ -3367,7 +3443,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
   // Open portal with solid window bays. Do not leave the old full-width retail slab behind.
   for(const k of [-1,1]){
    const u=k*(side+5)/2;
-   if(XionRetail.store(spot.id)){
+   if(spot.owner===2||XionRetail.store(spot.id)){
     box(x+u,1.76,edge,side,3.25,.08,0xffffff,glass);
     box(x+u,.18,edge,side,.36,.38,iron);
     box(x+u,3.94,edge,side,1.38,.38,iron)
@@ -3395,7 +3471,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
   textures();
   const {spot,x,edge,s,w,d,accent}=b,id=spot.id,H=w/2;
   const root=b.root=new G.Group();root.name=spot.title+' · Interior';b.portal.add(root);
-  const color={motors:0x203647,threads:0x834336,hotel:0x164c49,house:0x203f39,police:0x193451,bank:0x18524e,gear:0x493367,food:0x8e3727}[id];
+  const color={cove:0x1b504c,customs:0x223949,motors:0x203647,threads:0x834336,hotel:0x164c49,house:0x203f39,police:0x193451,bank:0x18524e,gear:0x493367,food:0x8e3727}[id];
   const metal=id==='police'||id==='gear'?0xa3bac7:gold;
   const light=id==='police'||id==='gear'?0xd1efff:warm;
   const groups=new Map(),random=mulb(79+Math.floor(w));
@@ -3505,7 +3581,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
   B(0,2.27,d-.28,w-.4,4.44,.18,ivory);
   for(const k of [-1,1]){
    B(k*(H-.28),2.27,d/2,.18,4.44,d-.5,ivory);
-   if(!XionRetail.store(id))B(k*(H+2.5)/2,2.27,.29,H-2.5,4.44,.18,color);
+   if(spot.owner!==2&&!XionRetail.store(id))B(k*(H+2.5)/2,2.27,.29,H-2.5,4.44,.18,color);
    for(const y of [.38,1.12,4.12])B(k*(H-.39),y,d/2,.06,.09,d-.6,metal,alloy);
    for(let v=2;v<d-1;v+=3.2){
     B(k*(H-.4),2.38,v,.12,4.15,.14,walnut);
@@ -3529,7 +3605,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
     D(q,4.11-h/2,t,.036,h,metal);D(q,4.1-h,t,.14,.34,warm,glow)
    }
   }
-  const market=id==='food'||id==='gear'||XionRetail.store(id);
+  const market=spot.owner===2||id==='food'||id==='gear'||XionRetail.store(id);
   carpet(0,5.5,4.68,10.2);
   for(const k of [-1,1]){
    if(XionRetail.store(id))plant(k*(id==='motors'?6:8.5),1.04);
@@ -3558,7 +3634,64 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
     D(u+k+.35,1.04,v+side*.65,.11,.24,blue)
    }
   }
-  if(XionRetail.store(id)){
+  if(id==='cove'){
+   // A central hall connects the sitting room, kitchen and private wing.
+   medallion(0,9,4.9);chandelier(0,9,1.83);
+   salon(-9,7);art(-9,12.85,5.6);panel(-9,13,8,.18,walnut);
+   carpet(9,7,9.2,7.6,sea);table(9,7,4.8,1.65);
+   for(const k of [-1,1])for(const j of [-1,0,1]){
+    seat(9+j*1.51,7+k*1.45,.84,walnut,k);D(9+j*1.51,.85,7+k*.51,.52,.044,ivory,satin)
+   }
+   desk(9,12,6.6,'COVE KITCHEN');employee('Naina','House manager','cove',9,13.2,1,sea);
+   solid(9,15.4,8,1,.93,walnut);B(9,1.05,15.4,8.1,.12,1.08,ivory);
+   for(const k of [6,8,10,12])B(k,2.36,15.65,1.96,1.35,.44,oak);
+   partition(18,-H+.4,H-.4,[[-9,3.6,'STUDY'],[0,4,'COURTYARD'],[9,3.6,'SUITE']]);
+   for(const k of [-1,1])panel(k*4.35,24.9,.28,13.7);
+   bookcase(-10.5,30.8,10);table(-10,24,5,2);seat(-10,25.8,1.2);
+   screen(-10,23.8,.83);label('FAIZ   +   SUJAL     /     FIRST BUILD',-10.5,3.46,30.6,6.4);
+   for(const u of [-14.5,-6])plant(u,22);
+   carpet(10.5,26.5,8,8.4);solid(10.5,27,4.4,5,.54,walnut);
+   B(10.5,.8,27,4.3,.47,4.94,ivory);B(10.5,1.14,26.15,4.32,.19,3.12,sea);
+   solid(10.5,29.6,6,.35,1.84,walnut);
+   for(const k of [-1,1]){
+    B(10.5+k,1.19,28.83,1.74,.3,.87,white);
+    table(10.5+3*k,28.8,1,1);D(10.5+3*k,1.12,28.8,.11,.55,metal);
+    D(10.5+3*k,1.5,28.8,.71,.47,warm,glow)
+   }
+   art(10.5,30.82,4.9);
+   // Raised lap pool with lit tile strips and a row of deck loungers.
+   const v=d-7.6;
+   solid(0,v,19,8,.32,ivory);B(0,.4,v,18.4,.04,7.4,0x208b98,alloy);
+   for(let j=0;j<50;j++)B(-8.5+random()*17,.427,v-3+random()*6,.2+random()*.83,.012,.042,0x76cbca);
+   for(const k of [-1,1]){
+    for(const i of [-2,0,2])seat(k*12.7,v+i,3.7,ivory);
+    plant(k*15.6,v);chandelier(k*7,v,1.14)
+   }
+   art(0,d-.41,8);label('COVE   /   01',0,3.72,17.75,3.7)
+  }else if(id==='customs'){
+   // Two lifts use the garage's live vehicle meshes and solid work bays.
+   desk(0,10,7.8,'SUJAL CUSTOMS');employee('Kabir','Workshop foreman','customs',0,11.24,3,0x24495a,1.55);
+   b.displays=[];
+   for(const k of [-1,1]){
+    const u=k*12,v=9.5;
+    solid(u,v,5.25,8,.24,iron);
+    for(const j of [-1,1]){
+     B(u+j*1.46,.35,v,.42,.1,7.6,accent,alloy);
+     B(u+j*2.4,1.78,v,.38,3.5,.44,blue,alloy);
+     B(u+j*2.4,3.55,v,.44,.16,.49,white,glow)
+    }
+    b.displays.push({car:{model:k<0?13:5,pos:new G.Vector3(x+s*u,.32,edge-s*v),h:s>0?0:pi,park:true,lean:0}});
+    label(k<0?'01   /   OFF ROAD':'02   /   PERFORMANCE',u,3.3,v+4.7,5.6);
+    solid(u,15,8,1,1.13,iron);B(u,1.2,15,8.1,.12,1.13,metal,alloy);
+    for(let i=-3;i<=3;i++)for(let j=0;j<3;j++)B(u+i,.31+j*.3,14.47,.92,.24,.06,0x9b442b,alloy);
+    for(let i=0;i<4;i++)D(u+6*k,.26+i*.38,15,1.15,.36,0x242629,satin);
+    block(u+6*k,15,1.2,1.2,1.55)
+   }
+   partition(19,-H+.4,H-.4,[[-11,3.8,'DESIGN'],[0,4,'DISPATCH'],[11,3.8,'LOUNGE']]);
+   conference(-11,25.5,7);salon(11,25.5);
+   table(0,25.5,5.5,2);screen(-1,25.5,.82);screen(1,25.5,.82);
+   bookcase(0,d-1.2,8);art(11,d-.42,6.7);art(-11,d-.42,6.7)
+  }else if(XionRetail.store(id)){
    XionRetail.furnish(b,{B,D,item,round,block,label,desk,employee,seat,table,plant,carpet,glow,satin,alloy})
   }else if(id==='hotel'){
    desk(0,10,8,'CHECK IN');employee('Riya','Concierge','hotel',0,11.15,1,0x6a2931,2);
@@ -3800,7 +3933,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
   }
   if(inside&&!contact&&!hint){
    const id=inside.spot.id;
-   hint=({motors:'Cars left · Bikes right · P to browse',threads:'Approach a rail or press P to try outfits',hotel:room?room+' · Back '+(room==='Deluxe'?'left':'right'):'Check in at reception · Restaurant straight ahead',
+   hint=({cove:'P · Rest or invite a friend · Study and suite beyond the hall',customs:'P · Workshop services and joint deliveries',motors:'Cars left · Bikes right · P to browse',threads:'Approach a rail or press P to try outfits',hotel:room?room+' · Back '+(room==='Deluxe'?'left':'right'):'Check in at reception · Restaurant straight ahead',
     bank:'Tellers ahead · ATMs on the right',police:'Public desk ahead · Dispatch in the back',
     house:'Protocol ahead · President through the central doors'})[id]||'Cashiers on either side · More supplies in the back'
   }

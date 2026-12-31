@@ -137,6 +137,17 @@ The following [Poly Haven assets](https://polyhaven.com/license) are available u
 
 Keep new scenery files in the offline list in sw.js. Increment the cache version when shipping changes.
 
+### Faiz and Sujal
+
+Play as **Faiz (1)** or **Sujal (3)**. Open **5 → Faiz & Sujal** to invite your best friend, chat, or take a job. Your friend follows on foot and rides with you in four-wheel vehicles. You can bring Sujal along on the South Docks investigation. Your friend steps away during family trips, flights, cab rides and bike rides, then rejoins you.
+
+- **Sujal’s Cove Villa** has a lounge, kitchen, study, bedroom and indoor pool. Press **P** inside to rest or visit Naina in the kitchen for breakfast.
+- **Sujal Customs** earns Sujal ₹50,000 per active minute. Park outside the shop and speak to Kabir at the front desk for a free nitro refill. Both properties are on the city map and phone.
+- **Two Keys** and **The Valley Run** alternate. Start at the villa, visit the workshop, then park a car together at South Docks. Finish inside Crown Grand for ₹25,000 each or park in Old village for ₹45,000 each. Use **N** at each stop to confirm the objective. The game saves each checkpoint and credits both bank accounts on completion.
+- Starting a delivery pauses the South Docks case. Finish the delivery or choose **Pause job** to reopen the case with **N**. Use **5 → Faiz & Sujal** to return to the delivery.
+
+Run `node tests/partners.cjs` to check the phone, passenger seat, staff services, story checkpoints and payouts.
+
 ### Xion City services
 
 Press **P** or tap the bank balance to open the city directory. Choose a destination and follow the GPS. Park outside and walk through the automatic doors. Press **P** near a member of staff or tap their name to use the counter. The indoor map shows staff in gold, your position in cyan and the exit in green. **M** still opens the city map. At South Docks, use **P** within 15 metres of the terminal marker.

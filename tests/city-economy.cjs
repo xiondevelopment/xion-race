@@ -17,7 +17,10 @@ eval(fs.readFileSync('retail.js','utf8')+'\n'+code.slice(code.indexOf('function 
 const places=['bank','hotel','police','food','gear','house','dock'].map((id,i)=>({id,x:i*100,z:0,title:id}));
 const venues={};
 const village={spot:{id:'village',title:'Old village'}},desk=createCityDesk(places,()=>{},venues,village),tick=n=>{now+=n;desk.tick(roam)},account=()=>JSON.parse(data).accounts[0];
-tick(0);tick(59999);desk.save();assert.equal(account().bank,0);tick(0);tick(1);assert.equal(account().bank,130000);assert.equal(JSON.parse(data).accounts[1].bank,0);
+tick(0);tick(59999);desk.save();assert.equal(account().bank,0);tick(0);tick(1);assert.equal(account().bank,130000);
+assert.equal(JSON.parse(data).accounts[2].bank,50000);
+assert.match(JSON.parse(data).accounts[2].log[0],/Sujal Customs/);
+assert.equal(JSON.parse(data).accounts[1].bank,0);
 roam.id=0;
 const click=s=>{let b=panel.items.find(x=>x.textContent.startsWith(s)&&x.onclick);assert(b,s);b.onclick()};
 function visit(i,service=places[i].id){if(panel.open)click('Close');roam.pos.x=i*100;venues.inside={spot:places[i]};venues.contact={service};desk.open()}
