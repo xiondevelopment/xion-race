@@ -68,7 +68,7 @@ function createAzurePalace({scene,night,dawn,wall,add,box,sheet,sign,lettering,f
  const sh=(x,z,w,d)=>sheet(ao,X+x,.087,Z+z,w,d,0xffffff,0,237);
  const glow=(x,y,z,intensity=36,dist=9)=>{
   fixture(X+x,y,Z+z,0xffd190,intensity,dist);
-  if(night)sheet(lightPool,X+x,.106,Z+z,dist,dist,lit,0,245)
+  sheet(lightPool,X+x,.106,Z+z,dist,dist,lit,0,245)
  };
  const label=(m,x,y,z,w,h,a=0,range=235)=>sign(m,X+x,y,Z+z,w,h,a,range);
  const img=(map,light=.14)=>material(.54,.08,{map,alphaTest:.42,emissive:0xffffff,emissiveMap:map,emissiveIntensity:light});

@@ -303,7 +303,7 @@ function createCityAirport(env){
     post(x*q,-4,.042,7.73,.55,silver);
     B(x*q,3.55,-4,.75,6.88,.83,alloy,brushed);W(x*q,-4,.64,.64);
     for(const s of [-1,1])env.rod([X(x*q),5.15,Z(-4)],[X(x*q+s*3.25),8.22,Z(-4)],.207,alloy);
-    if(night){F(x*q,.091,-4,14,16,0xffdbad,lightPool);fixture(X(x*q),6,Z(-4),0xffcf9e,86,14)}
+    {F(x*q,.091,-4,14,16,0xffdbad,lightPool);fixture(X(x*q),6,Z(-4),0xffcf9e,86,14)}
    }
   }
   W(0,0,9,.57,4).vehicleOnly=true;
@@ -409,7 +409,7 @@ function createCityAirport(env){
    for(let i=1;i<=3;i++){
     const u=q*(47+i*28);
     post(u,51,0,16,.32,alloy,brushed,570);B(u,16.15,51,4.54,.94,.61,ink,brushed);
-    light(u,15.61,51,4.22,.44);if(night)F(u,.097,67,37,42,0xffe3cb,lightPool)
+    light(u,15.61,51,4.22,.44);F(u,.097,67,37,42,0xffe3cb,lightPool)
    }
   }
   // Covered passenger boarding bridge with alternating glass bays.
