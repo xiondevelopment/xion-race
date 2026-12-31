@@ -290,14 +290,14 @@ function createPortAzure(){
  }
 
  scene.userData.xionCity=true;
- scene.userData.citySun=!night&&ultra?SD:null;
- scene.fog=new G.FogExp2(night?0x11203a:dawn?0xcfa78e:0x92aabc,low?.00199:mobileMode?.00182:night?.00161:.00152);
+ scene.userData.citySun=!night?SD:null;
+ scene.fog=new G.FogExp2(night?0x11203a:dawn?0xcfa78e:0x92aabc,night?.00161:.00152);
  const cityHaze=scene.fog.color.clone(),cityDensity=scene.fog.density;
  const ruralHaze=new G.Color(night?0x29394d:dawn?0x988782:0x8c9ea8);
  const skylight=new G.HemisphereLight(night?0x92a9ca:0xcad7e7,night?0x494d63:0xccbca1,0);
  scene.add(skylight);
  const sunlight=new G.DirectionalLight(night?0x95b7ff:lighting[5],night?.94:dawn?4.64:4.51);
- sunlight.castShadow=true;sunlight.shadow.mapSize.setScalar(min(R.capabilities.maxTextureSize||3072,mobileMode?1024:3072));
+ sunlight.castShadow=true;sunlight.shadow.mapSize.setScalar(min(R.capabilities.maxTextureSize,4096));
  Object.assign(sunlight.shadow.camera,{left:-83,right:83,top:83,bottom:-83,near:1,far:550});
  sunlight.shadow.bias=-.00012;sunlight.shadow.normalBias=.025;
  const cityFill=new G.HemisphereLight(night?0x9ebffc:0xd1e6ff,night?0x6e4761:0xbaad9f,night?.7:dawn?1.21:1.1);
@@ -314,8 +314,8 @@ function createPortAzure(){
  // Reuse a fixed number of lights so moving between blocks never changes
  // shader variants. Distant lamps keep their inexpensive ground decals.
  const fixtures=[],localLights=[];
- if(ultra){
-  for(let i=0;i<(mobileMode?1:3);i++){
+ {
+  for(let i=0;i<3;i++){
    const light=new G.PointLight(0xffffff,0,18,2);
    scene.add(light);localLights.push({light,source:null,fade:0})
   }
@@ -376,7 +376,7 @@ function createPortAzure(){
  function bake(){
   for(const b of batches.values()){
    const o=new G.InstancedMesh(b.g,b.m,b.items.length);
-   o.receiveShadow=true;o.castShadow=b.cast&&ultra;o.frustumCulled=false;
+   o.receiveShadow=true;o.castShadow=b.cast;o.frustumCulled=false;
    o.setColorAt(0,colour(0xffffff));o.count=0;scene.add(o);b.obj=o;tiles.push(b);
    o.instanceMatrix.setUsage(G.DynamicDrawUsage);o.instanceColor.setUsage(G.DynamicDrawUsage);
    // Cull large batches by neighbourhood first, retaining the per-object
@@ -398,7 +398,7 @@ function createPortAzure(){
   if(p.distanceToSquared(last)<49)return;last.copy(p);
   updateLandmarks(p);
   for(const b of tiles){
-   const o=b.obj,limit=(b.range*(low?.54:mobileMode?.73:1))**2;o.count=0;
+   const o=b.obj,limit=b.range**2;o.count=0;
    if(b.cells){
     for(const group of b.cells){
      const dx=max(0,abs(p.x-group.x)-48),dz=max(0,abs(p.z-group.z)-48);
@@ -429,7 +429,7 @@ function createPortAzure(){
  // Keep one continuous road surface across bridge seams and junctions.
  // World-space distances to the two street axes drive wheel and gutter wear.
  const patina=photoLoader.load('./scenery/patina.webp');patina.wrapS=patina.wrapT=G.RepeatWrapping;
- patina.anisotropy=min(mobileMode?2:8,R.capabilities.getMaxAnisotropy());
+ patina.anisotropy=R.capabilities.getMaxAnisotropy();
  // A continuous mineral surface across plinths, cast walls and benches.
  masonry.onBeforeCompile=s=>{
   s.uniforms.chalk={value:patina};
@@ -458,7 +458,7 @@ function createPortAzure(){
  // under trees and towers even on phones with realtime shadows disabled.
  const cityShade={value:null},rooflines=[];
  function bakeSun(){
-  const size=min(R.capabilities.maxTextureSize,mobileMode?1024:2048);
+  const size=min(R.capabilities.maxTextureSize,4096);
   const data=cv(size,size,(ctx,w,h)=>{
    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
    ctx.translate(w*.5,h*.5);ctx.scale(w/1280,h/1280);
@@ -509,7 +509,7 @@ function createPortAzure(){
   s.fragmentShader='varying vec2 survey; uniform sampler2D cityShade;\n'+s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    vec2 coordLight=vec2(survey.x,-survey.y)/1280.+.5;
    float occ=(1.-texture2D(cityShade,coordLight).r)*(1.-smoothstep(606.,636.,max(abs(survey.x),abs(survey.y))));
-   float farSun=${ultra?'mix(.36,1.,smoothstep(46.,82.,length(cameraPosition.xz-survey)))':'1.'};
+   float farSun=mix(.36,1.,smoothstep(46.,82.,length(cameraPosition.xz-survey)));
    reflectedLight.directDiffuse*=1.-.88*occ*farSun;
    reflectedLight.directSpecular*=1.-.93*occ*farSun;
    reflectedLight.indirectDiffuse*=1.-vec3(.42,.357,.27)*occ;
@@ -524,7 +524,7 @@ function createPortAzure(){
  const conditions=new G.Vector4(.08,1,0,.04);
  const asphalt=metal(night?0x8a929e:0xc6c4be,night?.91:.99,.025,{map:roadMat.map,normalMap:roadMat.normalMap,roughnessMap:roadMat.roughnessMap,envMapIntensity:night?.49:.64});
  asphalt.normalScale.setScalar(.92);
- asphalt.customProgramCacheKey=()=>['quayRoad',night,dawn,low,!!R.roadReflections].join('/');
+ asphalt.customProgramCacheKey=()=>['quayRoad',night,dawn,!!R.roadReflections].join('/');
  asphalt.onBeforeCompile=s=>{
   groundUV(s);
   s.uniforms.cityWeather={value:conditions};
@@ -610,7 +610,7 @@ function createPortAzure(){
    const v=159+rand()*16;ctx.fillStyle='rgb('+v+','+v+','+(v-2)+')';ctx.fillRect(i*128+1,j*128+1,126,126)
   }
   // Bevels and mineral flecks are baked once into the pavement map.
-  if(!low){
+  {
    const grain=mulb(819);
    for(let x=0;x<w;x+=128)for(let y=0;y<h;y+=128){
     ctx.fillStyle='#fff4';ctx.fillRect(x+2,y+2,124,2);ctx.fillRect(x+2,y+2,2,124);
@@ -695,7 +695,7 @@ function createPortAzure(){
    add(paint,arrow,x,.014,z,4,1,1.36,0xe4e1d8,Math.atan2(s*e.dz,-s*e.dx),205,false);
    const [mx,mz]=across(e,s===1?e.len*.68:e.len*.29,s*5.62);
    sheet(iron,mx,.012,mz,.89,.89,0xffffff,0,107);
-   if(!low)for(const k of [14.1,e.len-14.1]){
+   for(const k of [14.1,e.len-14.1]){
     const [px,pz]=across(e,k,10.96*s);
     for(let j=-1;j<=1;j++)box(px+e.dx*j*.58,.048,pz+e.dz*j*.58,.54,.023,.56,0xc39c5a,masonry,0,115,false)
    }
@@ -729,11 +729,11 @@ function createPortAzure(){
    stripe(e,s>0?14:l-14,s*4.9,.43,9.3,ivory);
    for(let j=-8;j<=8;j++)stripe(e,s>0?11.9:l-11.9,j*1.08,2.47,.48,ivory);
    // Recessed roadside drainage grates and amber centre reflectors.
-   if(!low){
+   {
     for(let k=23;k<l-17;k+=32){
      const [u,v]=across(e,k,s*10.12);
      box(u,.006,v,.84,.017,.44,0x333939,brushed,e.dz?pi/2:0,190,false);
-     if(!mobileMode)for(let j=-3;j<=3;j++){
+     for(let j=-3;j<=3;j++){
       const [gx,gz]=across(e,k+j*.102,s*10.12);
       box(gx,.017,gz,.036,.009,.41,0x858787,brushed,e.dz?pi/2:0,190,false)
      }
@@ -934,7 +934,7 @@ function createPortAzure(){
  // consuming the shared random sequence used by streets and collisions.
  // One skyline atlas for the lower part of glazed reflections. Use the
  // circuit's actual panorama above it without a second scene render.
- const skyline=cv(mobileMode?1024:2048,mobileMode?256:512,(ctx,w,h)=>{
+ const skyline=cv(2048,512,(ctx,w,h)=>{
   const r=mulb(7033);ctx.scale(w/2048,h/512);
   for(let row=0;row<3;row++){
    let x=-5;
@@ -963,13 +963,13 @@ function createPortAzure(){
  // with an inset to isolate the mip levels of neighbouring rooms.
  const roomsReady={value:0};
  const rooms=photoLoader.load('./scenery/interiors.webp',t=>{
-  t.anisotropy=min(mobileMode?2:8,R.capabilities.getMaxAnisotropy());
+  t.anisotropy=R.capabilities.getMaxAnisotropy();
   roomsReady.value=1
  });
  function glazing(mat,kind,cols,rows,round=false){
   const shop=kind===4,glass=kind<2;
   const inset=glass?'0.023,0.073':shop?'0.028,0.1':'0.16,0.163';
-  const detail=ultra||(!low&&!mobileMode);
+  const detail=true;
   mat.customProgramCacheKey=()=>['azureGlass',kind,+night,+dawn,+detail,+round].join('_');
   mat.onBeforeCompile=s=>{
    s.uniforms.glassTime={value:conditions};
@@ -1082,7 +1082,7 @@ function createPortAzure(){
  }
  function facade(kind){
   const glass=kind<2,shop=kind===4,tw=glass?8:shop?5:6,th=shop?1:6;
-  const tex=cv(mobileMode?512:1024,shop?256:mobileMode?512:1024,(ctx,w,h)=>{
+  const tex=cv(1536,shop?384:1536,(ctx,w,h)=>{
    const W=w/tw,H=h/th;
    const fill=(c,x,y,dx,dy)=>{ctx.fillStyle=c;ctx.fillRect(x,y,dx,dy)};
    const stone=['#334959','#7a8d97','#cabeb0','#955f47','#263340'][kind];
@@ -1166,25 +1166,25 @@ function createPortAzure(){
   const bay=kind<2?2.9:3.72;
   const count=max(1,Math.round(w/bay)),sideCount=max(1,Math.round(d/bay));
   // Deep piers on both street axes give the glazing a shadow line.
-  if(!low)for(const s of [-1,1]){
-   for(let i=0;i<=sideCount;i+=mobileMode?5:kind<2?3:4)
+  for(const s of [-1,1]){
+   for(let i=0;i<=sideCount;i+=(kind<2?3:4))
     box(x+s*(w/2+.1),mid,z+d*(i/sideCount-.5),.32,span,.39,tone,masonry,0,360);
-   if(kind!==2)for(let i=0;i<=count;i+=mobileMode?4:kind===3?3:2)
+   if(kind!==2)for(let i=0;i<=count;i+=(kind===3?3:2))
     box(x+w*(i/count-.5),mid,z+s*(d/2+.1),kind===3?.48:.17,span,.36,kind===3?tone:frame,masonry,0,360);
   }
-  if(!low&&kind===3)for(let i=2;i<floors;i+=3)
+  if(kind===3)for(let i=2;i<floors;i+=3)
    box(x,y+i*stepY,z,w+.62,.25,d+.62,cap,masonry,0,360);
   if(kind===2)for(let i=1;i<floors;i++){
    const level=y+i*stepY;
    box(x,level,edge+S*.64,w*.78,.24,1.48,0xd4cdc0,masonry,0,240);
    box(x,level+.61,edge+S*1.29,w*.78,.88,.075,0x536f79,brushed,0,220);
-   if(!low&&!mobileMode){
+   {
     box(x,level+1.09,edge+S*1.29,w*.78,.069,.113,frame,masonry,0,195);
     for(let k=-2;k<=2;k++)
      box(x+k*w*.193,level+.62,edge+S*.67,.095,1.04,1.31,cap,masonry,0,195);
    }
   }
-  if(low||desk)return;
+  if(desk)return;
   const storey=proxy;proxy=null;
   // Glazed double doors under the shop canopy, with a stone threshold.
   const door=x+w/12;
@@ -1195,7 +1195,7 @@ function createPortAzure(){
    box(door+s*.19,1.39,edge+S*.35,.047,.82,.09,cap,brushed,0,190);
   }
   fixture(door,2.48,edge+S*1.14,0xffc489,13,8);
-  if(ultra){
+  {
    // Illuminated soffit and a pair of deep-set metal window displays.
    box(door,2.685,edge+S*1.08,2.68,.039,.21,0xffe4bd,bright,0,180,false);
    for(const side of [-1,1]){
@@ -1216,9 +1216,9 @@ function createPortAzure(){
   if(x===80&&z===-371){
    asset='art-deco-skyscraper';height=256;reach=1360
   }else if(x< -90&&x> -150&&z>240&&z<290){
-   asset='abandoned-hospital-building';height=31;reach=405
+   asset='abandoned-hospital-building';height=31;reach=520
   }else if(x===119&&z===49||h<48&&kindOfBlock(x,z)){
-   asset='modern-apartment-building';height=min(44,w*1.25,d*1.46);reach=mobileMode?205:315
+   asset='modern-apartment-building';height=min(44,w*1.25,d*1.46);reach=425
   }else return null;
   const lot={asset,x,z,w,d,height,y,face,reach,active:false};
   landmarks.push(lot);return lot
@@ -1239,22 +1239,10 @@ function createPortAzure(){
    geo.translate(-centre.x,-geo.boundingBox.min.y,-centre.z);
    geo.scale(1/size.x,1/size.y,1/size.z);
    geo.computeBoundingSphere();
-   // The source maps are 2K. Limit resident texture memory per quality level.
-   const resized=new Map();
+   // Keep the original normal and packed material maps, including their mip chains.
    for(const slot of ['map','normalMap','roughnessMap','metalnessMap']){
     const t=mat[slot];if(!t)continue;
-    if(low&&slot!=='map'){mat[slot]=null;continue}
-    const limit=slot==='map'?(low?512:mobileMode?1024:2048):mobileMode?512:1024;
-    if(t.image.width>limit){
-     const original=t.image;
-     if(!resized.has(original)){
-      const canvas=document.createElement('canvas');canvas.width=canvas.height=limit;
-      const ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';
-      ctx.drawImage(original,0,0,limit,limit);resized.set(original,canvas)
-     }
-     t.image=resized.get(original)
-    }
-    t.anisotropy=min(mobileMode?2:8,R.capabilities.getMaxAnisotropy());t.needsUpdate=true
+    t.anisotropy=R.capabilities.getMaxAnisotropy();t.needsUpdate=true
    }
    mat.roughness=.86;mat.metalness=.21;mat.envMapIntensity=.95;
    if(night){mat.emissiveMap=mat.map;mat.emissive.setHex(0xd8e6ff);mat.emissiveIntensity=.103}
@@ -1263,7 +1251,7 @@ function createPortAzure(){
     mesh.name='Xion City / '+name;mesh.rotation.y=lot.face>0?0:pi;
     mesh.position.set(lot.x,lot.y-.16,lot.z);
     mesh.scale.set(lot.w*.977,lot.height,lot.d*.974);
-    mesh.visible=false;mesh.castShadow=ultra;mesh.receiveShadow=true;scene.add(mesh)
+    mesh.visible=false;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)
    }
    last.x=9999
   },undefined,()=>console.warn('Using local distance model for '+name))
@@ -1275,8 +1263,8 @@ function createPortAzure(){
    if(q.mesh)q.mesh.visible=q.active=dist<(q.reach+(q.active?42:0))**2
   }
  }
- const drum=new G.CylinderGeometry(.5,.5,1,mobileMode?24:48,1,true);
- const ring=new G.CylinderGeometry(.5,.5,1,mobileMode?24:48);
+ const drum=new G.CylinderGeometry(.5,.5,1,48,1,true);
+ const ring=new G.CylinderGeometry(.5,.5,1,48);
  const curved=glazing(metal(0xffffff,.39,.23,{map:fronts[1].map,emissiveMap:fronts[1].emissiveMap,emissive:fronts[1].emissive,emissiveIntensity:fronts[1].emissiveIntensity}),1,8,6,true);
  function terraces(x,z,w,d,y,top,h,kind){
   const seed=Math.floor(abs(x*31+z*17)),r=mulb(seed);
@@ -1290,7 +1278,7 @@ function createPortAzure(){
    const a=w*.417,b=d*.78;
    add(curved,drum,cx,(y+tall)/2,cz,a,tall-y,b,0xffffff,0,970);
    const count=Math.round((tall-y)/3.46);
-   for(let j=0;j<=count;j+=mobileMode?2:1){
+   for(let j=0;j<=count;j++){
     const height=y+(tall-y)*j/count;
     add(masonry,ring,cx,height,cz,a+.58,.165,b+.56,j%4===0?stone:rail,0,470,false);
     if(night&&j%4===0)add(bright,drum,cx,height-.14,cz,a+.12,.08,b+.13,0xffc38a,0,500,false)
@@ -1303,14 +1291,14 @@ function createPortAzure(){
    for(let i=2;i<floors;i+=3){
     box(x,y+i*pitch,z,w+.54,.135,d+.54,rail,brushed,0,420,false)
    }
-   if(!low)for(const s of [-1,1]){
+   for(const s of [-1,1]){
     const dx=s*(w*.5+.18);
     for(let k=-2;k<=2;k++){
      const offset=k*d*.148;
      box(x+dx,(y+top)/2,z+offset,.53,top-y,.18,rail,brushed,0,390,false)
     }
    }
-  }else if(!low){
+  }else {
    // Stone returns and recessed shadow lines on the old town cornices.
    for(const s of [-1,1]){
     for(let k=1;k<floors;k+=2){
@@ -1402,8 +1390,8 @@ function createPortAzure(){
   if(retail)frontage(x,z,w,d,y,top,kind,S,tone,desk);
   if(!lot)terraces(x,z,w,d,y,top,h,kind);
   box(x,h+1.42,z,w*.38,3,d*.43,0x73777c,masonry,0,700);
-  if(!low)box(x,h+3,z,w*.39,.21,d*.44,ink,masonry,0,360);
-  if(!low&&!mobileMode)for(const s of [-1,1]){
+  box(x,h+3,z,w*.39,.21,d*.44,ink,masonry,0,360);
+  for(const s of [-1,1]){
    box(x+s*w*.094,h+3.37,z,w*.137,.63,d*.29,0x9da5a4,masonry,0,360);
    add(brushed,cyl,x+s*w*.094,h+3.72,z,w*.1,.12,w*.1,0x313d43,0,210)
   }
@@ -1417,7 +1405,7 @@ function createPortAzure(){
  // rounded crown at street distance, and on the outer sprays of the mesh.
  const avenueReady={value:0};
  const avenue=photoLoader.load('./scenery/avenue.webp',map=>{
-  map.anisotropy=mobileMode?1:4;
+  map.anisotropy=R.capabilities.getMaxAnisotropy();
   avenueReady.value=1;
   for(const b of canopy)if(b.crown&&b.far){
    b.far.geometry=b.crown;b.far.material=branches
@@ -1479,7 +1467,7 @@ function createPortAzure(){
   }
   if(!G.GLTFLoader)return;
   Promise.all([new G.GLTFLoader().loadAsync('./scenery/woodland.glb'),photoLoader.loadAsync('./scenery/boughs.webp')]).then(([model,map])=>{
-   map.encoding=G.sRGBEncoding;map.flipY=false;map.anisotropy=mobileMode?1:4;
+   map.encoding=G.sRGBEncoding;map.flipY=false;map.anisotropy=R.capabilities.getMaxAnisotropy();
    const m=new G.MeshStandardMaterial({map,alphaTest:.478,side:G.DoubleSide,roughness:.86,vertexColors:true});
    // Cut the shadow out of the same foliage atlas as the visible branches.
    const foliageDepth=new G.MeshDepthMaterial({map,alphaTest:.465,side:G.DoubleSide,depthPacking:G.RGBADepthPacking});
@@ -1518,7 +1506,7 @@ function createPortAzure(){
     const src=model.scene.getObjectByName('tree'+b.id);
     if(!src)continue;
     lastTrees.x=9999;b.near=instances(src.geometry,m,b.capacity);
-    b.near.castShadow=ultra;b.near.customDepthMaterial=foliageDepth;
+    b.near.castShadow=true;b.near.customDepthMaterial=foliageDepth;
     b.near.count=b.capacity;b.near.setColorAt(0,colour(0xffffff));b.near.count=0
    }
   }).catch(()=>console.warn('City using tree atlas'))
@@ -1533,8 +1521,8 @@ function createPortAzure(){
    const stands=C.position.x<120?[b.items]:C.position.x>1100?[b.rural]:[b.items,b.rural];
    for(const stand of stands)for(const t of stand){
     const dx=C.position.x-t.x,dz=C.position.z-t.z,d2=dx*dx+dz*dz;
-    if(d2>(mobileMode?270:465)**2)continue;
-    const range=b.crown&&avenueReady.value?(low?22:mobileMode?34:49):(low?23:mobileMode?43:t.nearTint?51:81);
+    if(d2>550**2)continue;
+    const range=b.crown&&avenueReady.value?68:(t.nearTint?72:106);
     const near=b.near&&d2<range*range,o=near?b.near:b.far;
     if(o.count>=b.capacity)continue;
     dummy.position.set(t.x,t.y??.034,t.z);dummy.rotation.set(0,near?t.angle:Math.atan2(dx,dz),0);
@@ -1589,7 +1577,7 @@ function createPortAzure(){
     const balcony=i%4===0||i===n,y=5+i*3.44;
     const a=balcony?25.6:23.9,b=balcony?30.8:29;
     add(masonry,ring,u,y,v,a,balcony?.48:.23,b,pearl,0,balcony?920:540,false);
-    if(balcony||!mobileMode)add(brushed,drum,u,y+.63,v,a-.34,.72,b-.34,0x567480,0,510,false);
+    add(brushed,drum,u,y+.63,v,a-.34,.72,b-.34,0x567480,0,510,false);
     if(balcony)add(bright,drum,u,y-.23,v,a+.04,.09,b+.04,0xffcd89,0,740,false)
    }
    for(let j=0;j<24;j++){
@@ -1679,7 +1667,7 @@ function createPortAzure(){
   uvBox.setXY(i,(end?0:roof?.5:0)+uvBox.getX(i)*(end||roof?.499:1),(end||roof?0:.5)+uvBox.getY(i)*.499)
  }
  for(const [name,base] of [['AZURE','#126471'],['KORAL','#a43f25'],['NORTHLINE','#253e60'],['PACIFIC','#9a8349'],['SEAWAY','#708180']]){
-  const map=cv(mobileMode?512:1024,mobileMode?256:512,(c,w,h)=>{
+  const map=cv(1024,512,(c,w,h)=>{
    c.scale(w/1024,h/512);
    const rect=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
    rect(base,0,0,1024,512);
@@ -1719,8 +1707,8 @@ function createPortAzure(){
     c.save();c.translate(u,u===758?199:408);c.rotate(pi/4);rect('#eee9c7',-14,-14,28,28);rect('#f39c27',-11,-11,22,22);c.restore()
    }
   });
-  map.anisotropy=min(6,R.capabilities.getMaxAnisotropy());
-  freight.push(metal(0xffffff,.68,.23,{map,...(low?{}:{bumpMap:map,bumpScale:.025})}))
+  map.anisotropy=R.capabilities.getMaxAnisotropy();
+  freight.push(metal(0xffffff,.68,.23,{map,bumpMap:map,bumpScale:.025}))
  }
  const yardMat=tiled(metal(0x95938c,.87,.04,{map:stoneTex,bumpMap:patina,bumpScale:.035}),17,19);
  const terminalSigns=['FAIZ    /    WEST  01','FAIZ    /    EAST  02'].map(t=>lettering(t,'#102c38','#ffe4a5'));
@@ -1792,7 +1780,7 @@ function createPortAzure(){
  }
  function workPort(a){
   for(const {x,z,travel,lift,cables,phase} of hoists){
-   travel.visible=(a.pos.x-x)**2+(a.pos.z-z)**2<(mobileMode?237:425)**2;
+   travel.visible=(a.pos.x-x)**2+(a.pos.z-z)**2<425**2;
    if(!travel.visible)continue;
    const t=a.worldT*.196+phase;
    travel.position.set(x,28.7,z+29+39*sin(t));
@@ -1846,7 +1834,7 @@ function createPortAzure(){
       wall(px,pz+k*2.7,12.18,2.51,levels*2.91)
      }
      shade(px,pz+1.35,21,10.4);
-     if(!low)for(const t of [-1,1])stripe(s*u+t*6.62,v+1.35,.11,6.34)
+     for(const t of [-1,1])stripe(s*u+t*6.62,v+1.35,.11,6.34)
     }
    }
    gantry(x+s*24,z+35,s);
@@ -1956,7 +1944,7 @@ function createPortAzure(){
  const garden=mulb(86312);
  const needles=new G.BufferGeometry(),shoots=[],hues=[];
  const foliage=new G.MeshLambertMaterial({vertexColors:true,side:G.DoubleSide});
- for(let i=0;i<(mobileMode?21:42);i++){
+ for(let i=0;i<42;i++){
   const a=i*2.39996,reach=.24+garden()*.74,height=.5+.48*(1-reach)+garden()*.35;
   const light=.68+.5*garden(),blade=.034+garden()*.055;
   const pt=(t,k)=>{
@@ -1976,7 +1964,7 @@ function createPortAzure(){
   for(let j=-d*.5+.51;j<d*.5;j+=.87)
    for(const t of [-1,1])tuft(u+t*.48,y,v+j,.79,.58+.28*garden())
  }
- const pool=new G.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:ultra?.29:.56,color:0x0e1724,map:cv(128,256,c=>{
+ const pool=new G.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.29,color:0x0e1724,map:cv(128,256,c=>{
   const fog=c.createRadialGradient(64,69,5,64,69,63);
   fog.addColorStop(0,'#ffffffc9');fog.addColorStop(.65,'#ffffff8c');fog.addColorStop(1,'#ffffff00');
   c.fillStyle=fog;c.fillRect(0,0,128,135);
@@ -2148,7 +2136,7 @@ function createPortAzure(){
      fixture(u,3.66,mid,0xffd6a5,41,9)
     }
    }
-   if(!low)for(let j=0;j<6;j++)box(face+side*(.47+j*.62),3.774,mid,.096,.13,module,0x4d3225,masonry,0,149,false)
+   for(let j=0;j<6;j++)box(face+side*(.47+j*.62),3.774,mid,.096,.13,module,0x4d3225,masonry,0,149,false)
   }
   box(x+side*1.89,4.5,z,16.68,1.07,d+.86,accent);
   box(x+side*1.89,5.06,z,16.95,.13,d+1.12,bronze,brushed);
@@ -2354,7 +2342,7 @@ function createPortAzure(){
   })
  }
  const central=[loop(2,3,4,6),loop(4,1,6,5,true),loop(3,4,5,6),loop(4,3,7,7),loop(2,1,4,7,true)];
- for(let j=0;j<(low?62:mobileMode?94:143);j++){
+ for(let j=0;j<143;j++){
   let i=rand()*7|0,k=min(8,i+1+(rand()*4|0)),a=rand()*7|0,b=min(8,a+1+(rand()*4|0));
   if(a<=2&&b>=3){i-=i%2;k+=k%2}
   const path=j<15?central[j%5]:loop(i,a,k,b,j%2);
@@ -2677,7 +2665,7 @@ function createPortAzure(){
     c.h=v.h;c.v=frozen?0:v.v;c.pos.copy(v.pos).setY(0);c.roll=v.lean;
     c.m.tail.emissiveIntensity=want<v.v?4.1:1;
     for(const w of c.m.wh)w.sp.rotation.x+=dt*c.v/w.r;
-    c.m.g.visible=c.m.contact.visible=d2<(mobileMode?112:210)**2;sync(c)
+    c.m.g.visible=c.m.contact.visible=d2<210**2;sync(c)
    }else fleet.vehicle(v,d2);
   }
   for(const v of parked)fleet.vehicle(v,v.pos.distanceToSquared(a.pos));
@@ -2945,7 +2933,6 @@ function createPortAzure(){
  }
  function beginLife(a){
   document.body.classList.add('inPort');
-  a.padLabels=[$('walkPad').querySelector('[data-w="ShiftLeft"]'),$('walkPad').querySelector('[data-w="Space"]')];
   $('portHud').classList.remove('hide');
   a.visited=new Set();try{a.visited=new Set(JSON.parse(localStorage.getItem('xion.port.places')||'[]'))}catch{}
   destination(a,null);a.navTime=0;
@@ -2976,14 +2963,10 @@ function createPortAzure(){
  }
  function endLife(a){
   cabs.reset();rides.reset();gangs.reset();
-  a.padLabels[0].textContent='Run';a.padLabels[1].textContent='Jump';
   closeMap(a);document.body.classList.remove('inPort');$('portHud').classList.add('hide');
   for(const c of a.traffic)c.m.g.visible=c.m.contact.visible=true
  }
  function life(a,dt,frozen,guard){
-  if(a.wasDriving!==!!a.car){
-   a.wasDriving=!!a.car;a.padLabels[0].textContent=a.car?'Boost':'Run';a.padLabels[1].textContent=a.car?'Drift':'Jump'
-  }
   roadLife(a,dt,frozen,guard);rides.driver(a,dt);gangs.tick(a,frozen?0:dt,guard);navigation(a);
   pin.position.y=3.45+.44*sin(a.time*2.83);pin.rotation.y=a.time*1.97
  }
@@ -3067,7 +3050,7 @@ function createPortAzure(){
  waterfront();
  // A small group of windblown leaves in each tree well at walking
  // distance. Use one instanced cutout batch for the whole city.
- if(!low){
+ {
   const r=mulb(7434);
   const scatter=cv(512,512,c=>{
    for(let i=0;i<57;i++){
@@ -3146,7 +3129,7 @@ function createCityDesk(places,navigate,venues,village){
  styles.textContent=`
 #roam #venueAction{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:9;max-width:48vw;border:1px solid #efcb80;background:#f4d492;color:#16212b;border-radius:9px;padding:9px 15px;font:700 13px system-ui;box-shadow:0 3px 13px #0006}
 #roam #venueAction:disabled{background:#091c28e8;border-color:#f4d49266;color:#fff4dc;opacity:1;pointer-events:none;font-weight:500}
-@media(max-height:560px),(pointer:coarse){#roam #venueAction{top:16%;bottom:auto;font-size:11px;max-width:41vw;padding:5px 8px}}
+@media(max-height:560px){#roam #venueAction{top:16%;bottom:auto;font-size:11px;max-width:41vw;padding:5px 8px}}
 #roam:has(#portMap:not(.hide)) #venueAction{display:none}
 `;
  $('portHud').append(styles,prompt);
@@ -3276,7 +3259,7 @@ function createCityDesk(places,navigate,venues,village){
    else{buy('First aid kit',750,()=>p.kits++);buy('Travel pack · 3 kits',1950,()=>p.kits+=3)}
   }else if(here?.id==='village')el('p','Visit the four market stalls north of the well. Press P to speak with the sellers.');
   else if(id==='dock')el('p','Faiz Logistics · Freight terminals 01 and 02');
-  else el('p',here?venues.hint+' · Approach a member of staff and press P.':'Choose a GPS destination and enter on foot. Press P or tap the staff name at the counter.');
+  else el('p',here?venues.hint+' · Approach a member of staff and press P.':'Choose a GPS destination and enter on foot. Press P or click the staff name at the counter.');
   for(const [item,label,hp] of [['food','Meal',25],['kits','First aid',65]])if(p[item]){
    action(label+' × '+p[item]+' · +'+hp+' HP',()=>{
     if(a.law.health>=100)return 'Already at full health';
@@ -3336,8 +3319,8 @@ function createCityDesk(places,navigate,venues,village){
 // In each plan u runs to the visitor's right and v runs inward from the door.
 function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,occl,lightPool}){
  const G=THREE,pi=Math.PI,{abs,min,max,hypot,sin,cos}=Math;
- const buildings=[],cube=new G.BoxGeometry(),round=new G.CylinderGeometry(.5,.5,1,low?10:20);
- const globe=new G.SphereGeometry(.5,low?7:12,low?5:8),board=new G.PlaneGeometry();
+ const buildings=[],cube=new G.BoxGeometry(),round=new G.CylinderGeometry(.5,.5,1,20);
+ const globe=new G.SphereGeometry(.5,12,8),board=new G.PlaneGeometry();
  const decal=new G.PlaneGeometry().rotateX(-pi/2);
  const ivory=0xffefcf,oak=0x81452e,walnut=0x492e25,gold=0xe2b468,iron=0x22303b,sea=0x20665f;
  const warm=0xffdda2,white=0xfaf8ed,blue=0x99dfff;
@@ -3462,7 +3445,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
   }
   function plant(u,v){
    block(u,v,.72,.72,.81);D(u,.42,v,.69,.73,walnut,satin);D(u,.8,v,.74,.08,metal);
-   for(let i=0;i<(low?6:12);i++){
+   for(let i=0;i<12;i++){
     const r=i*2.4,h=.66+random()*.87;
     item(globe,satin,u+cos(r)*.24,.78+h*.36,v+sin(r)*.24,.27,h,.13,[0x2b7045,0x779552,0x214f41][i%3],r,-.24-random()*.7)
    }
@@ -3714,13 +3697,13 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
       const y=.28+i*.48;
       B(u,y,v,1.98,.07,length,ivory);
       // Stock both faces. Keep the nearest shelf edges and use fewer packs on phones.
-      const pitch=mobileMode?.94:.56;
+      const pitch=.56;
       for(let t=14.3;t<d-8.2;t+=pitch){
        const tint=palette[(Math.floor(t*.41)+i+col)%4],h=.24+random()*.14;
        for(const side of [-1,1]){
         const a=u+side*.83;
         item(food&&i===3?globe:cube,satin,a,y+h/2+.04,t,.27,h,pitch*.86,tint);
-        if(!mobileMode&&i!==3)B(a+side*.136,y+.2,t,.018,.088,pitch*.52,white)
+        if(i!==3)B(a+side*.136,y+.2,t,.018,.088,pitch*.52,white)
        }
       }
      }
@@ -3742,7 +3725,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
  // the end of the desk and greeting a visitor. Walking cycles follow distance.
  function shift(b,p,u,v,t,dt){
   const dx=u-p.u,dz=p.v-v,dist=hypot(dx-p.offset,dz);
-  if(dist>(mobileMode?23:33)){
+  if(dist>33){
    if(p.actor?.g.parent)b.root.remove(p.actor.g);
    return
   }
@@ -3777,7 +3760,7 @@ function createCityVenues({scene,wall,box,front,night,colour,lettering,fixture,o
    const inBounds=abs(u)<b.w/2&&v>0&&v<b.d;
    b.portal.visible=inBounds||distance<98;
    const shop=XionRetail.store(b.spot.id);
-   const draw=inBounds||v<1&&distance<(shop?(mobileMode?39:58):(mobileMode?30:44));
+   const draw=inBounds||v<1&&distance<(shop?58:44);
    if(draw&&!b.root)furnish(b);
    if(b.root){
     if(!draw&&b.root.parent)b.portal.remove(b.root);
@@ -3915,7 +3898,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
  function texture(name){
   const map=photoLoader.load('./scenery/'+name+'.webp');
   map.wrapS=map.wrapT=G.RepeatWrapping;map.encoding=G.sRGBEncoding;
-  map.anisotropy=min(mobileMode?2:8,R.capabilities.getMaxAnisotropy());return map
+  map.anisotropy=R.capabilities.getMaxAnisotropy();return map
  }
  // Shared photographs are projected in metres. On cliff faces the stone
  // coordinates switch to the two vertical planes to avoid texture streaks.
@@ -3994,7 +3977,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
     float strata=smoothstep(.22,.92,stone*.69+fissure*.31);
     vec3 mineral=vec3(.78,.745,.68)*pow(max(.06,stone),3.7)*(.56+.51*strata)*(.4+.71*fissure);
   `;
-  const detail=low?'':`
+  const detail=`
     vec3 dpX=dFdx(-vViewPosition),dpY=dFdy(-vViewPosition);
     vec3 vx=cross(dpY,normal),vy=cross(normal,dpX);
     float det=dot(dpX,vx);
@@ -4094,7 +4077,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    }
    for(let y=0;y<h;y+=32){c.fillStyle='#351b13a1';c.fillRect(0,y,w,2)}
   });
-  const repeat=(map,u,v,rough=.87,bump=.021)=>tiled(metal(0xffffff,rough,0,{map,bumpMap:low?null:map,bumpScale:bump}),u,v);
+  const repeat=(map,u,v,rough=.87,bump=.021)=>tiled(metal(0xffffff,rough,0,{map,bumpMap:map,bumpScale:bump}),u,v);
   function weather(base,key,amount){
    return surface(base,key,`
      vec3 n=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));
@@ -4157,7 +4140,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
  // falls away into a second, densely wooded ridge.
  const lookout=x=>smooth(1440,1524,x)*(1-smooth(1604,1690,x));
  const shelf=x=>8.48*hypot(1,slope(x))+lookout(x)*17;
- const step=low?12:6;
+ const step=6;
  const bands=[0,6,9,11,13,15,18,21,24,26,28,30,33,37,42,48,56,65,76,89,106,127,154,188,229,278,337,412,510,631,774,955,1182,1450];
  const cols=[...bands.slice(1).reverse().map(x=>-x),...bands],N=cols.length;
  const random=mulb(51827),noiseTable=Float32Array.from({length:65536},()=>random()*2-1);
@@ -4229,7 +4212,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   // Very distant stands follow the terrain strips, so the valley stays
   // wooded beyond the range used for detailed roadside models.
   const overlook=start>1200&&start<2250;
-  const random=mulb(4408+start),count=low?112:mobileMode?184:overlook?685:295;
+  const random=mulb(4408+start),count=overlook?685:295;
   const far=new G.InstancedMesh(canopy[4].g,leaf,count*2),evergreen=colour(0x777e7e);
   let total=0;
   for(let j=0;j<count;j++){
@@ -4313,7 +4296,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    for(let k=0;k<2;k++)put(tuft,grassMat,x,y+h*.015,z,h,h,h,tint,angle+k*pi/2)
   }
   function roadside(){
-   const sand=desert((lo+hi)/2),pine=forest((lo+hi)/2),density=low?.39:mobileMode?.65:1;
+   const sand=desert((lo+hi)/2),pine=forest((lo+hi)/2),density=1;
    // Sample across the slope instead of planting in straight lines. Tall
    // stands give way to open vistas on the downhill side of Kesar Pass.
    for(const side of [-1,1]){
@@ -4328,7 +4311,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      tree(x,z,h,conifer?(rng()<.46?4:5):rng()<.5?0:2,y-.14)
     }
     // Distant tree lines are grouped into a handful of static draw calls.
-    for(let n=0;n<(low?15:mobileMode?32:53);n++){
+    for(let n=0;n<53;n++){
      const tx=lo+rng()*(hi-lo),dist=width(tx)+36+Math.pow(rng(),1.36)*296;
      if(desert(tx)>.54||tx>4620||noise(tx*.026,dist*.019)<-.41)continue;
      const count=2+floor(rng()*6)+(tx>1150&&tx<2100&&side<0?6:0);
@@ -4341,7 +4324,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      }
     }
     // Crumbling rock faces, scree fans and wind-blown grass along the verge.
-    for(let i=0;i<(low?10:mobileMode?17:24);i++){
+    for(let i=0;i<24;i++){
      const x=lo+rng()*(hi-lo);
      if(x>4500)continue;
      const off=(side<0?shelf(x):8.6*hypot(1,slope(x)))+14+rng()**2*59;
@@ -4402,7 +4385,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      for(let j=0;j<8;j++)boulder(tx+rng()*2,0,tz-rng()*2.5,1+rng()*1.7)
     }
     // Small loose stones in the open walking strip.
-    for(let i=0;i<(low?8:19);i++){
+    for(let i=0;i<19;i++){
      const tx=x+2*rng(),tz=edge(tx)+rng()*6.5;
      boulder(tx,-.021,tz,.043+rng()**2*.124)
     }
@@ -4531,7 +4514,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
      tree(tx,tz,1.4+rng()*.98,6,0);
      if(rng()>.6)tree(tx,tz,5.3+rng()*3.5,rng()<.5?0:1,0)
     }
-    for(let i=0;i<(low?6:24);i++){
+    for(let i=0;i<24;i++){
      const q=px+(rng()-.5)*(w*.5-2),pz=e+face*(2.85+rng()*max(1,length-4.3));
      bunch(q,.015,pz,.17+.35*rng())
     }
@@ -4786,7 +4769,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
    label('OLD VILLAGE',X-147.63,6.42,Z,13,-pi/2);
    label('XION CITY   ←',X-146.37,6.42,Z,13,pi/2);
    // Orchard and pine windbreak behind the paddocks and outer terraces.
-   for(let i=0;i<(low?70:160);i++){
+   for(let i=0;i<160;i++){
     const u=(rng()-.5)*438,side=i%2?1:-1;
     const x=X+u,z=Z+side*(138+rng()*91),y=ground(x,z);
     const height=8+12*rng(),angle=rng()*pi;
@@ -4807,8 +4790,8 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   for(const {geo,mat,items,fine} of groups.values()){
    const batch=new G.InstancedMesh(geo,mat,items.length);
    items.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)});
-   batch.frustumCulled=false;batch.receiveShadow=ultra;
-   batch.castShadow=ultra&&!mobileMode&&mat!==occl&&mat!==lightPool&&geo!==board&&mat!==leaf&&mat!==grassMat;
+   batch.frustumCulled=false;batch.receiveShadow=true;
+   batch.castShadow=mat!==occl&&mat!==lightPool&&geo!==board&&mat!==leaf&&mat!==grassMat;
    batch.matrixAutoUpdate=false;group.add(batch);
    if(fine)section.details.push(batch)
   }
@@ -4821,7 +4804,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   const mane=metal(0x302221),sock=metal(cream);
   function part(p,geo,m,x,y,z,w,h,d,pitch=0){
    const o=new G.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.x=pitch;
-   o.castShadow=ultra;p.add(o);return o
+   o.castShadow=true;p.add(o);return o
   }
   const ball=(p,m,...args)=>part(p,crown,m,...args);
   ball(g,coat,0,1.22,0,.72,.81,1.78);
@@ -4856,7 +4839,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
  function animateHorses(a){
   for(const h of horses){
    const {g,neck,tail,legs,x,z,index}=h,t=a.worldT+index*4.1;
-   g.visible=hypot(a.pos.x-x,a.pos.z-z)<(mobileMode?43:74);
+   g.visible=hypot(a.pos.x-x,a.pos.z-z)<74;
    if(!g.visible)continue;
    const phase=t*.18,walk=max(0,cos(phase)*2-1);
    neck.rotation.x=.14+1.29*smooth(-.55,.12,-cos(phase))+.032*sin(t*4.3);
@@ -4874,7 +4857,7 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   for(const [i,p] of people.entries()){
    const t=a.worldT+i*5.2,phase=p.walk?t*1.16%(p.walk*2):0;
    const x=p.x+(p.walk?p.walk*.5-abs(phase-p.walk):0),z=p.z,d=hypot(a.pos.x-x,a.pos.z-z);
-   if(d>(mobileMode?32:58)){if(p.rig?.g.parent)root.remove(p.rig.g);continue}
+   if(d>58){if(p.rig?.g.parent)root.remove(p.rig.g);continue}
    if(!p.rig)p.rig=XionCrew.resident(p.skin,i+Math.floor(i/3),[p.coat,0xffcf7d,0x302d33,0xeadfcf,0x413429],0,i%3===1?'summer':'field');
    const rig=p.rig;
    if(!rig.g.parent)root.add(rig.g);
@@ -4905,15 +4888,15 @@ function createOldVillage({scene,wall,night,colour,lettering,fixture,occl,lightP
   for(const s of sections){
    const distance=max(0,s.lo-x,x-s.hi);
    if(s.type==='terrain'){
-    const range=low?780:mobileMode?1000:1480;
+    const range=1480;
     if(!s.built&&(distance<240||distance<range+192&&terrainBudget>0)){
      terrainStrip(s.lo,s.hi,s.group);s.built=true;terrainBudget--
     }
     s.group.visible=distance<range;continue
    }
    if(!s.built&&(distance<128||distance<620&&budget>0)){build(s);budget--}
-   s.group.visible=distance<(low?245:mobileMode?355:520);
-   for(const batch of s.details)batch.visible=distance<96&&!low
+   s.group.visible=distance<520;
+   for(const batch of s.details)batch.visible=distance<96
   }
   if(x>X-520)for(const move of moving)move(a.worldT);
   animateHorses(a);residents(a)
@@ -4958,7 +4941,7 @@ function createStreetRivals(scene,resolve){
   {id:'vipers',title:'Harbour Vipers',area:'South Docks',x:527,z:481,color:'#ff5161',coat:0x9c2438,trim:0xffb685},
   {id:'wolves',title:'Ridge Wolves',area:'Old village',x:4835,z:177,color:'#38e3cf',coat:0x155b5c,trim:0x5be4ce}
  ];
- const count=low||mobileMode?2:3,roster=[],active=[],score=[0,0];
+ const count=3,roster=[],active=[],score=[0,0];
  const rng=mulb(7196);
  let ground=null,phase='',elapsed=0,round=0,winner=-1;
  function member(team,i){

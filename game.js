@@ -48,7 +48,14 @@ if(mobileMode){
 }
 const ultra=graphics==='ultra',low=graphics==='low';
 const R=new THREE.WebGLRenderer({canvas:$('g'),antialias:true,powerPreference:'high-performance'});
+// Free Roam keeps the desktop framebuffer at native display density. Never
+// infer a phone from a narrow window or from a touch-capable PC display.
+const roamFramebufferLimit=(()=>{
+ const gl=R.getContext(),viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+ return Math.min(R.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),viewport[0],viewport[1])
+})();
 function renderCap(){
+ if(R.freeRoamUltra)return Math.min(Math.max(1,devicePixelRatio),roamFramebufferLimit/Math.max(1,innerWidth,innerHeight));
  if(!mobileMode)return clamp(devicePixelRatio,1,2);
  const budget=low?760000:ultra?2450000:navigator.deviceMemory<=3?1000000:1800000;
  return Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
@@ -2097,6 +2104,11 @@ function pickMode(m){
  if(m==='wifi'&&RACE_MODE==='fight'){$('modePick').value='grandprix';$('modePick').onchange()}
  if(previous!==fightWanted()&&$('modePick').onchange)toggleBattleMenu();
  const cityMode=m==='world';
+ const restricted=cityMode&&mobileMode;
+ document.body.classList.toggle('worldRestricted',restricted);
+ $('worldPC').hidden=!cityMode;
+ $('worldPC').textContent=restricted?'Free Roam requires a PC with a keyboard and mouse.':'PC  /  ULTRA     ·     Keyboard + mouse';
+ $('openWorld').disabled=restricted;
  document.body.classList.toggle('azureMenu',cityMode);
  $('worldLocation').classList.toggle('hide',!cityMode);
  $('portHours').classList.toggle('hide',!cityMode||$('worldPick').value!=='city');
@@ -2106,7 +2118,7 @@ function pickMode(m){
  menuModes.forEach(v=>$(v+'Tab').setAttribute('aria-pressed',v===m));
  $('go').classList.toggle('hide',m!=='race'&&!easy);
  $('go').firstChild.nodeValue=easy?'Start drive ':'Start race ';
- $('openWorld').classList.toggle('hide',m!=='world');
+ $('openWorld').classList.toggle('hide',!cityMode||restricted);
  $('wifiBtn').classList.toggle('hide',m!=='wifi');
  $('format').classList.toggle('hide',m==='world'||easy);
  $('modeInfo').classList.toggle('hide',m==='race');
@@ -2631,28 +2643,14 @@ function hazardTick(dt,p){hazardShake=Math.max(0,hazardShake-dt);hazardZoom=Math
 }
 let lastDraw=-100,loadingNext=false,pauseDraw=-1000;
 addEventListener('pageshow',e=>{if(e.persisted)loadingNext=false});
-function adjustResolution(now,city){
+function adjustRaceResolution(now){
  perfFrames++;
  if(now-perfStart<=2500)return;
  const fps=perfFrames*1000/(now-perfStart),cap=renderCap();
+ const floor=Math.min(cap,Math.max(1,cap*.66));
  let next=renderScale;
- // Keep textures and detail intact. Only scale the framebuffer when sustained
- // frame times need it, with headroom before stepping back up.
- if(city&&!mobileMode){
-  // Stay at one render pixel per CSS pixel on typical desktops.
-  // Leave a lower fallback for 4K displays and genuinely slow GPUs.
-  const native=Math.min(cap,1,Math.sqrt(2304000/(innerWidth*innerHeight)));
-  const floor=Math.max(.68,cap*.64,native*.84);
-  const target=Math.max(native,floor);
-  if(fps<25)next=Math.max(floor,renderScale-.08);
-  else if(renderScale>target&&fps<42)next=Math.max(target,renderScale-.09);
-  else if(renderScale<target&&fps>35)next=Math.min(target,renderScale+.06);
-  else if(fps>56)next=Math.min(cap,renderScale+.05)
- }else{
-  const floor=city?Math.min(cap,Math.max(.68,cap*.64)):Math.min(cap,Math.max(1,cap*.66));
-  if(fps<28)next=Math.max(floor,renderScale-.12);
-  else if(fps>44)next=Math.min(cap,renderScale+.05)
- }
+ if(fps<28)next=Math.max(floor,renderScale-.12);
+ else if(fps>44)next=Math.min(cap,renderScale+.05);
  if(Math.abs(next-renderScale)>.01){
   renderScale=next;R.setPixelRatio(renderScale);R.setSize(innerWidth,innerHeight)
  }
@@ -2666,13 +2664,11 @@ function frame(){requestAnimationFrame(frame);const now=performance.now();
  }
  if(mobileMode&&mode==='menu'&&!introOn&&!garageOpen&&now-lastDraw<31)return;
  lastDraw=now;
- if(mobileMode||roam?.city||renderScale!==renderCap()){
-  if((mobileMode&&mode==='race'||roam?.city)&&!roam?.map&&!paused&&!garageOpen&&!document.hidden)adjustResolution(now,!!roam?.city);
-  else{
-   perfFrames=0;perfStart=now;
-   if((mode==='menu'||garageOpen||!mobileMode&&!roam?.city)&&renderScale!==renderCap()){
-    renderScale=renderCap();R.setPixelRatio(renderScale)
-   }
+ if(mobileMode&&mode==='race'&&!paused&&!garageOpen&&!document.hidden)adjustRaceResolution(now);
+ else if(mobileMode||renderScale!==renderCap()){
+  perfFrames=0;perfStart=now;
+  if((mode==='menu'||garageOpen||!mobileMode)&&renderScale!==renderCap()){
+   renderScale=renderCap();R.setPixelRatio(renderScale)
   }
  }
  const dt=Math.min(clock.getDelta(),.033),p=pl();if(garageOpen){weatherButton.style.display='none';drawGarage(dt);return}if(roam){weatherButton.style.display='none';roamTick(dt);return}
@@ -3156,12 +3152,29 @@ function toggleCityView(){
 }
 $('portCamera').onclick=toggleCityView;
 $('worldPick').onchange=()=>pickMode('world');
-$('openWorld').onclick=()=>{choosing=true;chooseCrew(raceCrew);
+$('openWorld').onclick=()=>{if(mobileMode)return;choosing=true;chooseCrew(raceCrew);
  $('spawn').textContent=$('worldPick').value==='city'?'Enter Xion City →':'Enter circuit →';
  $('menu').classList.add('hide');$('crewScreen').classList.remove('hide')};
 $('crewBack').onclick=()=>{choosing=false;$('menu').classList.remove('hide');$('crewScreen').classList.add('hide')};
 function resetKeys(){for(const k in keys)keys[k]=0}
+let savedCircuitShadow;
+function worldGraphics(enabled,circuit=false){
+ if(!!R.freeRoamUltra===enabled)return;
+ R.freeRoamUltra=enabled;
+ const scale=renderCap();
+ if(renderScale!==scale){renderScale=scale;R.setPixelRatio(scale)}
+ // The circuit is shared with Race. Its original shadow map is restored on exit.
+ if(enabled&&circuit){
+  savedCircuitShadow=sun.shadow;
+  sun.shadow=savedCircuitShadow.clone();
+  sun.shadow.mapSize.setScalar(Math.min(4096,R.capabilities.maxTextureSize))
+ }else if(savedCircuitShadow){
+  sun.shadow.map?.dispose();sun.shadow=savedCircuitShadow;savedCircuitShadow=null
+ }
+}
 function startWorld(){
+ if(!storyActive&&mobileMode)return;
+ if(!storyActive)worldGraphics(true,$('worldPick').value==='track');
  choosing=false;mode='roam';weatherButton.style.display='none';resetKeys();$('crewScreen').classList.add('hide');$('roam').classList.remove('hide');$('pb').classList.add('hide');vb.style.display='none';$('menu').classList.add('hide');
  const city=!storyActive&&$('worldPick').value==='city'?(portAzure??=createPortAzure()):null;
  const home=N-29,bike=all.find(c=>c.d.type==='bike'),park=[pl(),pl().d.type==='bike'?all[0]:bike];
@@ -3183,7 +3196,7 @@ function startWorld(){
  if(city){
   roam.city.enter(roam);
   roam.law=roam.city.law??=createStreetPlay(roam.city);
-  roam.law.start(roam);perfFrames=0;perfStart=performance.now()
+  roam.law.start(roam)
  }
  C.clearViewOffset();C.near=.08;marks.count=0;fx.forEach(q=>{q.s.visible=false;q.t=0});
 }
@@ -3211,7 +3224,7 @@ function resetDriver(c){
  for(const k of ['helmet','suit','seat'])p[k].color.copy(linearColor(b[k]))
 }
 function leaveWorld(){
- const a=roam;if(!a)return;const wasStory=storyActive;a.board?.cancel();releaseLook();a.law?.exit();a.city?.exit(a);clearBattle();storyFootClear();
+ const a=roam;if(!a)return;const wasStory=storyActive;a.board?.cancel();releaseLook();a.law?.exit();a.city?.exit(a);worldGraphics(false);clearBattle();storyFootClear();
  releaseModel(a.avatar);for(const c of cars){XionStreetWear.restore(c);setDriver(c,true);resetDriver(c);c.m.contact.visible=false;c.m.g.visible=false;placeAt(c,N-14,0)}
  resetKeys();roam=null;$('roam').classList.add('hide');$('teleport').classList.add('hide');$('g').style.filter='';if(gn)gn.gain.value=0;
  for(const q of fx){q.t=0;q.s.visible=false}cars=all.slice(0,4);toMenu();if(wasStory){storyExit();storyMenu()}
@@ -3344,6 +3357,7 @@ function walkKey(e){
  if(k==='Escape'){a.map?$('cancelJump').click():leaveWorld();return}
  if(a.map)return;keys[k]=1;
  if(a.city?.palace.key(k)||a.law?.key(k))return;
+ if(a.city&&k==='KeyN'){a.city.palace.life.open(-5);return}
  if(a.city&&k==='KeyC')toggleCityView();
  if(/^Digit[1-4]$/.test(k))switchHero(+k.at(-1)-1);
  if(k==='KeyF'){if(storyFoot)storyFootAttack();else useSkill();}if(k==='KeyE')interact();if(k==='KeyX'){if(storyFoot)storyUltimate();else ultimate()}if(storyFoot&&k==='KeyG')storyFly();if(storyFoot&&k==='KeyH')storyFootAttack(true);if(storyFoot&&k==='KeyV')storyShield();if(storyFoot&&k==='KeyB'&&storyFoot.stamina>=20){storyFoot.stamina-=20;storyFoot.kind='dodge';storyFoot.anim=.42;a.guard=.45;a.pos.addScaledVector(new THREE.Vector3(Math.sin(a.heading),0,Math.cos(a.heading)),-3)}if(k==='KeyQ')cyclePower();if(k==='KeyR')recall();
@@ -3352,7 +3366,7 @@ function walkKey(e){
 $('spawn').onclick=startWorld;$('leaveWorld').onclick=leaveWorld;$('interact').onclick=interact;$('recall').onclick=recall;
 $('firePower').onclick=()=>storyFoot?storyFootAttack():useSkill();$('cyclePower').onclick=cyclePower;$('ultimate').onclick=()=>storyFoot?storyUltimate():ultimate();
 document.querySelectorAll('[data-w]').forEach(b=>{
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);walkKey({code:b.dataset.w,preventDefault(){}})};
+ b.onpointerdown=e=>{if(e.pointerType==='touch')return;e.preventDefault();b.setPointerCapture(e.pointerId);walkKey({code:b.dataset.w,preventDefault(){}})};
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.w]=0
 });
 addEventListener('blur',resetKeys);
@@ -3429,7 +3443,7 @@ addEventListener('mouseup',e=>{
  if(!e.button&&lockedLook())keys.KeyJ=0
 });
 $('g').addEventListener('pointerdown',e=>{
- if(!roam||roam.map||roam.board||roam.law?.detained||lockedLook()||e.button!==0)return;
+ if(!roam||e.pointerType==='touch'||roam.map||roam.board||roam.law?.detained||lockedLook()||e.button!==0)return;
  orbitDrag={x:e.clientX,y:e.clientY,armed:roam.law?.armed(),id:e.pointerId,moved:0};
  $('g').setPointerCapture(e.pointerId)
 });
@@ -3457,7 +3471,7 @@ function roamTick(dt){
  const fast=a.speed||a.ult||a.law?.rush,frozen=a.freeze||a.ult||a.law?.stopped,guard=a.guard||a.ult;
  a.time+=dt;if(!frozen)a.worldT+=dt;
  const detained=a.law?.detained||a.board;
- const steer=detained?0:(+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)))||(c?tiltValue:0);
+ const steer=detained?0:(+(!!(keys.KeyA||keys.ArrowLeft))-+(!!(keys.KeyD||keys.ArrowRight)));
  const forward=+(!detained&&!!(keys.KeyW||keys.ArrowUp||mouseWalk)),back=+(!detained&&!!(keys.KeyS||keys.ArrowDown)),run=keys.ShiftLeft||keys.ShiftRight;
  if(a.action){
   const q=a.action,old=q.p;
@@ -3577,7 +3591,7 @@ function roamTick(dt){
  }
  if(walking){
   // Keep feet and the path ahead in view. Follow keyboard turns softly,
-  // but let pointer and touch aiming control the view immediately.
+  // but let mouse aiming control the view immediately.
   const indoors=!!a.city.venues.inside,near=a.closeView,t=1-Math.exp(-dt*8);
   const range=near?2.42:indoors?3.25:4.01+.51*moving;
   const rise=near?1.83:indoors?2.03:1.87+.16*moving;
@@ -3642,7 +3656,7 @@ function roamTick(dt){
  set('cyclePower','Q · '+abilities[a.active]);set('firePower',storyFoot?'F · Strike':['F · '+(a.held?'Throw':'Use'),a.drone?'F · Land':'F · Drone','F · Strike',a.focus?'F · Standard':'F · Precision'][a.id]);
  set('ultimate','X · XION'+(a.ult?' '+Math.ceil(a.ult)+'s':a.cool?' '+Math.ceil(a.cool)+'s':''));$('ultimate').disabled=a.cool>0;
  const buffs=[a.ult?'XION':null,a.freeze?'Frozen '+Math.ceil(a.freeze)+'s':null,a.guard?'Shield '+Math.ceil(a.guard)+'s':null,a.speed?'Speed '+Math.ceil(a.speed)+'s':null,a.stun?'Stunned':null].filter(Boolean);
- set('wprompt',crew[a.id][0]+' · '+(buffs.length?buffs.join(' · '):c?Math.round(Math.abs(c.v)*3.6)+' km/h':mobileMode?'Drag to look around':a.city?(lockedLook()?'WASD move · Shift run · Left strike · Right guard · L release':'WASD move · Shift run · Space jump · Click scene for mouse look'):'WASD move · Shift run · Space jump · Drag to look'));
+ set('wprompt',crew[a.id][0]+' · '+(buffs.length?buffs.join(' · '):c?Math.round(Math.abs(c.v)*3.6)+' km/h':a.city?(lockedLook()?'WASD move · Shift run · Left strike · Right guard · L release':'WASD move · Shift run · Space jump · Click scene for mouse look'):'WASD move · Shift run · Space jump · Drag to look'));
  R.render(a.city?.scene||S,C)
 }
 
@@ -3745,7 +3759,7 @@ if(mobileMode){
 }
 
 document.querySelectorAll('#touchControls [data-key],#arms [data-key]').forEach(btn=>{const key=btn.dataset.key;
- const down=e=>{e.preventDefault();btn.classList.add('pressed');keys[key]=1;touchKeys.set(e.pointerId,{key,btn});try{btn.setPointerCapture(e.pointerId)}catch(_){}};
+ const down=e=>{if(R.freeRoamUltra&&e.pointerType==='touch')return;e.preventDefault();btn.classList.add('pressed');keys[key]=1;touchKeys.set(e.pointerId,{key,btn});try{btn.setPointerCapture(e.pointerId)}catch(_){}};
  const up=e=>{const v=touchKeys.get(e.pointerId);if(!v)return;
   touchKeys.delete(e.pointerId);if(![...touchKeys.values()].some(x=>x.key===v.key)){keys[v.key]=0;v.btn.classList.remove('pressed')}};
  btn.addEventListener('pointerdown',down,{passive:false});btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);

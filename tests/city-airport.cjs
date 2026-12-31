@@ -1,4 +1,4 @@
-// Run from the repository root. LOW=1 exercises reduced detail at night.
+// Run from the project root. LOW=1 selects the night map at PC detail.
 const assert=require('node:assert/strict');
 const {city,a,THREE:G}=require('./city-fixture.cjs');
 const air=city.airport,[cityField,valley]=air.fields;

@@ -337,8 +337,8 @@ const XionRetail=(()=>{
     carpet(k*5,23,5,6,0x99654f);seat(k*5,23,3,0x7b4a39)
    }
    const wares=motors?b.displays.filter(o=>o.car&&o.u*k>0):b.displays.filter(o=>o.u*k>0&&(o.v===6.4||o.v===20&&abs(o.u)===10));
-   for(let j=0;j<(mobileMode||low?1:2);j++){
-    const p={k,wares:mobileMode||low?wares:wares.filter((o,i)=>i%2===j),round:0,step:0,index:0,wait:0,heading:pi,skin:k<0?j?1:0:j?2:3};
+   for(let j=0;j<2;j++){
+    const p={k,wares:wares.filter((o,i)=>i%2===j),round:0,step:0,index:0,wait:0,heading:pi,skin:k<0?j?1:0:j?2:3};
     resetVisit(b,p,j?0:3);b.buyers.push(p)
    }
   }
@@ -361,7 +361,7 @@ const XionRetail=(()=>{
  // once at the till. These are independent NPC sales, never player debits.
  function shopper(b,p,u,v,t,dt){
   const k=p.k,dist=hypot(p.u-u,p.v-v);
-  if(!p.rig&&dist<(mobileMode?18:29)){
+  if(!p.rig&&dist<29){
    const rig=p.rig=XionCrew.resident(p.skin,(b.spot.id==='motors'?1:2)+p.skin,[[0x8c3f35,0x97b6cc,0x203340,0x366854][p.skin],0xe8cd8e,0x292c35]);
    b.root.add(rig.g);
    const prop=p.prop=new G.Group(),motors=b.spot.id==='motors';
@@ -411,7 +411,7 @@ const XionRetail=(()=>{
   }else{p.state='away';p.wait=2.1}
   if(!p.rig)return;
   const {rig,prop,bubble}=p;
-  rig.g.visible=p.state!=='away'&&dist<(mobileMode?18:29);
+  rig.g.visible=p.state!=='away'&&dist<29;
   if(!rig.g.visible)return;
   const pay=p.state==='pay'||p.state==='collect',looking=p.state==='browse';
   if(p.state==='collect')prop.visible=true;

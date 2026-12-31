@@ -1,8 +1,8 @@
 // Build the real street grid and animated cast. No browser or GPU required.
 const fs=require('node:fs'),THREE=require('../three.js');
 const read=file=>fs.readFileSync(file,'utf8'),game=read('game.js');
-const low=!!process.env.LOW,mobileMode=low||!!process.env.MOB,ultra=!mobileMode;
-const MAP_ID=low?'metro':'sunset',future=false,params=new URLSearchParams(),lighting=[,,,,,0xffeaac];
+const low=false,mobileMode=false,ultra=true;
+const MAP_ID=process.env.LOW?'metro':'sunset',future=false,params=new URLSearchParams(),lighting=[,,,,,0xffeaac];
 const R={capabilities:{maxTextureSize:4096,getMaxAnisotropy:()=>4}},C=new THREE.PerspectiveCamera();
 const S=new THREE.Scene(),sky=new THREE.Mesh(),roadMat=new THREE.MeshStandardMaterial(),SD=new THREE.Vector3(.4,1,.2);
 const noop=()=>{},ctx=new Proxy({},{get:()=>noop});

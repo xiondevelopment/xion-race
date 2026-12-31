@@ -1,4 +1,4 @@
-// Run from the repository root. LOW=1 runs the smaller night-time cast.
+// Run from the project root. LOW=1 selects the night map at PC detail.
 const assert=require('node:assert/strict');
 const {city,a,all,THREE:G,XionCrew,XionMotion,createStreetPlay,setCars}=require('./city-fixture.cjs');
 const {gangs,rides}=city,V=G.Vector3;

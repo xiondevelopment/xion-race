@@ -87,7 +87,7 @@ function createCityClimate({scene,sky,sun,fill,skyLight,lightPool,bright,fronts,
     gl_FragColor=vec4(mix(haze,rgb`)
  }
  // Vertex animation keeps rain stable in world space while the camera turns.
- const count=low?850:mobileMode?1600:4100,points=new Float32Array(count*6);
+ const count=4100,points=new Float32Array(count*6);
  const tips=new Float32Array(count*2),seeds=new Float32Array(count*2),rng=mulb(621);
  for(let i=0;i<count;i++){
   const x=rng()*36,y=rng()*16,z=rng()*36,s=rng();
@@ -154,7 +154,7 @@ function createCityClimate({scene,sky,sun,fill,skyLight,lightPool,bright,fronts,
   fog.setRGB(.115,.152,.21).lerp(c.setRGB(.476,.545,.601),day);
   scene.fog.color.lerp(lowColor,.86).lerp(fog,cloud*.92).addScalar(flash*.16);
   scene.fog.density+=cloud*.00036+rain*.00176;
-  scene.userData.citySun=ultra&&day>.42&&cloud<.55?sunDir:null;
+  scene.userData.citySun=day>.42&&cloud<.55?sunDir:null;
   tint.setRGB(.87,.976,1.05).lerp(c.setRGB(1.1,.89,.77),gold);
   conditions.set(wet,day,clock,cloud);
   if(sky.material.isShaderMaterial){
@@ -368,7 +368,6 @@ function cityGlyph(name){
 }
 function createCitySystems(climate){
  let player,story,stamp,caseCard,tools,bar,subtitle,until=0,previous='',last=-1;
- const live=()=>player&&!player.map&&!player.flight&&!player.board&&!player.law?.detained;
  function start(a){
   player=a;story=createDocksStory(a);
   if(!bar){
@@ -384,10 +383,6 @@ function createCitySystems(climate){
    stamp.onclick=()=>player.city.palace.life.open(-4);
    caseCard.onclick=()=>player.city.palace.life.open(-5);
    tools.onclick=()=>toggle(!document.body.classList.contains('cityToolsOpen'));
-   window.addEventListener('keydown',e=>{
-    if(!live()||e.repeat)return;
-    if(e.code==='KeyN')caseCard.click();
-   });
    window.addEventListener('pagehide',()=>{if(player){story.save();climate.save()}})
   }
   last=-1;until=0;previous='';toggle(false);
