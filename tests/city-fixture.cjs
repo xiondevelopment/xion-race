@@ -6,8 +6,10 @@ const MAP_ID=low?'metro':'sunset',future=false,params=new URLSearchParams(),ligh
 const R={capabilities:{maxTextureSize:4096,getMaxAnisotropy:()=>4}},C=new THREE.PerspectiveCamera();
 const S=new THREE.Scene(),sky=new THREE.Mesh(),roadMat=new THREE.MeshStandardMaterial(),SD=new THREE.Vector3(.4,1,.2);
 const noop=()=>{},ctx=new Proxy({},{get:()=>noop});
-const element=()=>({classList:{remove:noop,add:noop,toggle:noop},getContext:()=>ctx,style:{},dataset:{},children:[],addEventListener:noop,appendChild:noop,append:noop});
-const toast=noop,document={body:element(),addEventListener:noop,createElement:element,getElementById:element},window=document;
+const elements=new Map(),storage=new Map(),releaseLook=noop;
+const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+const element=tagName=>({tagName,isConnected:true,setAttribute:noop,showModal(){this.open=true},close(){this.open=false},replaceChildren(){this.children=[]},classList:{remove:noop,add:noop,toggle:noop},getContext:()=>ctx,style:{},dataset:{},children:[],addEventListener:noop,appendChild:noop,append(...items){this.children.push(...items)}});
+const toast=noop,document={body:element(),addEventListener:noop,createElement:element,getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)}},window=document;
 const linearColor=c=>new THREE.Color(c).convertSRGBToLinear(),cv=()=>new THREE.Texture(element()),dot=cv();
 THREE.TextureLoader.prototype.load=cv;
 const photoLoader=new THREE.TextureLoader(),createGarageFleet=()=>({vehicle:noop,begin:noop}),batchRigid=noop;
@@ -21,7 +23,7 @@ const {city,all,XionCrew,XionMotion,createStreetPlay:streetPlay}=eval([game.slic
  game.match(/^const bikeGrip=.*$/m)[0],game.match(/^function setDriver.*$/m)[0],
  game.slice(game.indexOf('function changeCityRide('),game.indexOf('function nearestRide(')),
  game.slice(game.indexOf('function sync(c)'),game.indexOf('const vehicleTabs=')),
- ...['crew.js','retail.js','palace.js','airport.js','movement.js','cab.js'].map(read),
+ ...['crew.js','retail.js','palace.js','airport.js','movement.js','city-life.js','cab.js'].map(read),
  read('street.js').slice(read('street.js').indexOf('function createStreetPlay(')),
  read('port-azure.js').replace('return {airport,business,','return {roadLife,locate,airport,business,'),
  `const all=CARS.map((d,i)=>({i,d,pos:new THREE.Vector3(),inCity:true,v:0,h:0,slip:0,
@@ -29,4 +31,4 @@ const {city,all,XionCrew,XionMotion,createStreetPlay:streetPlay}=eval([game.slic
       parts:{trim:new THREE.MeshBasicMaterial()},wh:[],tail:{}}}));
  ({city:createPortAzure(),all,XionCrew,XionMotion,createStreetPlay})`].join('\n'));
 const a=roam={id:0,pos:new THREE.Vector3(),time:1,worldT:14,city,heading:0,orbit:0,y:0,avatar:{g:new THREE.Group()}};
-module.exports={THREE,ctx,city,a,C,all,XionCrew,XionMotion,createStreetPlay:streetPlay,setCars:list=>{cars=list}};
+module.exports={document,storage,THREE,ctx,city,a,C,all,XionCrew,XionMotion,createStreetPlay:streetPlay,setCars:list=>{cars=list}};

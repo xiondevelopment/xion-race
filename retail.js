@@ -33,10 +33,11 @@ const XionRetail=(()=>{
  }
  const owns=(p,row)=>row===original||suits.includes(row)||p.owned.includes(row.key);
  const equipped=p=>p.outfit===original.key?original:suits.find(r=>r.key===p.outfit)||
-  apparel.find(row=>row.key===p.outfit&&owns(p,row))||suits[0];
+  apparel.find(row=>row.key===p.outfit&&owns(p,row))||original;
  const slot=row=>row.i==null?'outfit':row.bike?'bike':'car';
  function wear(id,row){
-  return row.palette?XionCrew.create(id,false,false,row.palette,0,row.cut):XionCrew.create(id)
+  if(!row.palette)row=XionStreetWear.outfit(id);
+  return XionCrew.create(id,false,false,row.palette,0,row.cut)
  }
  function dress(a,row){
   const next=wear(a.id,row),old=a.avatar;
