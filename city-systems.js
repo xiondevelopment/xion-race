@@ -327,6 +327,18 @@ function createDocksStory(a){
   const quote=make('div',main,undefined,'caseMessage');
   make('b',quote,detail[s][0]);
   make('p',quote,detail[s][1]);
+  if(city.systems?.partners?.together&&a.id===0){
+   const tip=make('div',main,undefined,'caseMessage');
+   make('b',tip,'Sujal');
+   make('p',tip,[
+    'I’ll come with you, Faiz. Let’s check the gate log before we wake Ayan.',
+    'We know Riya from the hotel deliveries. She’ll have the original receipt.',
+    'I’ll keep watch. Face the crews for six seconds so we get a clear shot.',
+    'I checked the footage. The two crews swapped trucks. Let’s show Singh.',
+    'Straight to Volt, Faiz. I’ll watch the clock.',
+    'Check the plate against the log. Those vans are identical.'
+   ][s])
+  }
   if(s===4)make('p',main,state.remaining>0?'Recover the clip in '+Math.ceil(state.remaining)+'s for a ₹50,000 bonus.':'Footage lost. Use the backup log instead.');
   if(s===5)make('p',main,(state.route==='camera'?'Volt station log':'Singh’s report')+'   /   XC 427');
   make('b',main,objective(),'missionHint');
@@ -352,6 +364,195 @@ function createDocksStory(a){
   get recording(){return recorded/6},hint,ready,panel,start,act,tick,pause,route,save}
 }
 
+// A single companion slot follows the other playable friend. Walking uses a
+// short trail of the player's actual path to get around furniture and corners.
+function createPartnership(a,story,message,cast=new Map()){
+ const city=a.city,bank=city.business;
+ const address=id=>city.spots.find(p=>p.id===id);
+ const home=address('cove'),shop=address('customs'),dock=address('dock');
+ const mate=()=>a.id===0?2:a.id===2?0:-1;
+ const name=()=>a.id===2?'Faiz':'Sujal';
+ const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+ let job=bank.jointProgress(),together=job.active,actor,seat,pace=0,stuck=0,talking=0,chat=0;
+ const trail=[];
+ const rural=()=>job.runs%2===1;
+ const title=()=>rural()?'The Valley Run':'Two Keys';
+ const fee=()=>rural()?'₹45,000':'₹25,000';
+ const target=()=>[home,shop,dock,rural()?city.village.spot:address('hotel')][job.step];
+ function blocked(){
+  if(mate()<0)return 'Switch to Faiz (1) or Sujal (3)';
+  if(a.law?.stars||a.law?.detained)return 'Lose your wanted level';
+  if(city.palace.together)return 'Drop the family at the palace';
+  if(city.cabs.riding||a.flight)return 'Finish your trip first';
+  if(a.held||a.drone||a.law?.selected)return 'Put your weapon or power away';
+  return ''
+ }
+ function ready(){
+  if(!job.active||blocked()||a.board||a.y>.2||!actor)return false;
+  if(job.step===2||job.step===3&&rural())
+   return !!a.car&&seat===a.car&&Math.abs(a.car.v)<.8&&distance(a.pos,target())<18;
+  return !a.car&&city.venues.inside?.spot===target()&&distance(actor.g.position,a.pos)<6
+ }
+ const objective=()=>['Meet inside Cove Villa','Visit Sujal Customs together','Park together at South Docks',
+  rural()?'Park together in Old village':'Enter Crown Grand together'][job.step];
+ const choice=()=>['Take the spare key','Prepare the car','Load the parts','Hand over the delivery'][job.step];
+ function hint(){
+  if(blocked())return blocked();
+  if(ready())return 'N · '+choice();
+  if(job.step===2||job.step===3&&rural()){
+   if(!a.car||a.car.d.type==='bike')return 'Get into a car together';
+   if(distance(a.pos,target())<18)return 'Stop the car'
+  }
+  return objective()
+ }
+ function dialogue(){
+  return [
+   ['Sujal',rural()?'Remember the broken jeep in Old village? They need our suspension kit before the harvest.':'Remember our first car, Faiz? One key, two friends, always arguing over who got to drive. This time I cut a spare.'],
+   ['Faiz',rural()?'You tune the shocks. I’ll check the mountain road and get us a slot at the docks.':'I got us a job with Crown Grand. You handle the workshop, I’ll clear the parts through South Docks.'],
+   ['Sujal','The car’s ready. Pick any four-wheeler and I’ll bring the tools. We’ll load up at your dock.'],
+   ['Faiz',rural()?'Everything’s aboard. Take the east road through the mountains. They’re waiting in Old village.':'Parts are in. Let’s park outside Crown Grand and carry the order in together.']
+  ][job.step]
+ }
+ function say(line){talking=a.time+4;message(line)}
+ function route(){
+  if(!job.active||mate()<0)return;
+  a.tour=null;city.navigate(a,target())
+ }
+ function start(){
+  if(job.active||blocked())return;
+  if(story.active)story.pause();
+  bank.setJointActive(true);job=bank.jointProgress();together=true;
+  route();say(dialogue())
+ }
+ function pause(){
+  if(!job.active)return;
+  if(a.dest===target())city.navigate(a,null);
+  bank.setJointActive(false);job=bank.jointProgress()
+ }
+ function act(){
+  if(!ready())return false;
+  const old=target(),payout=fee();
+  if(!bank.jointStep(job.runs,job.step))return false;
+  job=bank.jointProgress();
+  if(a.dest===old)city.navigate(a,null);
+  if(job.active){route();say(dialogue())}
+  else say([name(),'We did it! '+payout+' each, straight into our bank accounts. Fancy another drive?']);
+  return true
+ }
+ function detach(){
+  if(actor)actor.g.parent?.remove(actor.g);
+  actor=seat=null;trail.length=0;stuck=pace=0
+ }
+ function invite(on){
+  if((on&&blocked())||(!on&&job.active))return;
+  together=on;
+  if(!on)detach();
+  say([name(),on?'I’m with you. You drive, I’ll take the passenger seat.':'See you back at the villa. Call me any time.'])
+ }
+ function ride(car){
+  if(seat===car)return;
+  const {g,rig,scale}=actor,{root,spine,head,sides,shadow}=rig.mounts;
+  seat=car;trail.length=0;car.m.g.add(g);
+  rig.pose(0,0,0,false,false,false,{time:a.worldT});
+  g.scale.copy(scale).multiplyScalar(.71);g.rotation.set(0,0,0);
+  const coupe=!!car.m.coupe;
+  g.position.set(coupe?-.38:-.3,(car.d.seatY||0)+.414-(coupe?.05:0)-.946*g.scale.y,
+   (car.d.seatZ||0)+(coupe?.66:0)-.462);
+  root.position.set(0,.946,0);root.rotation.set(0,0,0);
+  spine.rotation.set(.09,0,0);head.rotation.set(-.07,0,0);shadow.visible=false;
+  for(const l of sides){
+   l.contact.visible=false;l.thigh.rotation.set(-1.42,0,l.s*.08);
+   l.shin.rotation.set(1.24,0,0);l.foot.rotation.set(.18,0,0);
+   l.upper.rotation.set(-.32,0,l.s*.2);l.fore.rotation.set(-1.06,l.s*.26,0)
+  }
+ }
+ function spawn(venue){
+  const {g,scale}=actor;
+  seat=null;trail.length=0;stuck=0;city.scene.add(g);
+  g.scale.copy(scale);g.rotation.set(0,a.heading,0);
+  if(venue)g.position.set(venue.x-3*venue.s,.065,venue.edge-6*venue.s);
+  else{
+   const h=a.heading;
+   g.position.set(a.pos.x-1.4*Math.sin(h)+.77*Math.cos(h),.052,a.pos.z-1.4*Math.cos(h)-.77*Math.sin(h))
+  }
+  city.resolve(g.position,.34)
+ }
+ function tick(dt){
+  if(a.board||a.map)return;
+  const id=mate(),venue=city.venues.inside;
+  const visiting=!together&&id===2&&venue?.spot.owner===2;
+  if(id<0||!together&&!visiting||a.flight||a.law?.detained||city.cabs.riding||city.palace.together||a.car?.d.type==='bike'){
+   if(actor)detach();
+   return
+  }
+  if(!actor||actor.id!==id){
+   detach();
+   const look=bank.outfit(id);
+   let entry=cast.get(id);
+   if(entry?.look!==look){
+    if(entry)releaseModel(entry.rig);
+    const rig=bank.avatar(id),g=rig.g;
+    g.name='Best friend / '+name();g.userData.partner=true;
+    entry={id,rig,g,scale:g.scale.clone(),look};cast.set(id,entry)
+   }
+   actor=entry
+  }
+  if(a.car){ride(a.car);return}
+  const {g,rig}=actor,p=g.position;
+  if(seat||!g.parent||distance(p,a.pos)>32||stuck>3)spawn(visiting?venue:null);
+  let speed=0;
+  if(together&&dt>0){
+   const gap=distance(p,a.pos);
+   if(gap>1.6&&(!trail.length||distance(trail[trail.length-1],a.pos)>.42))trail.push(a.pos.clone());
+   while(trail.length>60||trail.length>1&&distance(trail[0],p)<.48)trail.shift();
+   if(gap>1.6){
+    const dx=trail[0].x-p.x,dz=trail[0].z-p.z,d=Math.hypot(dx,dz);
+    const move=Math.min(d,Math.min(10,2.3+gap*1.35)*dt,.34,gap-1.5);
+    const x=p.x,z=p.z;
+    if(d>0){p.x+=dx*move/d;p.z+=dz*move/d}
+    city.resolve(p,.34);
+    const progress=Math.hypot(p.x-x,p.z-z);
+    speed=progress/dt;pace+=progress*3.65;
+    stuck=speed<.15?stuck+dt:0;
+    if(speed>.15)g.rotation.y=Math.atan2(p.x-x,p.z-z)
+   }else{trail.length=0;stuck=0}
+  }
+  if(speed<=.15)g.rotation.y=Math.atan2(a.pos.x-p.x,a.pos.z-p.z);
+  rig.pose(pace,speed,0,false,false,false,{time:a.worldT,talk:talking>a.time})
+ }
+ function panel({main,make,action,close}){
+  make('small',main,'FAIZ & SUJAL   /   BEST FRIENDS');
+  make('h2',main,title());
+  const quote=make('div',main,undefined,'caseMessage');
+  const [speaker,line]=dialogue();
+  make('b',quote,speaker);make('p',quote,line);
+  make('p',main,fee()+' each   ·   '+job.runs+' completed   ·   Stop '+(job.step+1)+' of 4');
+  const button=(label,f,cls='appAlt')=>action(main,label,()=>{f();close()},cls);
+  make('b',main,job.active?hint():blocked()||objective(),'missionHint');
+  if(job.active){
+   if(ready())button(choice(),act,'appPrimary');
+   else if(mate()>=0)button('Route to '+target().title,route,'appPrimary');
+   button('Pause job and keep exploring',pause)
+  }else{
+   const verb=job.step?'Resume':'Start';
+   if(!blocked())button((story.active?'Pause South Docks and '+verb.toLowerCase():verb)+' · '+title(),start,'appPrimary');
+   if(mate()>=0&&(together||!blocked()))button(together?'Say goodbye to '+name():'Invite '+name()+' to hang out',()=>invite(!together))
+  }
+  if(together&&mate()>=0&&!blocked())button('Talk to '+name(),()=>{
+   const lines=a.id===0?['I still have that old photo of us pushing your first car up the hill.','Come round for chai at the villa. I saved you the seat by the water.','You gave me the first job at your dock. Now we both have our names over a door.']:
+    ['Remember when we fixed up that garage with just a toolbox and a radio?','Mira and Ayan keep asking when you’ll come over for dinner.','You built something special at the workshop, Sujal. I’m proud of you.'];
+   say([name(),lines[chat++%lines.length]])
+  });
+  make('p',main,'Press N at each stop. Switch between Faiz (1) and Sujal (3). Your friend follows on foot and rides in your car.');
+  make('h3',main,'Sujal’s places');
+  for(const spot of [home,shop])button(spot.title+'  →',()=>{a.tour=null;city.navigate(a,spot)})
+ }
+ if(job.active){if(story.active)story.pause();route()}
+ return {tick,panel,ready,hint,start,act,pause,invite,exit:detach,
+  get active(){return job.active},get together(){return together},get title(){return title()},
+  get position(){return actor&&!seat?actor.g.position:null}}
+}
+
 // App launchers use the existing modal lifecycle, so input and physics pause together.
 const cityGlyphs={
  Family:'M15 20v-2a6 6 0 0 0-12 0v2M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M16 4a3 3 0 0 1 0 6m1 3q4 1 4 6',
@@ -367,9 +568,10 @@ function cityGlyph(name){
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+cityGlyphs[name]+'"/></svg>'
 }
 function createCitySystems(climate){
- let player,story,stamp,caseCard,tools,bar,subtitle,until=0,previous='',last=-1;
+ const companions=new Map();
+ let player,story,partners,stamp,caseCard,tools,bar,subtitle,until=0,previous='',last=-1;
  function start(a){
-  player=a;story=createDocksStory(a);
+  player=a;story=createDocksStory(a);partners=createPartnership(a,story,message,companions);
   if(!bar){
    bar=document.createElement('div');bar.id='cityLive';
    bar.innerHTML='<button id="cityTime" title="Weather and time"></button><button id="cityCase" aria-label="Open story"></button>';
@@ -394,7 +596,7 @@ function createCitySystems(climate){
   tools.setAttribute('aria-expanded',String(on));tools.lastChild.textContent=on?'Less':'Actions'
  }
  function exit(){
-  story?.save();player=null;climate.stop();toggle(false)
+  partners?.exit();story?.save();player=null;climate.stop();toggle(false)
  }
  function message([sender,line]){
   if(!player||!subtitle)return;
@@ -403,20 +605,21 @@ function createCitySystems(climate){
   subtitle.replaceChildren(who,document.createTextNode(line))
  }
  function tick(a,dt){
-  story.tick(dt);
+  story.tick(dt);partners.tick(dt);
   subtitle.hidden=a.time>=until||a.map||!!a.law?.stars;
   if(a.time<last)return;
   last=a.time+.1;
   const t=a.city.palace.life.time,f=cityForecast(t,climate.mode);
   const text=cityClock(t)+'  ·  '+f.kind;
   if(stamp.textContent!==text)stamp.textContent=text;
-  const idle=!story.active;
-  const head=idle?'Story':story.title+(story.timer?'  /  '+story.timer:'');
-  const body=idle?(story.step===6?'Case closed':(story.step?'Resume':'New')+' · '+story.title):story.hint();
-  const key=head+body+story.ready()+idle;
+  const current=partners.active?partners:story,idle=!current.active;
+  const head=idle?'Story':current.title+(current.timer?'  /  '+current.timer:'');
+  const body=idle?(story.step===6?'Case closed':(story.step?'Resume':'New')+' · '+story.title):current.hint();
+  const ready=!idle&&current.ready();
+  const key=head+body+ready+idle;
   if(key!==previous){
    previous=key;
-   caseCard.className=(idle?'idle':'live')+(story.ready()?' ready':'');
+   caseCard.className=(idle?'idle':'live')+(ready?' ready':'');
    caseCard.innerHTML='<small></small><b></b>';
    caseCard.firstChild.textContent=head;
    caseCard.lastChild.textContent=body
@@ -428,7 +631,11 @@ function createCitySystems(climate){
   const t=a.city.palace.life.time,f=cityForecast(t,climate.mode);
   const to=page=>()=>setPage(page);
   const launch=f=>()=>{close();f()};
-  if(page===-5){story.panel(ui);return}
+  if(page===-6||page===-5&&partners.active){partners.panel(ui);return}
+  if(page===-5){
+   story.panel(ui);
+   action(main,'Faiz & Sujal  ·  Best friends',to(-6),'appAlt');return
+  }
   if(page===-4){
    make('small',main,a.city.zone(a.pos)+'  /  '+cityClock(t));
    make('h2',main,f.kind==='Storm'?'Thunderstorm':f.kind);
@@ -452,10 +659,16 @@ function createCitySystems(climate){
   make('span',hero,a.city.zone(a.pos)+'   /   '+f.kind);
   make('b',hero,cityClock(t));
   make('small',hero,climate.mode==='Auto'?f.next+' in '+f.wait+' min':'Weather settings');
-  const featured=action(main,undefined,to(-5),'phoneStory');
-  make('small',featured,story.active?'Story in progress':'South Docks  /  Story');
-  make('b',featured,story.step===6?'Case closed':story.title);
-  make('span',featured,story.active?story.hint():'View case  →');
+  const friends=action(main,undefined,to(-6),'phoneStory partnerCard');
+  make('small',friends,partners.active?'Working together  /  '+partners.title:'Best friends');
+  make('b',friends,'Faiz & Sujal');
+  make('span',friends,partners.active?partners.hint():partners.together?'Together  ·  Talk or take a job  →':'Hang out or take a job  →');
+  if(!partners.active){
+   const featured=action(main,undefined,to(-5),'phoneStory');
+   make('small',featured,story.active?'Story in progress':'South Docks  /  Story');
+   make('b',featured,story.step===6?'Case closed':story.title);
+   make('span',featured,story.active?story.hint():'View case  →');
+  }
   const apps=make('div',main,undefined,'phoneApps');
   const app=(title,fn)=>{
    const b=action(apps,undefined,fn,'phoneApp');
@@ -471,5 +684,5 @@ function createCitySystems(climate){
   app('Story',to(-5));app('Weather',to(-4));
   make('div',main,'Available  ·  ₹'+a.city.business.available(a.id).toLocaleString('en-IN'),'phoneBalance')
  }
- return {start,exit,tick,screen,message,get story(){return story}}
+ return {start,exit,tick,screen,message,get story(){return story},get partners(){return partners}}
 }

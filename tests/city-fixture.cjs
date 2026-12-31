@@ -8,8 +8,8 @@ const S=new THREE.Scene(),sky=new THREE.Mesh(),roadMat=new THREE.MeshStandardMat
 const noop=()=>{},ctx=new Proxy({},{get:()=>noop});
 const elements=new Map(),storage=new Map(),releaseLook=noop;
 const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
-const element=tagName=>({tagName,isConnected:true,setAttribute:noop,showModal(){this.open=true},close(){this.open=false},replaceChildren(){this.children=[]},classList:{remove:noop,add:noop,toggle:noop},getContext:()=>ctx,style:{},dataset:{},children:[],addEventListener:noop,appendChild:noop,append(...items){this.children.push(...items)}});
-const toast=noop,document={body:element(),addEventListener:noop,createElement:element,getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)}},window=document;
+const element=tagName=>({tagName,isConnected:true,setAttribute:noop,showModal(){this.open=true},close(){this.open=false},replaceChildren(){this.children=[]},classList:{contains:()=>false,remove:noop,add:noop,toggle:noop},getContext:()=>ctx,style:{setProperty:noop},dataset:{},children:[],get firstChild(){return this.children[0]||{}},get lastChild(){return this.children.at(-1)||{}},addEventListener:noop,appendChild:noop,append(...items){this.children.push(...items)}});
+const toast=noop,document={body:element(),addEventListener:noop,createElement:element,createTextNode:text=>({textContent:text}),getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)}},window=document;
 const linearColor=c=>new THREE.Color(c).convertSRGBToLinear(),cv=()=>new THREE.Texture(element()),dot=cv();
 THREE.TextureLoader.prototype.load=cv;
 const photoLoader=new THREE.TextureLoader(),createGarageFleet=()=>({vehicle:noop,begin:noop}),batchRigid=noop;

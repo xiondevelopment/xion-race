@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {THREE,ctx,city,a,C}=require('./city-fixture.cjs');
 const venues=city.venues;
-assert.equal(venues.buildings.length,8);
+assert.equal(venues.buildings.length,10);
 let count=0;
 for(const b of venues.buildings){
  if(['motors','threads'].includes(b.spot.id))continue;
@@ -54,5 +54,5 @@ for(const b of venues.buildings){
  }
  visit(0,-120);assert(!b.root.parent,'distant interior still attached')
 }
-assert.equal(count,17);
-console.log('PASS · 6 venues, 17 staff, ATMs, hotel locks, camera and vehicle barriers');
+assert.equal(count,19);
+console.log('PASS · 8 venues, 19 staff, ATMs, hotel locks, camera and vehicle barriers');

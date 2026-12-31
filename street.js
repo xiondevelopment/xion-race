@@ -6,7 +6,7 @@ function createGarageFleet(scene){
   const car=all[i],m=car.m,spokes=[];let driver;
   function clone(src){
    if(display&&(src===m.head||src===m.driver))return;
-   if(src.userData.patrol||src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
+   if(src.userData.partner||src.userData.patrol||src===m.originalCrew?.g||src===m.crewMark||src===car.mount||src===m.glow||src.isSkinnedMesh)return;
    if(src!==m.g&&src!==m.head&&src!==m.driver&&!src.visible)return;
    const obj=src.isMesh?new G.Mesh(src.geometry,src.material):new G.Group();
    if(src.isMesh){obj.receiveShadow=true;obj.castShadow=src.castShadow}
