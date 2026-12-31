@@ -21,7 +21,7 @@ const {city,all,XionCrew,XionMotion,createStreetPlay:streetPlay}=eval([game.slic
  game.match(/^const bikeGrip=.*$/m)[0],game.match(/^function setDriver.*$/m)[0],
  game.slice(game.indexOf('function changeCityRide('),game.indexOf('function nearestRide(')),
  game.slice(game.indexOf('function sync(c)'),game.indexOf('const vehicleTabs=')),
- ...['crew.js','retail.js','palace.js','airport.js','movement.js'].map(read),
+ ...['crew.js','retail.js','palace.js','airport.js','movement.js','cab.js'].map(read),
  read('street.js').slice(read('street.js').indexOf('function createStreetPlay(')),
  read('port-azure.js').replace('return {airport,business,','return {roadLife,locate,airport,business,'),
  `const all=CARS.map((d,i)=>({i,d,pos:new THREE.Vector3(),inCity:true,v:0,h:0,slip:0,

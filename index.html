@@ -395,7 +395,54 @@ body.shopping #cityDesk.retail[open]{visibility:visible;display:grid;grid-templa
 #portMap .portTools{justify-content:flex-start;box-sizing:border-box}
 #roam #portPlaces button:nth-child(10){color:#f7dcac}
 @media(max-height:560px),(pointer:coarse){#roam #cityCash{font-size:10px;max-width:92px;padding:6px;right:6px}}
-</style></head><body><style>
+</style><style>
+#roam #cabButton,#roam #cabAction,#roam #cabBook{background:#ffca44;color:#101a25;border-color:#ffda77;font-weight:800}
+#roam #cabPanel{pointer-events:auto;touch-action:pan-y;padding:0;width:min(740px,95vw);margin:auto;max-height:94dvh;overflow:auto;color:#f6f9fc;background:#0d1823;border:1px solid #9fb6c645;border-radius:16px;box-shadow:0 24px 84px #0009;font:14px/1.4 system-ui;text-align:left}
+#cabPanel::backdrop{background:#020914b8;backdrop-filter:blur(5px)}
+#cabPanel header,#cabHeading,#cabStatus,#roam #cabList button{display:flex;align-items:center;gap:10px}
+#cabPanel header{padding:12px 16px;border-bottom:1px solid #99b7cb30}
+#cabHeading{color:#ffca44;font:900 16px/1.15 system-ui;letter-spacing:1.4px}
+#cabHeading i{width:36px;height:18px;background:conic-gradient(#ffca44 25%,transparent 0 50%,#ffca44 0 75%,transparent 0) 0 0/18px 18px}
+#cabWallet{margin-left:auto;color:#9dead2;font-weight:600;font-size:13px}
+#roam #cabClose{font:22px/1 system-ui;padding:4px 9px;min-height:30px}
+.cabBody{display:grid;grid-template-columns:44% 56%}
+.cabPlaces,.cabQuote{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px;gap:10px}
+.cabQuote{background:#132330}
+#cabPanel h3{font:750 21px/1.2 system-ui;margin:0}
+#cabList{max-height:min(47vh,352px);overscroll-behavior:contain;overflow:auto;touch-action:pan-y;scrollbar-color:#506775 transparent;scrollbar-width:thin;padding:2px 5px 2px 2px}
+#roam #cabList button{width:100%;justify-content:space-between;color:#e2ebf0;background:#182632;border-color:transparent;box-shadow:none;touch-action:pan-y;margin:0 0 5px;padding:11px 10px;text-align:left;font:600 14px/1.25 system-ui}
+#roam #cabList button:is(:hover,[aria-pressed=true]){background:#3a3426;border-color:#fbc549;color:#ffde85;transform:none}
+#cabList b{color:#ffcf59}
+#roam #cabPlan{width:100%;border-radius:10px;pointer-events:none;border:1px solid #758d9b50}
+#cabLocation{font-weight:650;font-size:12px;color:#8ce7f4;margin-top:3px}
+#cabDetail,#cabPanel small,#cabNote{color:#bbccd6;font-size:13px}
+#roam #cabBook{width:100%;padding:12px;margin-top:auto;font-size:15px}
+#cabPanel small{text-align:center;font-size:12px}
+#cabStatus{position:absolute;z-index:16;top:clamp(69px,6.3vw,94px);left:50%;transform:translateX(-50%);padding:11px 13px;background:#101d29f5;border:1px solid #fdcd534d;border-radius:12px;box-shadow:0 6px 20px #0003;color:white;max-width:53vw;width:max-content;font:14px/1.4 system-ui;overflow:hidden;text-align:left}
+#cabName{color:#ffd366}#cabNote{display:block}
+#roam #cabStatus button{font:700 12px/1.2 system-ui;min-height:32px;padding:8px 10px}
+#cabMeter{position:absolute;left:0;bottom:0;height:3px;background:#ffcb44}
+body.cabActive #wprompt,body.inCab #venueAction,body.inCab #portCamera,body.inCab #cityCash{display:none}
+body.inCab #cabStatus{top:auto;bottom:6%;max-width:86vw}
+#roam:has(#portMap:not(.hide)) #cabStatus{display:none}
+@media(max-width:580px) and (orientation:portrait){
+ .cabBody{grid-template-columns:100%}
+ #cabList{max-height:25dvh}
+ #roam #cabPlan{height:13dvh}
+ #cabHeading{font-size:13px}#cabHeading i{width:18px}#cabWallet{font-size:11px}
+}
+@media(max-height:540px),(max-width:780px),(pointer:coarse){
+ .cabPlaces,.cabQuote{gap:6px;padding:10px}#cabPanel header{padding:6px 11px}
+ #cabPanel h3{font-size:17px}#cabPanel small,#cabDetail{font-size:11px}
+ #roam #cabBook{min-height:33px;padding:7px}#roam #cabList button{font-size:12px;padding:8px;min-height:34px}
+ #cabStatus{top:53px;gap:4px;padding:6px;max-width:58vw;font-size:11px}
+ #cabNote{font-size:10px}#roam #cabStatus button{font-size:11px;padding:6px}
+}
+@media(max-height:470px){#roam #cabPlan{height:22vh}#cabList{max-height:54vh}}
+@media(max-height:340px){#roam #cabPlan{display:none}}
+</style>
+
+</head><body><style>
 #routeLoad,#rotatePhone{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#233553,#0b121f 54%,#060a11);color:white;z-index:9999;display:grid;place-items:center;font-family:system-ui,sans-serif;text-align:center;overflow:hidden;touch-action:none}
 #routeLoad{transition:opacity .27s;isolation:isolate}
 #routeLoad.ready{opacity:0;pointer-events:none}
@@ -627,7 +674,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <div id="wtop" style="position:relative"><div id="crewKeys"></div><button id="leaveWorld">Main menu</button></div>
 <div id="wprompt"></div>
 <div id="walkPad"><button data-w="ShiftLeft">Run</button><button data-w="KeyW">▲</button><button data-w="Space">Jump</button><button data-w="KeyA">◀︎</button><button data-w="KeyS">▼</button><button data-w="KeyD">▶︎</button></div>
-<div id="wactions"><button id="interact"></button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
+<div id="wactions"><button id="interact"></button><button id="cabButton" class="hide" title="Book a cab, T">T · Cab</button><button id="cyclePower"></button><button id="firePower"></button><button id="ultimate"></button><button id="recall">R · Recall</button></div>
 <div id="street" class="hide">
  <div id="streetChat" class="hide">
   <div id="chatBody" class="hide">
@@ -659,6 +706,24 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
  <div id="detained" class="hide"><span>Xion City Police</span><strong>Arrested</strong><span>Returning to the waterfront</span></div>
 </div>
 <div id="portHud" class="hide">
+<dialog id="cabPanel" aria-labelledby="cabHeading">
+ <header><strong id="cabHeading"><i></i>XION CABS</strong><span id="cabWallet"></span><button id="cabClose" aria-label="Close cab booking">×</button></header>
+ <div class="cabBody">
+  <div class="cabPlaces"><h3>Where to?</h3><div id="cabList"></div></div>
+  <div class="cabQuote">
+   <canvas id="cabPlan" width="660" height="258" aria-label="Route from blue pickup to gold drop-off"></canvas>
+   <div id="cabLocation"></div><h3 id="cabTo"></h3>
+   <div id="cabDetail"></div><button id="cabBook"></button>
+   <small>Pay on arrival with cash, then Xion Bank.</small>
+  </div>
+ </div>
+</dialog>
+<div id="cabStatus" class="hide">
+ <div><b id="cabName"></b><span id="cabNote"></span></div>
+ <button id="cabAction" class="hide"></button><button id="cabCancel" title="Cancel cab, T">Cancel</button>
+ <i id="cabMeter"></i>
+</div>
+
  <button id="cityCash" aria-label="City services and bank, P"></button>
  <dialog id="cityDesk" aria-label="Xion City services"></dialog>
  <div id="homeCard" class="hide">
@@ -872,6 +937,7 @@ body.boarding #wactions,body.boarding #armRack,body.boarding #walkPad,body.board
 <script src="./palace.js"></script>
 <script src="./retail.js"></script>
 <script src="./airport.js"></script>
+<script src="./cab.js"></script>
 <script src="./port-azure.js"></script>
 <style>
 #menu nav{grid-template-columns:1fr 1fr 1.34fr 1fr;gap:3px}

@@ -1,8 +1,8 @@
 // Xion City shares the garage's geometry, paint and equipment. Near vehicles
 // borrow the original meshes. Distant ones weld those same surfaces on a grid.
 function createGarageFleet(scene){
- const G=THREE,V=G.Vector3,library=new Map(),queue=[],slots=[],farMat=new G.MeshStandardMaterial({vertexColors:true,side:G.DoubleSide,metalness:.33,roughness:.43});
- function copy(i,display=false){
+ const G=THREE,V=G.Vector3,library=new Map(),queue=[],slots=[],cabDrivers=[],farMat=new G.MeshStandardMaterial({vertexColors:true,side:G.DoubleSide,metalness:.33,roughness:.43});
+ function copy(i,display=false,taxi=false){
   const car=all[i],m=car.m,spokes=[];let driver;
   function clone(src){
    if(display&&(src===m.head||src===m.driver))return;
@@ -20,11 +20,11 @@ function createGarageFleet(scene){
    return obj
   }
   const g=clone(m.g),shadow=m.contact.clone();shadow.position.set(0,.056,0);shadow.rotation.set(0,0,0);g.add(shadow);
-  g.name=car.d.n;g.userData.garageIndex=i;
+  g.name=car.d.n;g.userData.garageIndex=i;if(taxi)finishCityCab(g,m);
   return {g,spokes,driver,shadow,source:m,coupe:m.coupe}
  }
- function simplify(i,park){
-  const temp=copy(i),pos=[],col=[],idx=[],pt=new V();
+ function simplify(i,park,taxi){
+  const temp=copy(i,false,taxi),pos=[],col=[],idx=[],pt=new V();
   temp.driver.visible=!park;temp.shadow.visible=false;temp.g.updateMatrixWorld(true);
   const detail=all[i].d.type==='bike'?16:10;
   temp.g.traverseVisible(o=>{
@@ -57,7 +57,7 @@ function createGarageFleet(scene){
  const shadows=new G.InstancedMesh(plane,shadeMat,180);shadows.frustumCulled=false;scene.add(shadows);
  function begin(){
   queue.length=0;shadows.count=0;for(const q of library.values())q.batch.count=0;
-  for(const slot of slots)slot.g.visible=false
+  for(const slot of slots)slot.g.visible=false;for(const g of cabDrivers)g.visible=false
  }
  function vehicle(v,d2){
   if(d2<(low?114:mobileMode?166:242)**2){v.d2=d2;queue.push(v)}
@@ -76,20 +76,20 @@ function createGarageFleet(scene){
    if(!frustum.intersectsSphere(sphere))continue;
    const i=v.model,m=all[i].d;
    if(v.d2<(mobileMode?18:32)**2&&detailed<(mobileMode?2:4)){
-    let slot=slots.find(q=>!q.g.visible&&q.g.userData.garageIndex===i&&!stale(q,i));
+    let slot=slots.find(q=>!q.g.visible&&q.g.userData.garageIndex===i&&!!q.g.userData.taxi===!!v.cab&&!stale(q,i));
     if(!slot){
-     slot=copy(i);slots.push(slot);scene.add(slot.g);
+     slot=copy(i,false,v.cab);slots.push(slot);scene.add(slot.g);
      if(slots.length>11){const k=slots.findIndex(q=>!q.g.visible);if(k>=0)scene.remove(slots.splice(k,1)[0].g)}
     }
     detailed++;slot.g.visible=true;slot.g.position.copy(v.pos);slot.g.rotation.set(0,v.h,v.lean,'YXZ');
-    slot.driver.visible=!v.park;
+    slot.driver.visible=!v.park;if(v.cab)showCabDriver(cabDrivers,slot.g,slot.driver);
     for(const w of slot.spokes)w.rotation.x=v.spin||0;
     continue
    }
-   const key=i+(v.park?100:0);let proto=library.get(key);
+   const key=i+(v.cab?200:v.park?100:0);let proto=library.get(key);
    if(!proto||stale(proto,i)){
     if(proto){scene.remove(proto.batch);proto.batch.geometry.dispose()}
-    proto=simplify(i,v.park);library.set(key,proto)
+    proto=simplify(i,v.park,v.cab);library.set(key,proto)
    }
    const batch=proto.batch;
    dummy.position.copy(v.pos);dummy.rotation.set(0,v.h,v.lean,'YXZ');dummy.scale.setScalar(1);dummy.updateMatrix();

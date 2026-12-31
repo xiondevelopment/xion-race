@@ -2110,7 +2110,7 @@ function pickMode(m){
  $('wifiBtn').classList.toggle('hide',m!=='wifi');
  $('format').classList.toggle('hide',m==='world'||easy);
  $('modeInfo').classList.toggle('hide',m==='race');
- $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'Open M for the city map. Shop on foot with P.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
+ $('modeInfo').textContent=easy?'Cruise with cars and bikes. No timer or finish line.':m==='world'?($('worldPick').value==='city'?'M for the map · T to book a cab · P for shops and banking.':'Walk and drive the selected circuit.'):'2–4 players on the same Wi-Fi. AI fills empty slots.';
  gan.visible=sl.visible=gridPaint.visible=!easy;
  lanePaint.value=future||easy?1:0;
 }
@@ -3263,7 +3263,7 @@ function interact(){
   if(a.city){a.pos.x-=2*Math.cos(c.h);a.pos.z+=2*Math.sin(c.h);a.city.resolve(a.pos,.36)}
   else a.pos.addScaledVector(Nm[c.idx],c.lat>0?-2:2);a.orbit=0;if(gn)gn.gain.value=0;return
  }
- if(a.city){a.city.rides.use(a);return}
+ if(a.city){if(!a.city.cabs.enter())a.city.rides.use(a);return}
  const c=nearestRide();if(!c||a.pos.distanceTo(c.pos)>4.3){toast('Move closer or press Recall.');return}
  a.action=null;a.travel=0;a.pov=false;a.car=c;a.avatar.g.visible=false;setDriver(c,true);driverColors(c,a.id);a.orbit=0;a.drone=0;c.n=1;c.st=0
 }
@@ -3334,6 +3334,7 @@ function walkKey(e){
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(a.city&&k==='Escape'&&!a.map&&(lockedLook()||performance.now()-mouseReleaseTime<260)){releaseLook();return}
+ if(a.city&&!a.map&&a.city.cabs.key(k))return;
  if((a.board||a.law?.detained)&&k!=='Escape'&&k!=='KeyH'&&k!=='KeyM')return;
  if(a.city&&!a.map&&k==='KeyP'){a.city.business.open();return}
  if(a.city&&!a.map&&k==='KeyL'){lockedLook()?releaseLook():takeLook();return}
@@ -3631,7 +3632,7 @@ function roamTick(dt){
  else{sun.position.copy(a.pos).addScaledVector(SD,150);sun.target.position.copy(a.pos);sky.position.copy(C.position)}
  tickFx(dt);
  $('g').style.filter=frozen?'saturate(.56) hue-rotate(15deg)':'';
- const option=a.city?.rides.candidate(a),near=a.city?null:nearestRide();
+ const option=a.city?.cabs.nearby?{label:'Board cab'}:a.city?.rides.candidate(a),near=a.city?null:nearestRide();
  const close=option||near&&near.pos.distanceTo(a.pos)<=4.3;
  const set=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
  set('interact',a.board?(a.board.out?'Exiting…':'Entering…'):a.car?'E · Exit':option?'E · '+option.label:close?'E · Enter '+near.d.n:'E · Enter');$('interact').disabled=!!a.board||!a.car&&!close;
